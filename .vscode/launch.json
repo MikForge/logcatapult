@@ -1,0 +1,46 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "调试主程序 (TS 源码直跑)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/dev/app/src/index.ts",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "env": {
+        "LOGCATAPULT_ROOT": "${workspaceFolder}"
+      }
+    },
+    {
+      "name": "调试主程序自检 (--check)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/dev/app/src/index.ts",
+      "args": ["--check"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "env": {
+        "LOGCATAPULT_ROOT": "${workspaceFolder}"
+      }
+    },
+    {
+      "name": "调试下载 ADB 脚本 (TS 源码)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/dev/scripts/src/download-adb.ts",
+      "args": ["--help"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "调试下载便携 Node 脚本 (TS 源码)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/dev/scripts/src/download-node.ts",
+      "args": ["--help"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    }
+  ]
+}

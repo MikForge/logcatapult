@@ -1,0 +1,22 @@
+{
+  "name": "@logcatapult/dev-scripts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Development and tooling scripts for logcatapult",
+  "type": "module",
+  "scripts": {
+    "dev:adb": "node ./src/download-adb.ts",
+    "dev:node": "node ./src/download-node.ts",
+    "build": "tsc -p tsconfig.json",
+    "clean": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\"",
+    "download:adb": "npm run build && node ./dist/download-adb.js",
+    "download:node": "npm run build && node ./dist/download-node.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "typescript": "^5.9.3"
+  }
+}

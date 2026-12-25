@@ -1,0 +1,36 @@
+# ADB 守护进程连接与内置二进制兜底配置
+adb:
+  host: "127.0.0.1"               # 本机原生 adb server 地址
+  port: 5037                      # adb server 端口
+  fallbackBinaryPath: "./dev/libs/adb" # 原生守护进程不可用时的内置 adb 路径（Windows 下自动匹配 .exe）
+  autoStartServer: true           # 连接失败时是否自动拉起 adb server
+  reconnectIntervalMs: 3000       # 断线重连间隔（毫秒）
+
+# 目标设备选择
+device:
+  serial: ""                      # 指定设备序列号；留空则自动连接当前唯一在线设备
+
+# 日志过滤配置
+filter:
+  packageName: "com.example.app"  # 按应用包名动态追踪并过滤对应 PID（留空则不过滤包名）
+  pids: []                        # 额外指定固定 PID 列表，例如 [1234, 5678]
+  tags: []                        # 指定过滤的 Logcat Tag 列表，留空表示全部
+  minLevel: "V"                   # 最低日志级别：V | D | I | W | E | F
+  buffers:                        # 采集的日志缓冲区
+    - "main"
+    - "crash"
+
+# 流式落盘配置
+output:
+  dir: "./logs"                   # 日志输出目录（相对于最外层可执行文件所在目录）
+  filePattern: "{date}_{serial}.log" # 日志文件名模板
+  maxFileSizeMB: 100              # 单文件轮转大小上限（MB）
+  flushIntervalMs: 1000           # 缓冲区刷盘间隔（毫秒）
+
+# 扩展适配层（解析脚本与可视化面板预留）
+adapters:
+  parsers: []                     # 后续接入的自定义解析脚本路径列表（支持 .js / .mjs）
+  panel:
+    enabled: false                # 是否启用实时面板服务（预留扩展接口）
+    host: "127.0.0.1"
+    port: 8080

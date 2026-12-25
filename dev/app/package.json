@@ -1,0 +1,30 @@
+{
+  "name": "@logcatapult/app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Core ADB logcat streaming, PID filtering, rotating storage, and adapter runtime for logcatapult",
+  "type": "module",
+  "scripts": {
+    "dev": "node ./src/index.ts",
+    "dev:watch": "node --watch ./src/index.ts",
+    "dev:check": "node ./src/index.ts --check",
+    "dev:inspect": "node --inspect-brk ./src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "clean": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\"",
+    "start": "node ./dist/index.js",
+    "check": "node ./dist/index.js --check"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@yume-chan/adb": "^2.1.0",
+    "@yume-chan/adb-server-node-tcp": "^2.1.0",
+    "@yume-chan/stream-extra": "^2.1.0",
+    "yaml": "^2.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "typescript": "^5.9.3"
+  }
+}

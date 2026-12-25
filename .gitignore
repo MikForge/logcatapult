@@ -1,0 +1,23 @@
+# 最外层本地真实配置（不提交，保留 config.example.yaml）
+/config.yaml
+/config.yml
+/*.local.yaml
+/*.local.yml
+!/config.example.yaml
+
+# 最外层原生启动器编译产物
+/logcatapult
+/logcatapult.exe
+
+# dev/libs 内置二进制目录（保留目录本身，忽略所有子文件）
+dev/libs/*
+!dev/libs/.gitkeep
+
+# 运行期日志与依赖
+logs/
+node_modules/
+.DS_Store
+
+# TypeScript 编译产物
+dist/
+*.tsbuildinfo
