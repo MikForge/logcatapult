@@ -531,15 +531,9 @@ export class PanelController {
     this.activePids = initialPids ? [...initialPids].sort((a, b) => a - b) : [];
     this.emitState();
 
-    // 异步运行采集与断线监听，结束后自动清理会话状态
-    void Promise.race([
-      collector.run(),
-      session.transport.disconnected.then(() => {
-        if (this.activeSession === active) {
-          this.captureError = `设备 ${session.serial} 已断开连接`;
-        }
-      }),
-    ])
+    // 异步运行采集，设备真实断线时 logcat 流结束或由 watchDevices 检测并触发清理
+    void collector
+      .run()
       .catch((error: unknown) => {
         if (this.activeSession === active) {
           this.captureError = error instanceof Error ? error.message : String(error);
@@ -571,17 +565,29 @@ export class PanelController {
   }
 
   /**
-   * 更新采集过滤条件；若当前正在采集且传 `restartIfRunning !== false`，自动平滑重启采集以应用新规则。
+   * 更新采集过滤条件；清除旧的断点续采游标避免跳过缓冲区日志。
+   * 若 `restartIfRunning !== false`，自动平滑重启采集（或从停止/异常状态恢复启动）。
    */
   async updateFilter(
     patch: Partial<PanelFilterState>,
     restartIfRunning = true,
   ): Promise<PanelStateSnapshot> {
     this.filter = normalizeFilterPatch(this.filter, patch);
+    const targetSerial = this.activeSession?.serial || this.selectedSerial.trim();
+    if (targetSerial) {
+      this.resumeCursors.delete(targetSerial);
+    }
     this.emitState();
 
-    if (restartIfRunning && this.activeSession) {
-      await this.startCapture(this.activeSession.serial);
+    if (restartIfRunning) {
+      if (this.activeSession) {
+        await this.startCapture(this.activeSession.serial);
+      } else if (
+        targetSerial &&
+        this.devices.some((d) => d.serial === targetSerial && d.state === "device")
+      ) {
+        await this.startCapture(targetSerial);
+      }
     }
     return this.getStateSnapshot();
   }
@@ -831,6 +837,21 @@ export class PanelController {
     // 若未选择设备且当前恰好只有 1 台在线设备，自动选中方便开箱即用
     if (!this.selectedSerial && online.length === 1) {
       this.selectedSerial = online[0].serial;
+    }
+
+    // 通过 track-devices 真实设备列表检测断线（避免依赖部分 adb 实现会立即返回的 wait-for-any-disconnect）
+    const active = this.activeSession;
+    if (active) {
+      const stillOnline = this.devices.some(
+        (d) =>
+          d.serial === active.serial &&
+          d.transportId === active.transportId &&
+          d.state === "device",
+      );
+      if (!stillOnline) {
+        this.captureError = `设备 ${active.serial} 已断开连接`;
+        void this.cleanupSession(active, "error");
+      }
     }
   }
 

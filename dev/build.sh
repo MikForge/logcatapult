@@ -28,13 +28,13 @@ HOST_GOARCH="$(go env GOARCH)"
 echo "[build] 3/4 编译宿主机 (${HOST_GOOS}/${HOST_GOARCH}) 原生启动器 -> ${ROOT_DIR}/logcatapult ..."
 (
   cd "${LAUNCHER_DIR}"
-  CGO_ENABLED=0 GOOS="${HOST_GOOS}" GOARCH="${HOST_GOARCH}" go build -ldflags="-s -w" -o "${ROOT_DIR}/logcatapult" .
+  CGO_ENABLED=0 GOOS="${HOST_GOOS}" GOARCH="${HOST_GOARCH}" go build -buildvcs=false -ldflags="-s -w" -o "${ROOT_DIR}/logcatapult" .
 )
 
 echo "[build] 4/4 交叉编译 Windows x64 启动器 -> ${ROOT_DIR}/logcatapult.exe ..."
 (
   cd "${LAUNCHER_DIR}"
-  CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o "${ROOT_DIR}/logcatapult.exe" .
+  CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -buildvcs=false -ldflags="-s -w" -o "${ROOT_DIR}/logcatapult.exe" .
 )
 
 echo "[build] 全部构建完成："

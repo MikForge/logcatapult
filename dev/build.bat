@@ -44,7 +44,7 @@ pushd "%LAUNCHER_DIR%" || goto :fail
 set "CGO_ENABLED=0"
 set "GOOS=windows"
 set "GOARCH=amd64"
-go build -ldflags="-s -w" -o "%ROOT_DIR%\logcatapult.exe" .
+go build -buildvcs=false -ldflags="-s -w" -o "%ROOT_DIR%\logcatapult.exe" .
 set "BUILD_EXIT=%errorlevel%"
 popd
 if not "%BUILD_EXIT%"=="0" (

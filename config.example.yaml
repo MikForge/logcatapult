@@ -14,7 +14,7 @@ device:
 
 # 日志过滤配置
 filter:
-  packageName: "com.example.app"  # 按应用包名动态追踪并过滤对应 PID（留空则不过滤包名）
+  packageName: ""                 # 按应用包名动态追踪并过滤对应 PID（留空表示采集整机全部日志，按需填写包名）
   includeSubprocesses: true       # 按包名追踪时自动包含 packageName:subproc 等子进程
   pidPollIntervalMs: 1500         # 动态 PID 轮询间隔（毫秒）
   exitedPidGraceMs: 5000          # 进程退出/崩溃后保留旧 PID 的宽限期（毫秒，防止漏掉尾部崩溃堆栈）

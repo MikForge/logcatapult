@@ -805,6 +805,7 @@ textarea {
 .col-msg { width: auto; }
 
 .log-row {
+  height: 32px;
   border-bottom: 1px solid hsla(218, 14%, 20%, 0.45);
   cursor: pointer;
 }
@@ -818,16 +819,27 @@ textarea {
 }
 
 .log-row td {
-  padding: 5px 12px;
-  vertical-align: top;
+  padding: 0 12px;
+  height: 32px;
+  line-height: 32px;
+  vertical-align: middle;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .log-row .cell-msg {
-  white-space: pre-wrap;
-  word-break: break-word;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.virtual-spacer,
+.virtual-spacer td {
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  pointer-events: none;
 }
 
 .log-row .cell-time,

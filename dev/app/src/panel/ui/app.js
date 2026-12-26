@@ -1,13 +1,20 @@
 (() => {
   "use strict";
 
-  const MAX_LOGS_IN_MEMORY = 3000;
+  const MAX_LOGS_IN_MEMORY = 20000;
+  const VIRTUAL_ROW_HEIGHT = 32;
+  const VIRTUAL_OVERSCAN = 12;
   const LEVEL_PRIORITY = { V: 0, D: 1, I: 2, W: 3, E: 4, F: 5 };
 
   const state = {
     snapshot: null,
     logs: [],
+    logById: new Map(),
     filteredLogs: [],
+    virtualStart: -1,
+    virtualEnd: -1,
+    virtualTotal: 0,
+    virtualRenderScheduled: false,
     selectedLogId: null,
     paused: false,
     unseenWhilePaused: 0,
@@ -206,8 +213,13 @@
     }
 
     const pidText =
-      snapshot.activePids.length > 0 ? snapshot.activePids.join(",") : "全部/待检出";
+      snapshot.activePids.length > 0
+        ? snapshot.activePids.join(",")
+        : snapshot.filter?.packageName
+          ? `未运行(${snapshot.filter.packageName})`
+          : "整机全部";
     $("stat-pids").textContent = `PID: ${pidText}`;
+    updateLogStats();
 
     updateConsolePromptPrefix();
     updateRunAbortButtons();
@@ -371,31 +383,113 @@
       <td class="cell-msg">${escapeHtml(item.message)}${metaBadge}</td>
     `;
 
-    tr.addEventListener("click", () => {
-      selectLogDetail(item);
-    });
     return tr;
   }
 
   function updateLogStats() {
     $("stat-lines").textContent = `${state.filteredLogs.length} / ${state.logs.length} 行`;
-    $("log-empty-state").classList.toggle("hidden", state.filteredLogs.length > 0);
+    const emptyEl = $("log-empty-state");
+    const emptyTextEl = $("log-empty-text");
+    emptyEl.classList.toggle("hidden", state.filteredLogs.length > 0);
+    if (!emptyTextEl || state.filteredLogs.length > 0) return;
+
+    const snap = state.snapshot;
+    if (snap?.captureStatus === "error") {
+      const reason = snap.captureError ? `（${snap.captureError}）` : "";
+      emptyTextEl.textContent = `采集已中断${reason}。请点击右上角「开始采集」或「应用采集条件」重新连接。`;
+    } else if (
+      snap?.capturing &&
+      snap.filter?.packageName &&
+      snap.activePids.length === 0
+    ) {
+      emptyTextEl.textContent = `正在等待包名 ${snap.filter.packageName} 启动... 若要查看整机日志，请清空上方「包名」后点击「应用采集条件」。`;
+    } else if (state.logs.length > 0 && state.filteredLogs.length === 0) {
+      emptyTextEl.textContent = `已采集 ${state.logs.length} 条日志，但均被当前关键字 / 级别 / 排除词筛选隐藏。`;
+    } else {
+      emptyTextEl.textContent =
+        "连接 Android 设备后点击「开始采集」，即可实时流式查看并落盘日志；也可直接点击右上角「获取崩溃日志」或在底部命令执行台运行 ADB / Shell 指令。";
+    }
+  }
+
+  function renderVirtualWindow(force = false) {
+    const vp = $("log-viewport");
+    const tbody = $("log-tbody");
+    const total = state.filteredLogs.length;
+
+    if (total === 0) {
+      if (state.virtualTotal !== 0 || tbody.childElementCount > 0) {
+        tbody.replaceChildren();
+      }
+      state.virtualStart = -1;
+      state.virtualEnd = -1;
+      state.virtualTotal = 0;
+      return;
+    }
+
+    const headerHeight = 36;
+    const viewHeight = Math.max(vp.clientHeight - headerHeight, VIRTUAL_ROW_HEIGHT * 10);
+    const scrollTop = Math.max(0, vp.scrollTop);
+    const start = Math.max(0, Math.floor(scrollTop / VIRTUAL_ROW_HEIGHT) - VIRTUAL_OVERSCAN);
+    const visibleCount = Math.ceil(viewHeight / VIRTUAL_ROW_HEIGHT) + VIRTUAL_OVERSCAN * 2;
+    const end = Math.min(total, start + visibleCount);
+
+    if (
+      !force &&
+      start === state.virtualStart &&
+      end === state.virtualEnd &&
+      total === state.virtualTotal
+    ) {
+      return;
+    }
+
+    state.virtualStart = start;
+    state.virtualEnd = end;
+    state.virtualTotal = total;
+
+    const frag = document.createDocumentFragment();
+    if (start > 0) {
+      const topSpacer = document.createElement("tr");
+      topSpacer.className = "virtual-spacer";
+      topSpacer.style.height = `${start * VIRTUAL_ROW_HEIGHT}px`;
+      topSpacer.innerHTML = '<td colspan="5"></td>';
+      frag.appendChild(topSpacer);
+    }
+
+    for (let i = start; i < end; i++) {
+      frag.appendChild(createLogRowElement(state.filteredLogs[i]));
+    }
+
+    if (end < total) {
+      const bottomSpacer = document.createElement("tr");
+      bottomSpacer.className = "virtual-spacer";
+      bottomSpacer.style.height = `${(total - end) * VIRTUAL_ROW_HEIGHT}px`;
+      bottomSpacer.innerHTML = '<td colspan="5"></td>';
+      frag.appendChild(bottomSpacer);
+    }
+
+    tbody.replaceChildren(frag);
+  }
+
+  function scheduleVirtualRender(force = false) {
+    if (state.virtualRenderScheduled && !force) {
+      return;
+    }
+    state.virtualRenderScheduled = true;
+    requestAnimationFrame(() => {
+      state.virtualRenderScheduled = false;
+      renderVirtualWindow(force);
+    });
   }
 
   function rerenderAllLogs() {
     const matcher = buildSearchMatcher();
     state.filteredLogs = state.logs.filter(matcher);
-    const tbody = $("log-tbody");
-    const frag = document.createDocumentFragment();
-    for (const item of state.filteredLogs) {
-      frag.appendChild(createLogRowElement(item));
-    }
-    tbody.innerHTML = "";
-    tbody.appendChild(frag);
     updateLogStats();
 
     if (!state.paused) {
       scrollLogsToBottom();
+    } else {
+      renderVirtualWindow(true);
     }
   }
 
@@ -403,43 +497,66 @@
     if (!items || items.length === 0) return;
     for (const item of items) {
       state.logs.push(item);
+      state.logById.set(item.id, item);
     }
+
+    let trimmedFilteredCount = 0;
     const overflow = state.logs.length - MAX_LOGS_IN_MEMORY;
     if (overflow > 0) {
-      state.logs.splice(0, overflow);
-      rerenderAllLogs();
-      return;
+      const dropped = state.logs.splice(0, overflow);
+      for (const item of dropped) {
+        state.logById.delete(item.id);
+      }
+      while (
+        trimmedFilteredCount < state.filteredLogs.length &&
+        !state.logById.has(state.filteredLogs[trimmedFilteredCount].id)
+      ) {
+        trimmedFilteredCount++;
+      }
+      if (trimmedFilteredCount > 0) {
+        state.filteredLogs.splice(0, trimmedFilteredCount);
+      }
     }
 
     const matcher = buildSearchMatcher();
-    const tbody = $("log-tbody");
-    const frag = document.createDocumentFragment();
     let addedCount = 0;
-
     for (const item of items) {
       if (matcher(item)) {
         state.filteredLogs.push(item);
-        frag.appendChild(createLogRowElement(item));
         addedCount++;
       }
     }
 
+    if (state.paused && trimmedFilteredCount > 0) {
+      const vp = $("log-viewport");
+      vp.scrollTop = Math.max(0, vp.scrollTop - trimmedFilteredCount * VIRTUAL_ROW_HEIGHT);
+    }
+
+    updateLogStats();
     if (addedCount > 0) {
-      tbody.appendChild(frag);
-      updateLogStats();
       if (state.paused) {
         state.unseenWhilePaused += addedCount;
         const btn = $("btn-jump-latest");
         btn.textContent = `跳至最新 (${state.unseenWhilePaused} 条新日志)`;
         btn.classList.remove("hidden");
+        if (
+          trimmedFilteredCount > 0 ||
+          state.virtualEnd >= state.filteredLogs.length - addedCount
+        ) {
+          renderVirtualWindow(true);
+        }
       } else {
         scrollLogsToBottom();
       }
+    } else if (trimmedFilteredCount > 0) {
+      renderVirtualWindow(true);
     }
   }
 
   function scrollLogsToBottom() {
     const vp = $("log-viewport");
+    vp.scrollTop = Math.max(0, state.filteredLogs.length * VIRTUAL_ROW_HEIGHT);
+    renderVirtualWindow(true);
     vp.scrollTop = vp.scrollHeight;
   }
 
@@ -780,9 +897,20 @@
       }
     });
 
+    let searchDebounceTimer = null;
+    const scheduleRerender = () => {
+      if (searchDebounceTimer !== null) {
+        clearTimeout(searchDebounceTimer);
+      }
+      searchDebounceTimer = setTimeout(() => {
+        searchDebounceTimer = null;
+        rerenderAllLogs();
+      }, 150);
+    };
+
     $("search-keyword").addEventListener("input", (e) => {
       state.searchKeyword = e.target.value;
-      rerenderAllLogs();
+      scheduleRerender();
     });
     $("search-regex").addEventListener("change", (e) => {
       state.searchRegex = e.target.checked;
@@ -790,7 +918,24 @@
     });
     $("search-exclude").addEventListener("input", (e) => {
       state.searchExclude = e.target.value;
-      rerenderAllLogs();
+      scheduleRerender();
+    });
+
+    // 虚拟列表滚动监听
+    $("log-viewport").addEventListener(
+      "scroll",
+      () => scheduleVirtualRender(false),
+      { passive: true },
+    );
+
+    // 日志行点击事件委托（避免为每行单独绑定监听器）
+    $("log-tbody").addEventListener("click", (e) => {
+      const row = e.target.closest("tr.log-row");
+      if (!row) return;
+      const item = state.logById.get(Number(row.dataset.id));
+      if (item) {
+        selectLogDetail(item);
+      }
     });
 
     $("btn-toggle-pause").addEventListener("click", () => {
@@ -1324,7 +1469,10 @@
     });
 
     // 监听窗口大小变化，自动切换桌面固定边栏 / 窄屏抽屉遮罩模式（与界面缩放同步）
-    window.addEventListener("resize", () => applyResponsiveDrawerMode(false));
+    window.addEventListener("resize", () => {
+      applyResponsiveDrawerMode(false);
+      scheduleVirtualRender(true);
+    });
 
     // 按 ESC 关闭顶层弹窗
     document.addEventListener("keydown", (e) => {
@@ -1344,14 +1492,37 @@
       firstState = false;
     });
 
+    let pendingIncomingLogs = [];
+    let rafFlushId = 0;
+
     es.addEventListener("logs", (event) => {
       const items = JSON.parse(event.data);
-      appendLogsBatch(items);
+      if (!Array.isArray(items) || items.length === 0) return;
+      for (const item of items) {
+        pendingIncomingLogs.push(item);
+      }
+      if (!rafFlushId) {
+        rafFlushId = requestAnimationFrame(() => {
+          rafFlushId = 0;
+          const batch = pendingIncomingLogs;
+          pendingIncomingLogs = [];
+          appendLogsBatch(batch);
+        });
+      }
     });
 
     es.addEventListener("clear-logs", () => {
+      if (rafFlushId) {
+        cancelAnimationFrame(rafFlushId);
+        rafFlushId = 0;
+      }
+      pendingIncomingLogs = [];
       state.logs = [];
+      state.logById.clear();
       state.filteredLogs = [];
+      state.virtualStart = -1;
+      state.virtualEnd = -1;
+      state.virtualTotal = 0;
       state.unseenWhilePaused = 0;
       $("log-tbody").innerHTML = "";
       $("btn-jump-latest").classList.add("hidden");
