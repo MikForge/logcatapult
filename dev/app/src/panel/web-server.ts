@@ -14,6 +14,7 @@ import type {
   DeviceControlAction,
   PackageAction,
 } from "./adb-toolbox.ts";
+import { DEFAULT_PANEL_PORT } from "../config.ts";
 import { getPanelCss, getPanelHtml, getPanelJs } from "./assets.ts";
 import type { PanelController } from "./panel-controller.ts";
 
@@ -134,6 +135,7 @@ export class WebPanelServer {
   private readonly controller: PanelController;
   private readonly host: string;
   private readonly port: number;
+  private readonly allowPortFallback: boolean;
   private server: http.Server | null = null;
   private sseClients = new Set<ServerResponse>();
   private unsubscribers: Array<() => void> = [];
@@ -143,14 +145,37 @@ export class WebPanelServer {
     controller: PanelController;
     host: string;
     port: number;
+    allowPortFallback?: boolean;
   }) {
     this.controller = options.controller;
     this.host = options.host;
     this.port = options.port;
+    this.allowPortFallback = options.allowPortFallback ?? false;
   }
 
   /**
-   * 实际监听地址（随机端口 `0` 时可获取真实端口号）。
+   * 构造监听端口候选列表：
+   * - 未启用回退或指定随机端口 `0` 时仅尝试目标端口；
+   * - 若旧配置仍使用 `8080` 且被占用，自动跳转至新默认段 `15037 ~ 15056`；
+   * - 其余端口被占用时依次顺延尝试后续 20 个端口。
+   */
+  private buildCandidatePorts(): number[] {
+    if (!this.allowPortFallback || this.port === 0) {
+      return [this.port];
+    }
+    const candidates: number[] = [this.port];
+    const startFallback = this.port === 8080 ? DEFAULT_PANEL_PORT : this.port + 1;
+    const endFallback = Math.min(65535, startFallback + 19);
+    for (let p = startFallback; p <= endFallback; p++) {
+      if (!candidates.includes(p)) {
+        candidates.push(p);
+      }
+    }
+    return candidates;
+  }
+
+  /**
+   * 实际监听地址（随机端口 `0` 或自动回退时可获取真实端口号）。
    */
   get listeningPort(): number {
     const addr = this.server?.address() as AddressInfo | null;
@@ -204,13 +229,48 @@ export class WebPanelServer {
     }, SSE_HEARTBEAT_MS);
     this.heartbeatTimer.unref();
 
-    await new Promise<void>((resolve, reject) => {
-      server.once("error", reject);
-      server.listen(this.port, this.host, () => {
-        server.off("error", reject);
-        resolve();
-      });
-    });
+    const candidatePorts = this.buildCandidatePorts();
+    let lastError: unknown;
+    let bound = false;
+
+    for (let i = 0; i < candidatePorts.length; i++) {
+      const candidatePort = candidatePorts[i];
+      try {
+        await new Promise<void>((resolve, reject) => {
+          server.once("error", reject);
+          server.listen(candidatePort, this.host, () => {
+            server.off("error", reject);
+            resolve();
+          });
+        });
+        bound = true;
+        break;
+      } catch (error) {
+        lastError = error;
+        const code = (error as NodeJS.ErrnoException | undefined)?.code;
+        const hasNext = i < candidatePorts.length - 1;
+        if ((code === "EADDRINUSE" || code === "EACCES") && hasNext) {
+          const nextPort = candidatePorts[i + 1];
+          console.warn(
+            `[panel] 端口 ${candidatePort} 已被占用，正在自动切换至端口 ${nextPort}...`,
+          );
+          continue;
+        }
+        break;
+      }
+    }
+
+    if (!bound) {
+      if (this.heartbeatTimer) {
+        clearInterval(this.heartbeatTimer);
+        this.heartbeatTimer = null;
+      }
+      for (const unsub of this.unsubscribers) {
+        unsub();
+      }
+      this.unsubscribers = [];
+      throw lastError;
+    }
 
     this.server = server;
     return this.url;

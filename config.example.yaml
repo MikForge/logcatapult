@@ -40,4 +40,4 @@ adapters:
   panel:
     enabled: false                # 是否启用实时面板服务（预留扩展接口）
     host: "127.0.0.1"
-    port: 8080
+    port: 15037

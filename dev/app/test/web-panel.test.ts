@@ -131,4 +131,57 @@ describe("WebPanelServer", () => {
       rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  it("automatically falls back to the next available port when allowPortFallback is enabled", async () => {
+    const net = await import("node:net");
+    const tmpDir = mkdtempSync(path.join(os.tmpdir(), "logcatapult-panel-port-"));
+    const blocker = net.createServer();
+    try {
+      await new Promise<void>((resolve) => blocker.listen(0, "127.0.0.1", () => resolve()));
+      const busyPort = (blocker.address() as { port: number }).port;
+
+      const cfgPath = path.join(tmpDir, "config.yaml");
+      writeFileSync(
+        cfgPath,
+        `adb:\n  host: "127.0.0.1"\n  port: 5037\n  autoStartServer: false\noutput:\n  dir: "${tmpDir.replaceAll("\\", "/")}/logs"\n`,
+        "utf8",
+      );
+      const config = loadConfig(cfgPath);
+      const adapterManager = new AdapterManager(config.adapters.panel);
+      const serverManager = new AdbServerManager(config.adb);
+      const controller = new PanelController({
+        appVersion: "0.1.0-test",
+        config,
+        serverManager,
+        adapterManager,
+      });
+
+      const strictServer = new WebPanelServer({
+        controller,
+        host: "127.0.0.1",
+        port: busyPort,
+        allowPortFallback: false,
+      });
+      await assert.rejects(() => strictServer.start(), (err: NodeJS.ErrnoException) => err.code === "EADDRINUSE");
+
+      const fallbackServer = new WebPanelServer({
+        controller,
+        host: "127.0.0.1",
+        port: busyPort,
+        allowPortFallback: true,
+      });
+      const fallbackUrl = await fallbackServer.start();
+      try {
+        assert.ok(fallbackServer.listeningPort > busyPort);
+        const stateResp = await fetch(`${fallbackUrl}/api/state`);
+        assert.equal(stateResp.status, 200);
+      } finally {
+        await fallbackServer.stop();
+        await controller.stop();
+      }
+    } finally {
+      await new Promise<void>((resolve) => blocker.close(() => resolve()));
+      rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 });

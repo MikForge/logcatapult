@@ -39,6 +39,11 @@
         </div>
 
         <div class="topbar-right">
+          <div class="zoom-group" role="group" aria-label="界面显示比例">
+            <button id="btn-zoom-out" class="zoom-btn" type="button" title="缩小界面比例">A-</button>
+            <button id="btn-zoom-reset" class="zoom-value" type="button" title="点击恢复 100% 标准大小">100%</button>
+            <button id="btn-zoom-in" class="zoom-btn" type="button" title="放大界面比例">A+</button>
+          </div>
           <button
             id="btn-wireless-modal"
             class="btn"
@@ -83,6 +88,7 @@
 
       <!-- 中部工作区 -->
       <main class="workspace">
+        <div class="workspace-backdrop hidden" id="workspace-backdrop" aria-hidden="true"></div>
         <!-- 左侧设备与 ADB 工具边栏 -->
         <aside class="sidebar" id="sidebar" aria-label="设备管理与 ADB 工具箱">
           <section class="panel-section">
@@ -201,6 +207,7 @@
             </div>
           </section>
         </aside>
+        <div class="sidebar-resize-handle" id="sidebar-resize-handle" title="拖拽调整左侧工具栏宽度"></div>
 
         <!-- 中央 Logcat 实时流工作区 -->
         <section class="logcat-pane" aria-label="实时 Logcat 日志工作区">
@@ -210,9 +217,8 @@
                 <span>包名</span>
                 <input
                   id="filter-package"
-                  class="input"
+                  class="input filter-input-pkg"
                   type="text"
-                  style="width: 132px;"
                   placeholder="留空采集整机"
                 />
               </label>
@@ -228,9 +234,8 @@
                 <span>Tag</span>
                 <input
                   id="filter-tags"
-                  class="input"
+                  class="input filter-input-tag"
                   type="text"
-                  style="width: 88px;"
                   placeholder="逗号分隔"
                 />
               </label>
@@ -266,9 +271,8 @@
             <div class="filter-row">
               <input
                 id="search-keyword"
-                class="input"
+                class="input filter-input-search"
                 type="text"
-                style="width: 220px; height: 26px;"
                 placeholder="实时筛选关键字 / 正则..."
               />
               <label class="check-chip" for="search-regex">
@@ -277,9 +281,8 @@
               </label>
               <input
                 id="search-exclude"
-                class="input"
+                class="input filter-input-exclude"
                 type="text"
-                style="width: 135px; height: 26px;"
                 placeholder="排除词 (a,b)"
               />
               <button id="btn-toggle-pause" class="btn btn-sm" type="button">暂停滚动</button>
@@ -326,7 +329,7 @@
         <!-- 右侧日志行详情抽屉 -->
         <aside class="detail-drawer hidden" id="detail-drawer" aria-label="日志行详情">
           <div class="detail-header">
-            <strong style="font-size: 12px;">日志详情</strong>
+            <strong class="detail-title">日志详情</strong>
             <button id="btn-close-detail" class="btn btn-sm btn-ghost" type="button">关闭</button>
           </div>
           <div class="detail-body">
@@ -478,7 +481,7 @@
         <div class="modal-body">
           <div class="dropzone" id="apk-dropzone" tabindex="0">
             <div style="font-weight: 600; margin-bottom: 4px;">点击选择或拖拽 `.apk` 文件到此处</div>
-            <div style="font-size: 11px; color: var(--text-muted);" id="apk-selected-file">通过 ADB sync 纯协议推送并覆盖安装（pm install -r）</div>
+            <div class="dropzone-hint" id="apk-selected-file">通过 ADB sync 纯协议推送并覆盖安装（pm install -r）</div>
           </div>
           <input id="apk-file-input" type="file" accept=".apk" class="hidden" />
         </div>
@@ -490,7 +493,7 @@
 
     <!-- 危险操作二次确认弹窗 -->
     <div class="modal-backdrop hidden" id="modal-confirm" role="dialog" aria-modal="true" aria-labelledby="modal-confirm-title">
-      <div class="modal-dialog" style="max-width: 420px;">
+      <div class="modal-dialog modal-confirm-dialog">
         <div class="modal-header">
           <h2 id="modal-confirm-title">确认操作</h2>
           <button id="btn-confirm-cancel-x" class="btn btn-sm btn-ghost" type="button">关闭</button>

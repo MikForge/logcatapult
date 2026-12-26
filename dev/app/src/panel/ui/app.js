@@ -23,9 +23,72 @@
     pendingApkFile: null,
     confirmCallback: null,
     screenshotObjectUrl: null,
+    uiZoom: 100,
+    userCollapsedSidebarDesktop: false,
   };
 
+  function getEffectiveViewport() {
+    const zoomFactor = (state.uiZoom || 100) / 100;
+    const shell = document.querySelector(".app-shell");
+    const width =
+      shell && shell.clientWidth > 0
+        ? shell.clientWidth
+        : Math.round(window.innerWidth / zoomFactor);
+    const height =
+      shell && shell.clientHeight > 0
+        ? shell.clientHeight
+        : Math.round(window.innerHeight / zoomFactor);
+    return { width, height };
+  }
+
+  function syncResponsiveClasses() {
+    const { width, height } = getEffectiveViewport();
+    const root = document.documentElement;
+    root.classList.toggle("is-zoomed", (state.uiZoom || 100) !== 100);
+    root.classList.toggle("bp-xl", width >= 1920);
+    root.classList.toggle("bp-not-xl", width < 1920);
+    root.classList.toggle("bp-short", height <= 760);
+    root.classList.toggle("bp-very-short", height <= 560);
+    root.classList.toggle("bp-1280", width <= 1280);
+    root.classList.toggle("bp-1080", width <= 1080);
+    root.classList.toggle("bp-980", width <= 980);
+    root.classList.toggle("bp-720", width <= 720);
+    root.classList.toggle("bp-540", width <= 540);
+    return width <= 980;
+  }
+
+  const isDrawerMode = () => document.documentElement.classList.contains("bp-980");
+  let lastWasDrawerMode = false;
+
   const $ = (id) => document.getElementById(id);
+
+  function syncWorkspaceBackdrop() {
+    const backdrop = $("workspace-backdrop");
+    if (!backdrop) return;
+    const sidebarOpen = !$("sidebar").classList.contains("collapsed");
+    const detailOpen = !$("detail-drawer").classList.contains("hidden");
+    const shouldShow = isDrawerMode() && (sidebarOpen || detailOpen);
+    backdrop.classList.toggle("hidden", !shouldShow);
+  }
+
+  function applyResponsiveDrawerMode(forceInit = false) {
+    const drawerNow = syncResponsiveClasses();
+    if (forceInit) {
+      if (drawerNow) {
+        $("sidebar").classList.add("collapsed");
+      }
+      lastWasDrawerMode = drawerNow;
+      syncWorkspaceBackdrop();
+      return;
+    }
+    if (drawerNow && !lastWasDrawerMode) {
+      $("sidebar").classList.add("collapsed");
+    } else if (!drawerNow && lastWasDrawerMode && !state.userCollapsedSidebarDesktop) {
+      $("sidebar").classList.remove("collapsed");
+    }
+    lastWasDrawerMode = drawerNow;
+    syncWorkspaceBackdrop();
+  }
 
   function showToast(message, kind = "ok", durationMs = 3400) {
     const container = $("toast-container");
@@ -208,6 +271,10 @@
           });
           applySnapshot(res.state);
           showToast(`已切换目标设备：${dev.displayName}`);
+          if (isDrawerMode()) {
+            $("sidebar").classList.add("collapsed");
+            syncWorkspaceBackdrop();
+          }
         } catch (err) {
           showToast(err.message, "error");
         }
@@ -406,6 +473,7 @@
     };
 
     $("detail-drawer").classList.remove("hidden");
+    syncWorkspaceBackdrop();
   }
 
   // ---- 崩溃日志弹窗 ----
@@ -631,8 +699,23 @@
 
   function bindEvents() {
     $("btn-toggle-sidebar").addEventListener("click", () => {
-      $("sidebar").classList.toggle("collapsed");
+      const collapsed = $("sidebar").classList.toggle("collapsed");
+      if (!isDrawerMode()) {
+        state.userCollapsedSidebarDesktop = collapsed;
+      }
+      syncWorkspaceBackdrop();
     });
+
+    const workspaceBackdrop = $("workspace-backdrop");
+    if (workspaceBackdrop) {
+      workspaceBackdrop.addEventListener("click", () => {
+        if (isDrawerMode()) {
+          $("sidebar").classList.add("collapsed");
+        }
+        $("detail-drawer").classList.add("hidden");
+        syncWorkspaceBackdrop();
+      });
+    }
 
     $("btn-refresh-devices").addEventListener("click", async () => {
       try {
@@ -778,6 +861,7 @@
 
     $("btn-close-detail").addEventListener("click", () => {
       $("detail-drawer").classList.add("hidden");
+      syncWorkspaceBackdrop();
     });
 
     // 应用管理
@@ -1126,25 +1210,121 @@
       });
     });
 
-    // 底部控制台拖拽调节高度
+    // 界面显示比例调节（90% ~ 140%，持久化到 localStorage）
+    const ZOOM_STEPS = [90, 100, 110, 120, 130, 140];
+    const applyUiZoom = (pct, persist = true) => {
+      const clamped = ZOOM_STEPS.includes(pct) ? pct : 100;
+      state.uiZoom = clamped;
+      document.documentElement.style.zoom = `${clamped}%`;
+      $("btn-zoom-reset").textContent = `${clamped}%`;
+      if (persist) {
+        try {
+          localStorage.setItem("logcatapult_ui_zoom", String(clamped));
+        } catch {
+          // 忽略无存储权限环境
+        }
+      }
+      applyResponsiveDrawerMode(false);
+    };
+    const readSavedZoom = () => {
+      try {
+        const raw = Number(localStorage.getItem("logcatapult_ui_zoom"));
+        return ZOOM_STEPS.includes(raw) ? raw : 100;
+      } catch {
+        return 100;
+      }
+    };
+    applyUiZoom(readSavedZoom(), false);
+    $("btn-zoom-out").addEventListener("click", () => {
+      const idx = ZOOM_STEPS.indexOf(state.uiZoom);
+      if (idx > 0) applyUiZoom(ZOOM_STEPS[idx - 1]);
+    });
+    $("btn-zoom-in").addEventListener("click", () => {
+      const idx = ZOOM_STEPS.indexOf(state.uiZoom);
+      if (idx >= 0 && idx < ZOOM_STEPS.length - 1) applyUiZoom(ZOOM_STEPS[idx + 1]);
+    });
+    $("btn-zoom-reset").addEventListener("click", () => applyUiZoom(100));
+
+    // 左侧工具栏拖拽调节宽度（280px ~ 560px，兼容鼠标与触控 Pointer Events，持久化到 localStorage）
+    try {
+      const savedWidth = Number(localStorage.getItem("logcatapult_sidebar_width"));
+      if (Number.isFinite(savedWidth) && savedWidth >= 280 && savedWidth <= 560) {
+        document.documentElement.style.setProperty("--sidebar-width", `${savedWidth}px`);
+      }
+    } catch {
+      // 忽略无存储权限环境
+    }
+    const sidebarHandle = $("sidebar-resize-handle");
+    if (sidebarHandle) {
+      sidebarHandle.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        try {
+          sidebarHandle.setPointerCapture(e.pointerId);
+        } catch {
+          // 忽略不支持指针捕获的浏览器
+        }
+        const startX = e.clientX;
+        const sidebarEl = $("sidebar");
+        const startWidth = sidebarEl.getBoundingClientRect().width;
+        const zoomFactor = (state.uiZoom || 100) / 100;
+        const onMove = (moveEvent) => {
+          const delta = (moveEvent.clientX - startX) / zoomFactor;
+          const nextWidth = Math.round(Math.min(Math.max(startWidth + delta, 280), 560));
+          document.documentElement.style.setProperty("--sidebar-width", `${nextWidth}px`);
+        };
+        const onUp = () => {
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          window.removeEventListener("pointercancel", onUp);
+          try {
+            const current = parseInt(
+              getComputedStyle(document.documentElement).getPropertyValue("--sidebar-width"),
+              10,
+            );
+            if (Number.isFinite(current) && current >= 280 && current <= 560) {
+              localStorage.setItem("logcatapult_sidebar_width", String(current));
+            }
+          } catch {
+            // 忽略无存储权限环境
+          }
+        };
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointercancel", onUp);
+      });
+    }
+
+    // 底部控制台拖拽调节高度（兼容鼠标与触控 Pointer Events）
     const handle = $("console-resize-handle");
-    handle.addEventListener("mousedown", (e) => {
+    handle.addEventListener("pointerdown", (e) => {
       e.preventDefault();
+      try {
+        handle.setPointerCapture(e.pointerId);
+      } catch {
+        // 忽略不支持指针捕获的浏览器
+      }
       const startY = e.clientY;
       const dock = $("command-console");
       const startHeight = dock.getBoundingClientRect().height;
+      const zoomFactor = (state.uiZoom || 100) / 100;
       const onMove = (moveEvent) => {
-        const nextHeight = Math.min(Math.max(startHeight + (startY - moveEvent.clientY), 110), 520);
+        const delta = (startY - moveEvent.clientY) / zoomFactor;
+        const nextHeight = Math.min(Math.max(startHeight + delta, 120), 680);
         dock.classList.remove("collapsed");
-        dock.style.height = `${nextHeight}px`;
+        dock.style.height = `${Math.round(nextHeight)}px`;
       };
       const onUp = () => {
-        window.removeEventListener("mousemove", onMove);
-        window.removeEventListener("mouseup", onUp);
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onUp);
       };
-      window.addEventListener("mousemove", onMove);
-      window.addEventListener("mouseup", onUp);
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onUp);
     });
+
+    // 监听窗口大小变化，自动切换桌面固定边栏 / 窄屏抽屉遮罩模式（与界面缩放同步）
+    window.addEventListener("resize", () => applyResponsiveDrawerMode(false));
 
     // 按 ESC 关闭顶层弹窗
     document.addEventListener("keydown", (e) => {
@@ -1186,6 +1366,7 @@
 
   async function bootstrap() {
     bindEvents();
+    applyResponsiveDrawerMode(true);
     try {
       const snapshot = await apiJson("/api/state");
       applySnapshot(snapshot, true);

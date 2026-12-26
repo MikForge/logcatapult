@@ -16,6 +16,9 @@ export type LogLevel = "V" | "D" | "I" | "W" | "E" | "F";
 /** 合法日志级别列表 */
 const VALID_LOG_LEVELS: readonly LogLevel[] = ["V", "D", "I", "W", "E", "F"];
 
+/** Web 可视化控制台默认监听端口（避开常见 8080 端口冲突，呼应 ADB 5037） */
+export const DEFAULT_PANEL_PORT = 15037;
+
 /** ADB 守护进程连接与内置二进制兜底配置 */
 export interface AdbConfig {
   /** 本机原生 adb server 主机地址 */
@@ -429,7 +432,7 @@ export function loadConfig(customConfigPath?: string): AppConfig {
       panel: {
         enabled: readBoolean(panelSection, "enabled", false),
         host: readString(panelSection, "host", "127.0.0.1"),
-        port: readPort(panelSection, "port", 8080),
+        port: readPort(panelSection, "port", DEFAULT_PANEL_PORT),
       },
     },
   };

@@ -168,10 +168,10 @@ dev\build.bat
 ## Web 可视化控制台
 
 ```bash
-# 一键启动本地 Web 控制台（默认监听 http://127.0.0.1:8080）
+# 一键启动本地 Web 控制台（默认监听 http://127.0.0.1:15037，端口被占用时自动顺延切换）
 ./logcatapult --panel
 
-# 自定义监听端口
+# 显式指定监听端口
 ./logcatapult --ui --port 9090
 ```
 

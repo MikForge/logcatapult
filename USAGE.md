@@ -218,7 +218,7 @@ output:
 | `adapters.parsers` | `[]` | 外部自定义解析脚本路径列表（支持 `.js` / `.mjs`） |
 | `adapters.panel.enabled` | `false` | 是否默认自动启动 Web 可视化控制台 |
 | `adapters.panel.host` | `"127.0.0.1"` | Web 控制台监听地址 |
-| `adapters.panel.port` | `8080` | Web 控制台监听端口 |
+| `adapters.panel.port` | `15037` | Web 控制台监听端口（未显式传 `--port` 且端口被占用时自动顺延切换） |
 
 ---
 

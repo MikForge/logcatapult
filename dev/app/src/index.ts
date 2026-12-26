@@ -118,7 +118,7 @@ function printUsage(): void {
   ./start.sh                                       （macOS/Linux 免安装一键启动 Web 控制台并打开浏览器）
   start.bat                                        （Windows 双击或终端一键启动 Web 控制台并打开浏览器）
   logcatapult [选项]
-  logcatapult --panel [--open] [--host 127.0.0.1] [--port 8080]
+  logcatapult --panel [--open] [--host 127.0.0.1] [--port 15037]
   logcatapult --devices [--watch] [--json] [--usb|--tcp|--emulator]
   logcatapult --launcher-info                      （查看启动器寻址到的根目录与 Node 运行时）
   logcatapult --script <custom.js> [脚本参数...]   （由最外层原生启动器直接执行任意 JS）
@@ -618,7 +618,12 @@ async function runPanelMode(options: CliOptions): Promise<void> {
 
   const host = options.host ?? config.adapters.panel.host;
   const port = options.port ?? config.adapters.panel.port;
-  const webServer = new WebPanelServer({ controller, host, port });
+  const webServer = new WebPanelServer({
+    controller,
+    host,
+    port,
+    allowPortFallback: options.port === undefined,
+  });
 
   const url = await webServer.start();
   console.log(`[panel] Logcatapult Web 控制台已启动：${url}`);
