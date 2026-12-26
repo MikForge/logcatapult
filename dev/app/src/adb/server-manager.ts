@@ -11,7 +11,13 @@ import { execFileSync, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { Adb, AdbServerClient, type AdbServerTransport } from "@yume-chan/adb";
 import { AdbServerNodeTcpConnector } from "@yume-chan/adb-server-node-tcp";
-import type { AdbConfig, DeviceTransportFilter } from "../config.ts";
+import {
+  resolveFallbackAdbPath,
+  resolveRootDir,
+  type AdbConfig,
+  type DeviceTransportFilter,
+} from "../config.ts";
+import { downloadBundledAdb } from "./adb-downloader.ts";
 import {
   diffDiscoveredDevices,
   mapAdbDevice,
@@ -184,12 +190,23 @@ function hasSystemAdb(): boolean {
 }
 
 /**
+ * 解析当前可用的内置兜底 `adb` 路径（支持在首次自动下载完成后立即命中新文件）。
+ */
+function resolveCurrentFallbackPath(adbConfig: AdbConfig): string {
+  if (existsSync(adbConfig.fallbackBinaryPath)) {
+    return adbConfig.fallbackBinaryPath;
+  }
+  return resolveFallbackAdbPath(resolveRootDir(), adbConfig.rawFallbackBinaryPath);
+}
+
+/**
  * 探测内置兜底 adb 二进制与系统 adb 的可用状态。
  */
 export function probeAdbBinaries(adbConfig: AdbConfig): AdbBinaryProbe {
+  const currentFallbackPath = resolveCurrentFallbackPath(adbConfig);
   return {
-    fallbackExists: existsSync(adbConfig.fallbackBinaryPath),
-    fallbackPath: adbConfig.fallbackBinaryPath,
+    fallbackExists: existsSync(currentFallbackPath),
+    fallbackPath: currentFallbackPath,
     systemAdbAvailable: hasSystemAdb(),
   };
 }
@@ -217,7 +234,8 @@ export class AdbServerManager {
   /**
    * 尝试连接 ADB Server；若连接失败且开启 `autoStartServer`，自动按优先级拉起守护进程：
    * 1. 内置兜底二进制（`dev/libs/adb` 或 `libs/adb`，Windows 下匹配 `.exe`）；
-   * 2. 系统环境变量 `PATH` 中的 `adb`。
+   * 2. 系统环境变量 `PATH` 中的 `adb`；
+   * 3. 若均不存在且未设置 `LOGCATAPULT_NO_AUTO_DOWNLOAD=1`，自动下载官方 Platform-Tools。
    */
   async ensureServerRunning(): Promise<number> {
     try {
@@ -237,7 +255,7 @@ export class AdbServerManager {
       }
     }
 
-    const starterBinary = this.selectStarterBinary();
+    const starterBinary = await this.ensureAdbBinary();
     console.log(
       `[adb] 未检测到运行中的守护进程，尝试使用 ${starterBinary} 拉起 adb server（端口 ${this.adbConfig.port}）...`,
     );
@@ -465,18 +483,101 @@ export class AdbServerManager {
   }
 
   /**
+   * 校验无线调试主机端口地址（拒绝空白字符、控制字符或 `-` 开头防止参数注入）。
+   */
+  private validateWirelessAddress(rawAddress: string): string {
+    const address = rawAddress.trim();
+    if (!address || address.startsWith("-") || /[\s\u0000-\u001f]/.test(address)) {
+      throw new Error(`非法的无线设备地址："${rawAddress}"（示例：192.168.1.10:5555）`);
+    }
+    return address;
+  }
+
+  /**
+   * 获取当前 ADB Server 配置端口。
+   */
+  get adbPort(): number {
+    return this.adbConfig.port;
+  }
+
+  /**
+   * 获取当前 ADB Server 配置主机地址。
+   */
+  get adbHost(): string {
+    return this.adbConfig.host;
+  }
+
+  /**
+   * 无线连接设备（等价于 `adb connect <address>`）。
+   */
+  async wirelessConnect(address: string): Promise<void> {
+    const normalized = this.validateWirelessAddress(address);
+    await this.client.wireless.connect(normalized);
+  }
+
+  /**
+   * 断开无线连接设备（等价于 `adb disconnect <address>`）。
+   */
+  async wirelessDisconnect(address: string): Promise<void> {
+    const normalized = this.validateWirelessAddress(address);
+    await this.client.wireless.disconnect(normalized);
+  }
+
+  /**
+   * Android 11+ 无线调试配对（等价于 `adb pair <address> <code>`）。
+   */
+  async wirelessPair(address: string, code: string): Promise<void> {
+    const normalized = this.validateWirelessAddress(address);
+    const trimmedCode = code.trim();
+    if (!/^\d{6}$/.test(trimmedCode)) {
+      throw new Error("无线配对码必须是 6 位数字。");
+    }
+    await this.client.wireless.pair(normalized, trimmedCode);
+  }
+
+  /**
+   * 异步确保存在可用的 `adb` 可执行文件路径（内置兜底优先，其次系统 PATH，缺失时按需自动下载官方 Platform-Tools）。
+   */
+  async ensureAdbBinary(): Promise<string> {
+    const currentFallback = resolveCurrentFallbackPath(this.adbConfig);
+    if (existsSync(currentFallback)) {
+      return currentFallback;
+    }
+    if (hasSystemAdb()) {
+      return "adb";
+    }
+    if (process.env.LOGCATAPULT_NO_AUTO_DOWNLOAD === "1") {
+      throw new Error(
+        `无法连接本机 ADB Server（${this.adbConfig.host}:${this.adbConfig.port}），` +
+          `且未找到内置兜底二进制（${currentFallback}）或系统 adb。` +
+          `请运行 node dev/scripts/src/download-adb.ts 下载内置 adb，或安装 Android Platform-Tools。`,
+      );
+    }
+    console.log("[adb] 本机未检测到 adb，正在自动下载官方 Android Platform-Tools 到本地目录...");
+    return downloadBundledAdb({ rootDir: resolveRootDir() });
+  }
+
+  /**
+   * 解析当前可用的 `adb` 可执行文件路径（内置兜底优先，其次系统 PATH）。
+   */
+  resolveAdbBinary(): string {
+    return this.selectStarterBinary();
+  }
+
+  /**
    * 选择用于拉起 ADB Server 的可执行文件路径。
    */
   private selectStarterBinary(): string {
-    if (existsSync(this.adbConfig.fallbackBinaryPath)) {
-      return this.adbConfig.fallbackBinaryPath;
+    const currentFallback = resolveCurrentFallbackPath(this.adbConfig);
+    if (existsSync(currentFallback)) {
+      return currentFallback;
     }
     if (hasSystemAdb()) {
       return "adb";
     }
     throw new Error(
       `无法连接本机 ADB Server（${this.adbConfig.host}:${this.adbConfig.port}），` +
-        `且未找到内置兜底二进制（${this.adbConfig.fallbackBinaryPath}）或系统 adb。` +
+        `且未找到内置兜底二进制（${currentFallback}）或系统 adb。` +
         `请运行 node dev/scripts/src/download-adb.ts 下载内置 adb，或安装 Android Platform-Tools。`,
     );
   }

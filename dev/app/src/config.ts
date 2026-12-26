@@ -186,7 +186,7 @@ function getRuntimePlatformTag(): string {
  *    `dev/libs/<platform>-<arch>` -> `dev/libs/<platform>` -> `dev/libs` ->
  *    `libs/<platform>-<arch>` -> `libs/<platform>` -> `libs`。
  */
-function resolveFallbackAdbPath(rootDir: string, rawPath: string): string {
+export function resolveFallbackAdbPath(rootDir: string, rawPath: string): string {
   const applyWinExe = (basePath: string): string => {
     if (process.platform === "win32" && !basePath.toLowerCase().endsWith(".exe")) {
       const withExe = `${basePath}.exe`;

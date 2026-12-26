@@ -12,23 +12,54 @@
 - **流式轮转落盘**：内存定时/定量缓冲刷盘，严格监听 `WriteStream` 的 `drain` 事件；单文件达到 `maxFileSizeMB` 自动切分轮转，收到 `SIGINT` / `SIGTERM` 时优雅刷盘退出。
 - **轻量原生启动器 + 外置 JS 热替换**：提供纯 Go 标准库编译的最外层启动器（`logcatapult` / `logcatapult.exe`），优先调用 `dev/libs/` 下的便携 Node 运行外部 JS（修改 JS 无需重编可执行文件），并支持动态加载外部自定义解析脚本。
 
+## 快速开始（`git clone` 即刻使用，免 `npm install`）
+
+仓库已包含内联全部依赖与前端界面的单文件引擎 `dev/app/dist/index.mjs`（约 630 KB）。其他人克隆仓库后**无需安装 Node.js、Go、Android SDK，也不用执行 `npm install`**：
+
+```bash
+# macOS / Linux：一键启动 Web 控制台并自动打开浏览器
+git clone https://github.com/MikForge/logcatapult.git
+cd logcatapult
+./start.sh
+```
+
+```bat
+:: Windows：克隆后直接双击 start.bat，或在终端执行
+.\start.bat
+```
+
+常用参数透传示例：
+
+```bash
+./start.sh --devices      # 查看已连接的 Android 设备
+./start.sh --cli          # 强制使用命令行采集模式
+./start.sh --port 9090    # 自定义 Web 控制台监听端口
+./start.sh --check        # 环境与配置自检
+```
+
+- **自动补齐运行时**：若本机无 Node.js ≥ v20，启动脚本会自动下载官方便携版 Node.js LTS（默认 `v24.24.0`，支持 `npmmirror` 备用镜像）到 `dev/libs/<platform>-<arch>/` 并隔离宿主机 `NODE_OPTIONS` / `NODE_PATH`；若本机与内置目录均无 `adb`，运行期也会自动下载官方 Android Platform-Tools。
+- **macOS 首次运行**：如提示权限不足，先执行 `chmod +x start.sh`。
+
 ## 目录结构
 
 ```text
 logcatapult/
+├── start.sh                 # macOS / Linux 一键引导启动脚本（自动补齐便携 Node）
+├── start.bat                # Windows 一键引导启动脚本（支持双击启动）
 ├── config.example.yaml      # 示例配置文件（提交至 Git）
 ├── config.yaml              # 本地真实配置（已忽略，不提交）
 ├── .vscode/launch.json      # VS Code / Antigravity TS 源码断点调试配置
 └── dev/
+    ├── bootstrap.ps1        # Windows 便携 Node.js 引导下载脚本（供 start.bat 调用）
     ├── build.sh             # macOS / Linux 一键构建（TS 编译 + 双端原生启动器）
     ├── build.bat            # Windows 一键构建（TS 编译 + logcatapult.exe）
     ├── libs/                # 内置二进制存放目录（仅保留 .gitkeep，子文件不提交）
     ├── launcher/            # 最外层 Go 轻量原生启动器源码
     ├── scripts/             # 工具脚本 TS 工程（下载官方 adb 与便携 node）
-    └── app/                 # 核心业务 TS 工程（ADB 连接、PID 追踪、流式采集、落盘、适配层）
+    └── app/                 # 核心业务 TS 工程（dist/index.mjs 随仓库提交供免安装启动）
 ```
 
-## 快速开始（开发与源码调试）
+## 开发者模式（源码调试）
 
 ### 1. 环境准备
 
@@ -133,6 +164,18 @@ dev\build.bat
 ./logcatapult -s <SERIAL>
 ./logcatapult --usb
 ```
+
+## Web 可视化控制台
+
+```bash
+# 一键启动本地 Web 控制台（默认监听 http://127.0.0.1:8080）
+./logcatapult --panel
+
+# 自定义监听端口
+./logcatapult --ui --port 9090
+```
+
+控制台内置实时设备发现与热插拔切换、无线调试连接/配对、应用启停清数据、按键/文本/DeepLink 注入、实时截屏预览、APK 拖拽安装、实时 Logcat 多维过滤与书签导出、一键 **「获取崩溃日志」**（聚合 `logcat -b crash` 与 `dumpsys dropbox`）以及底部常驻的 **「设备 Shell / 宿主机 ADB」命令执行台**。前端资源已内联打包进单文件 `dist/index.mjs`，无需额外静态目录。
 
 ## 免安装绿色分发给其他电脑
 

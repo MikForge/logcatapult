@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Logcatapult 控制台 — Android Logcat 与 ADB 工作台</title>
+    <meta
+      name="description"
+      content="Logcatapult 本地 Web 可视化控制台：实时设备发现、流式 Logcat 过滤采集、一键获取崩溃日志、常用 ADB 工具箱与底部命令执行台。"
+    />
+    <link rel="stylesheet" href="/assets/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- 顶部全局控制栏 -->
+      <header class="topbar" id="topbar">
+        <div class="topbar-left">
+          <button
+            id="btn-toggle-sidebar"
+            class="btn btn-icon btn-ghost"
+            type="button"
+            title="展开/收起设备与 ADB 边栏"
+            aria-label="展开或收起侧边栏"
+          >
+            ☰
+          </button>
+          <span class="brand-mark" aria-hidden="true">LC</span>
+          <h1 class="brand-title">Logcatapult</h1>
+          <span class="brand-version" id="app-version">v0.1.0</span>
+          <span class="status-badge offline" id="adb-status-badge">ADB 未就绪</span>
+          <span class="status-badge" id="capture-status-badge">待机</span>
+        </div>
+
+        <div class="topbar-center">
+          <div class="active-device-pill" id="active-device-pill">
+            <strong>未选择设备</strong>
+            <span class="mono">请在左侧设备列表连接 Android 设备</span>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button
+            id="btn-wireless-modal"
+            class="btn"
+            type="button"
+            title="无线调试连接或配对"
+          >
+            无线连接
+          </button>
+          <button
+            id="btn-screenshot"
+            class="btn"
+            type="button"
+            title="抓取当前设备屏幕截图"
+          >
+            截屏
+          </button>
+          <button
+            id="btn-install-apk-modal"
+            class="btn"
+            type="button"
+            title="上传并覆盖安装 APK 文件"
+          >
+            安装 APK
+          </button>
+          <button
+            id="btn-fetch-crash"
+            class="btn btn-crash"
+            type="button"
+            title="一键采集 logcat crash 与 DropBox 中的 Java / Native 崩溃及 ANR 日志"
+          >
+            获取崩溃日志
+          </button>
+          <button
+            id="btn-capture-toggle"
+            class="btn btn-primary"
+            type="button"
+          >
+            开始采集
+          </button>
+        </div>
+      </header>
+
+      <!-- 中部工作区 -->
+      <main class="workspace">
+        <!-- 左侧设备与 ADB 工具边栏 -->
+        <aside class="sidebar" id="sidebar" aria-label="设备管理与 ADB 工具箱">
+          <section class="panel-section">
+            <div class="section-header">
+              <h2 class="section-title">设备列表</h2>
+              <button id="btn-refresh-devices" class="btn btn-sm" type="button">
+                刷新
+              </button>
+            </div>
+            <div class="device-list" id="device-list">
+              <div class="empty-hint">正在扫描已连接的 Android 设备...</div>
+            </div>
+          </section>
+
+          <section class="panel-section">
+            <div class="section-header">
+              <h2 class="section-title">设备概况</h2>
+              <button id="btn-refresh-details" class="btn btn-sm" type="button">
+                读取
+              </button>
+            </div>
+            <div class="info-grid" id="device-info-grid">
+              <div class="info-cell">
+                <div class="info-label">电量</div>
+                <div class="info-value" id="info-battery">-</div>
+              </div>
+              <div class="info-cell">
+                <div class="info-label">屏幕</div>
+                <div class="info-value" id="info-screen">-</div>
+              </div>
+              <div class="info-cell">
+                <div class="info-label">WLAN IP</div>
+                <div class="info-value" id="info-ip">-</div>
+              </div>
+              <div class="info-cell">
+                <div class="info-label">/data 存储</div>
+                <div class="info-value" id="info-storage">-</div>
+              </div>
+              <div class="info-cell" style="grid-column: span 2;">
+                <div class="info-label">运行时长 / ABI</div>
+                <div class="info-value" id="info-uptime">-</div>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel-section">
+            <div class="section-header">
+              <h2 class="section-title">应用管理</h2>
+              <button id="btn-load-packages" class="btn btn-sm" type="button">
+                读取包名
+              </button>
+            </div>
+            <div class="control-row">
+              <input
+                id="pkg-action-input"
+                class="input"
+                type="text"
+                list="device-packages-datalist"
+                placeholder="输入或选择应用包名"
+              />
+              <datalist id="device-packages-datalist"></datalist>
+              <button
+                id="btn-use-pkg-filter"
+                class="btn btn-sm"
+                type="button"
+                title="填入顶部 Logcat 包名过滤框"
+              >
+                过滤
+              </button>
+            </div>
+            <div class="btn-grid-2">
+              <button id="btn-pkg-start" class="btn btn-sm" type="button">启动应用</button>
+              <button id="btn-pkg-stop" class="btn btn-sm" type="button">强行停止</button>
+              <button id="btn-pkg-clear" class="btn btn-sm" type="button">清除数据</button>
+              <button id="btn-pkg-info" class="btn btn-sm" type="button">应用详情</button>
+            </div>
+          </section>
+
+          <section class="panel-section">
+            <h2 class="section-title">遥控与注入</h2>
+            <div class="btn-grid-3">
+              <button id="btn-key-back" class="btn btn-sm" type="button" data-key="BACK">返回</button>
+              <button id="btn-key-home" class="btn btn-sm" type="button" data-key="HOME">桌面</button>
+              <button id="btn-key-recent" class="btn btn-sm" type="button" data-key="APP_SWITCH">最近任务</button>
+              <button id="btn-key-power" class="btn btn-sm" type="button" data-key="POWER">电源键</button>
+              <button id="btn-key-voldown" class="btn btn-sm" type="button" data-key="VOLUME_DOWN">音量 -</button>
+              <button id="btn-key-volup" class="btn btn-sm" type="button" data-key="VOLUME_UP">音量 +</button>
+            </div>
+            <div class="control-row">
+              <input
+                id="input-inject-text"
+                class="input"
+                type="text"
+                placeholder="向设备输入框发送文本"
+              />
+              <button id="btn-inject-text" class="btn btn-sm" type="button">输入</button>
+            </div>
+            <div class="control-row">
+              <input
+                id="input-deeplink"
+                class="input"
+                type="text"
+                placeholder="DeepLink / URL (https://...)"
+              />
+              <button id="btn-open-deeplink" class="btn btn-sm" type="button">打开</button>
+            </div>
+          </section>
+
+          <section class="panel-section">
+            <h2 class="section-title">设备维护</h2>
+            <div class="btn-grid-2">
+              <button id="btn-clear-device-logcat" class="btn btn-sm" type="button">清空设备日志</button>
+              <button id="btn-enable-tcpip" class="btn btn-sm" type="button">开启 TCP 5555</button>
+              <button id="btn-reboot" class="btn btn-sm" type="button">重启设备</button>
+              <button id="btn-reboot-recovery" class="btn btn-sm" type="button">重启 Recovery</button>
+            </div>
+          </section>
+        </aside>
+
+        <!-- 中央 Logcat 实时流工作区 -->
+        <section class="logcat-pane" aria-label="实时 Logcat 日志工作区">
+          <div class="filter-toolbar">
+            <div class="filter-row">
+              <label class="field-inline" for="filter-package">
+                <span>包名</span>
+                <input
+                  id="filter-package"
+                  class="input"
+                  type="text"
+                  style="width: 132px;"
+                  placeholder="留空采集整机"
+                />
+              </label>
+              <label class="check-chip" for="filter-subproc">
+                <input id="filter-subproc" type="checkbox" checked />
+                <span>含子进程</span>
+              </label>
+              <label class="check-chip" for="filter-since-now">
+                <input id="filter-since-now" type="checkbox" />
+                <span>仅新日志</span>
+              </label>
+              <label class="field-inline" for="filter-tags">
+                <span>Tag</span>
+                <input
+                  id="filter-tags"
+                  class="input"
+                  type="text"
+                  style="width: 88px;"
+                  placeholder="逗号分隔"
+                />
+              </label>
+              <div class="level-group" id="level-group" role="group" aria-label="最低日志级别">
+                <button type="button" class="level-btn active" data-level="V" id="lvl-btn-V">V</button>
+                <button type="button" class="level-btn" data-level="D" id="lvl-btn-D">D</button>
+                <button type="button" class="level-btn" data-level="I" id="lvl-btn-I">I</button>
+                <button type="button" class="level-btn" data-level="W" id="lvl-btn-W">W</button>
+                <button type="button" class="level-btn" data-level="E" id="lvl-btn-E">E</button>
+                <button type="button" class="level-btn" data-level="F" id="lvl-btn-F">F</button>
+              </div>
+              <label class="check-chip" for="buf-main">
+                <input id="buf-main" type="checkbox" value="main" checked />
+                <span>main</span>
+              </label>
+              <label class="check-chip" for="buf-crash">
+                <input id="buf-crash" type="checkbox" value="crash" checked />
+                <span>crash</span>
+              </label>
+              <label class="check-chip" for="buf-system">
+                <input id="buf-system" type="checkbox" value="system" />
+                <span>system</span>
+              </label>
+              <label class="check-chip" for="buf-events">
+                <input id="buf-events" type="checkbox" value="events" />
+                <span>events</span>
+              </label>
+              <button id="btn-apply-filter" class="btn btn-sm btn-primary" type="button">
+                应用采集条件
+              </button>
+            </div>
+
+            <div class="filter-row">
+              <input
+                id="search-keyword"
+                class="input"
+                type="text"
+                style="width: 220px; height: 26px;"
+                placeholder="实时筛选关键字 / 正则..."
+              />
+              <label class="check-chip" for="search-regex">
+                <input id="search-regex" type="checkbox" />
+                <span>正则</span>
+              </label>
+              <input
+                id="search-exclude"
+                class="input"
+                type="text"
+                style="width: 135px; height: 26px;"
+                placeholder="排除词 (a,b)"
+              />
+              <button id="btn-toggle-pause" class="btn btn-sm" type="button">暂停滚动</button>
+              <button id="btn-insert-mark" class="btn btn-sm" type="button">插入标记</button>
+              <button id="btn-clear-logs" class="btn btn-sm" type="button">清屏</button>
+              <button id="btn-export-view" class="btn btn-sm" type="button">导出当前</button>
+              <button id="btn-download-logfile" class="btn btn-sm" type="button">下载落盘文件</button>
+              <div class="log-stats" id="log-stats">
+                <span id="stat-pids">PID: -</span>
+                <span id="stat-lines">0 / 0 行</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="log-viewport" id="log-viewport">
+            <table class="log-table" id="log-table">
+              <thead>
+                <tr>
+                  <th class="col-time">时间</th>
+                  <th class="col-pid">PID / TID</th>
+                  <th class="col-lvl">级</th>
+                  <th class="col-tag">Tag</th>
+                  <th class="col-msg">日志内容</th>
+                </tr>
+              </thead>
+              <tbody id="log-tbody"></tbody>
+            </table>
+            <div class="log-empty-state" id="log-empty-state">
+              <p id="log-empty-text">
+                连接 Android 设备后点击「开始采集」，即可实时流式查看并落盘日志；也可直接点击右上角「获取崩溃日志」或在底部命令执行台运行 ADB / Shell 指令。
+              </p>
+            </div>
+          </div>
+
+          <button
+            id="btn-jump-latest"
+            class="btn btn-sm btn-primary jump-latest-btn hidden"
+            type="button"
+          >
+            跳至最新
+          </button>
+        </section>
+
+        <!-- 右侧日志行详情抽屉 -->
+        <aside class="detail-drawer hidden" id="detail-drawer" aria-label="日志行详情">
+          <div class="detail-header">
+            <strong style="font-size: 12px;">日志详情</strong>
+            <button id="btn-close-detail" class="btn btn-sm btn-ghost" type="button">关闭</button>
+          </div>
+          <div class="detail-body">
+            <div class="btn-grid-2">
+              <button id="btn-detail-copy" class="btn btn-sm" type="button">复制整行</button>
+              <button id="btn-detail-filter-tag" class="btn btn-sm" type="button">只看此 Tag</button>
+            </div>
+            <div class="info-cell">
+              <div class="info-label">时间 / 级别 / 进程线程</div>
+              <div class="info-value" id="detail-meta-line">-</div>
+            </div>
+            <div>
+              <div class="info-label" style="margin-bottom: 4px;">原始文本</div>
+              <pre class="detail-pre" id="detail-raw"></pre>
+            </div>
+            <div id="detail-plugin-meta-wrap" class="hidden">
+              <div class="info-label" style="margin-bottom: 4px;">解析插件 Meta</div>
+              <pre class="detail-pre" id="detail-plugin-meta"></pre>
+            </div>
+          </div>
+        </aside>
+      </main>
+
+      <!-- 底部命令执行台 -->
+      <section class="console-dock" id="command-console" aria-label="ADB 与设备 Shell 命令执行台">
+        <div class="console-resize-handle" id="console-resize-handle" title="拖拽调整命令执行台高度"></div>
+        <div class="console-bar">
+          <div class="mode-switch" role="group" aria-label="命令执行模式">
+            <button id="btn-mode-shell" class="mode-btn active" type="button" data-mode="shell">
+              设备 Shell
+            </button>
+            <button id="btn-mode-adb" class="mode-btn" type="button" data-mode="adb">
+              宿主机 ADB
+            </button>
+          </div>
+          <div class="preset-chips" id="console-presets">
+            <button class="chip-btn" type="button" data-mode="shell" data-cmd="dumpsys activity activities | grep -E 'ResumedActivity|mResumed'">顶层 Activity</button>
+            <button class="chip-btn" type="button" data-mode="shell" data-cmd="dumpsys battery">电池信息</button>
+            <button class="chip-btn" type="button" data-mode="shell" data-cmd="ip -f inet addr show wlan0">WLAN IP</button>
+            <button class="chip-btn" type="button" data-mode="shell" data-cmd="df -h /data">磁盘空间</button>
+            <button class="chip-btn" type="button" data-mode="shell" data-cmd="pm list packages -3">第三方包名</button>
+            <button class="chip-btn" type="button" data-mode="adb" data-cmd="version">ADB 版本</button>
+            <button class="chip-btn" type="button" data-mode="adb" data-cmd="devices -l">devices -l</button>
+          </div>
+          <button id="btn-clear-console" class="btn btn-sm btn-ghost" type="button">清空输出</button>
+          <button id="btn-toggle-console" class="btn btn-sm btn-ghost" type="button">收起</button>
+        </div>
+
+        <div class="console-output" id="console-output">
+          <div class="console-entry-meta">就绪：支持 ↑ / ↓ 回溯历史命令；「设备 Shell」自动定向到当前选中手机，「宿主机 ADB」直接调用内置或系统 adb。</div>
+        </div>
+
+        <div class="console-input-row">
+          <span class="console-prompt-prefix" id="console-prompt-prefix">shell &gt;</span>
+          <input
+            id="command-input"
+            class="input console-input"
+            type="text"
+            placeholder="输入设备 Shell 命令（如 getprop ro.product.model）或切换至「宿主机 ADB」运行 version / devices -l"
+            autocomplete="off"
+          />
+          <button id="btn-run-command" class="btn btn-primary" type="button">执行</button>
+          <button id="btn-abort-command" class="btn btn-danger hidden" type="button">终止</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- 崩溃日志诊断弹窗 -->
+    <div class="modal-backdrop hidden" id="modal-crash" role="dialog" aria-modal="true" aria-labelledby="modal-crash-title">
+      <div class="modal-dialog modal-wide">
+        <div class="modal-header">
+          <h2 id="modal-crash-title">崩溃日志诊断中心</h2>
+          <button id="btn-close-crash-modal" class="btn btn-sm btn-ghost" type="button">关闭</button>
+        </div>
+        <div class="modal-body">
+          <div class="crash-meta-bar">
+            <span id="crash-summary-text">尚未采集</span>
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <label class="check-chip" for="crash-filter-pkg-only">
+                <input id="crash-filter-pkg-only" type="checkbox" />
+                <span>仅看当前包名</span>
+              </label>
+              <button id="btn-refetch-crash" class="btn btn-sm btn-crash" type="button">重新获取</button>
+              <button id="btn-toggle-crash-raw" class="btn btn-sm" type="button">查看原始报告</button>
+              <button id="btn-download-crash" class="btn btn-sm btn-primary" type="button">下载完整报告</button>
+            </div>
+          </div>
+          <div id="crash-incidents-list" style="display: flex; flex-direction: column; gap: 8px;"></div>
+          <pre id="crash-raw-view" class="detail-pre hidden" style="max-height: 52vh;"></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- 无线连接与配对弹窗 -->
+    <div class="modal-backdrop hidden" id="modal-wireless" role="dialog" aria-modal="true" aria-labelledby="modal-wireless-title">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h2 id="modal-wireless-title">无线调试连接 / 配对</h2>
+          <button id="btn-close-wireless-modal" class="btn btn-sm btn-ghost" type="button">关闭</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-field">
+            <label for="wireless-address">连接地址（IP:端口）</label>
+            <input id="wireless-address" class="input" type="text" placeholder="例如 192.168.1.25:5555" />
+          </div>
+          <div class="control-row">
+            <button id="btn-wireless-connect" class="btn btn-primary" type="button" style="flex: 1;">无线连接 (connect)</button>
+            <button id="btn-wireless-disconnect" class="btn" type="button">断开 (disconnect)</button>
+          </div>
+          <hr style="border: none; border-top: 1px solid var(--border-subtle); width: 100%;" />
+          <div class="form-field">
+            <label for="wireless-pair-address">Android 11+ 配对地址（IP:配对端口）</label>
+            <input id="wireless-pair-address" class="input" type="text" placeholder="例如 192.168.1.25:37123" />
+          </div>
+          <div class="form-field">
+            <label for="wireless-pair-code">6 位配对码</label>
+            <input id="wireless-pair-code" class="input" type="text" maxlength="6" placeholder="例如 123456" />
+          </div>
+          <button id="btn-wireless-pair" class="btn" type="button">执行无线配对 (pair)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 截屏预览弹窗 -->
+    <div class="modal-backdrop hidden" id="modal-screenshot" role="dialog" aria-modal="true" aria-labelledby="modal-screenshot-title">
+      <div class="modal-dialog modal-wide">
+        <div class="modal-header">
+          <h2 id="modal-screenshot-title">设备实时截屏预览</h2>
+          <button id="btn-close-screenshot-modal" class="btn btn-sm btn-ghost" type="button">关闭</button>
+        </div>
+        <div class="modal-body" style="align-items: center;">
+          <img id="screenshot-preview-img" class="screenshot-img" alt="设备截屏预览" />
+          <div id="screenshot-saved-path" class="console-entry-meta"></div>
+        </div>
+        <div class="modal-footer">
+          <button id="btn-screenshot-refresh" class="btn" type="button">重新截屏</button>
+          <a id="btn-screenshot-download" class="btn btn-primary" download="screenshot.png">下载 PNG</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- APK 上传安装弹窗 -->
+    <div class="modal-backdrop hidden" id="modal-apk" role="dialog" aria-modal="true" aria-labelledby="modal-apk-title">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h2 id="modal-apk-title">上传并安装 APK</h2>
+          <button id="btn-close-apk-modal" class="btn btn-sm btn-ghost" type="button">关闭</button>
+        </div>
+        <div class="modal-body">
+          <div class="dropzone" id="apk-dropzone" tabindex="0">
+            <div style="font-weight: 600; margin-bottom: 4px;">点击选择或拖拽 `.apk` 文件到此处</div>
+            <div style="font-size: 11px; color: var(--text-muted);" id="apk-selected-file">通过 ADB sync 纯协议推送并覆盖安装（pm install -r）</div>
+          </div>
+          <input id="apk-file-input" type="file" accept=".apk" class="hidden" />
+        </div>
+        <div class="modal-footer">
+          <button id="btn-apk-install-submit" class="btn btn-primary" type="button" disabled>开始安装</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 危险操作二次确认弹窗 -->
+    <div class="modal-backdrop hidden" id="modal-confirm" role="dialog" aria-modal="true" aria-labelledby="modal-confirm-title">
+      <div class="modal-dialog" style="max-width: 420px;">
+        <div class="modal-header">
+          <h2 id="modal-confirm-title">确认操作</h2>
+          <button id="btn-confirm-cancel-x" class="btn btn-sm btn-ghost" type="button">关闭</button>
+        </div>
+        <div class="modal-body">
+          <p id="modal-confirm-message" style="margin: 0; line-height: 1.6;"></p>
+        </div>
+        <div class="modal-footer">
+          <button id="btn-confirm-cancel" class="btn" type="button">取消</button>
+          <button id="btn-confirm-ok" class="btn btn-danger" type="button">确认执行</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右上角 Toast 通知容器 -->
+    <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+    <script src="/assets/app.js"></script>
+  </body>
+</html>

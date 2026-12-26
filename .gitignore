@@ -18,7 +18,9 @@ logs/
 node_modules/
 .DS_Store
 
-# TypeScript 编译产物与免安装分发输出目录
-dist/
+# TypeScript 编译产物与免安装分发输出目录（仅跟踪单文件 bundle dev/app/dist/index.mjs 供 git clone 即用）
+dev/scripts/dist/
+dev/app/dist/*
+!dev/app/dist/index.mjs
 *.tsbuildinfo
 /release/

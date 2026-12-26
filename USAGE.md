@@ -1,9 +1,41 @@
 # Logcatapult 使用说明
 
-本文档面向两类使用者：
+本文档面向三类使用者：
 
-1. **普通使用者 / 测试人员**：拿到打包好的免安装绿色压缩包后，无需安装 Node.js、Android SDK 或 Go，解压即用。
-2. **开发者**：从源码运行、调整采集配置、编写自定义解析脚本，以及为其他平台一键打包绿色分发目录。
+1. **普通使用者 / 测试人员（免安装绿色包）**：拿到打包好的绿色压缩包后，无需联网下载任何东西，解压即用。
+2. **协作同事（`git clone` 即刻使用）**：直接克隆仓库后运行 `./start.sh` 或双击 `start.bat`，无需安装 Node.js / Go / Android SDK 或执行 `npm install`，脚本会自动按需补齐便携版 Node 与官方 ADB。
+3. **开发者**：从源码运行、调整采集配置、编写自定义解析脚本，以及为其他平台一键打包绿色分发目录。
+
+---
+
+## 零、`git clone` 即刻使用（免 `npm install`）
+
+仓库已随附单文件打包产物 `dev/app/dist/index.mjs`（内联全部 JS 依赖与 Web 前端界面）。克隆仓库后即可直接启动：
+
+```bash
+# macOS / Linux（默认启动 Web 控制台并尝试自动打开浏览器）
+git clone https://github.com/MikForge/logcatapult.git
+cd logcatapult
+./start.sh
+```
+
+```bat
+:: Windows：直接双击根目录 start.bat，或在终端执行
+.\start.bat
+```
+
+常用参数透传示例：
+
+```bash
+./start.sh --devices      # 列出已连接 Android 设备
+./start.sh --cli          # 强制进入命令行采集模式（覆盖 config.yaml 中的 panel.enabled）
+./start.sh --port 9090    # 自定义 Web 控制台端口
+./start.sh --check        # 运行环境与配置自检
+```
+
+- 未检测到 Node.js ≥ v20 时，`./start.sh` / `start.bat` 会自动下载官方 LTS 便携版 Node.js（默认 `v24.24.0`，官方源失败时自动切换 `npmmirror` 镜像）至 `dev/libs/<platform>-<arch>/`，并剥离宿主机 `NODE_OPTIONS` / `NODE_PATH` 环境变量。
+- 未检测到系统 `adb` 且内置目录也无 `adb` 时，程序会在首次启动 ADB Server 或执行宿主机 ADB 命令时自动下载官方 Platform-Tools 到 `dev/libs/<platform>-<arch>/`（`linux-arm64` 因官方无 ARM64 预编译包，请使用系统包管理器安装 `adb`）。
+- 环境变量开关：`LOGCATAPULT_NODE_MIRROR`（自定义 Node 镜像源）、`LOGCATAPULT_NO_AUTO_DOWNLOAD=1`（禁用自动下载 ADB）、`LOGCATAPULT_NO_OPEN=1`（禁止自动打开浏览器）。
 
 ---
 
@@ -184,9 +216,9 @@ output:
 | `output.maxFiles` | `0` | 单组日志保留的最大轮转文件数（`0` 表示不限制） |
 | `output.flushIntervalMs` | `1000` | 内存缓冲区定时刷盘间隔（毫秒） |
 | `adapters.parsers` | `[]` | 外部自定义解析脚本路径列表（支持 `.js` / `.mjs`） |
-| `adapters.panel.enabled` | `false` | 实时可视化面板开关（**当前版本为预留接口**） |
-| `adapters.panel.host` | `"127.0.0.1"` | 预留面板监听地址 |
-| `adapters.panel.port` | `8080` | 预留面板监听端口 |
+| `adapters.panel.enabled` | `false` | 是否默认自动启动 Web 可视化控制台 |
+| `adapters.panel.host` | `"127.0.0.1"` | Web 控制台监听地址 |
+| `adapters.panel.port` | `8080` | Web 控制台监听端口 |
 
 ---
 
@@ -196,6 +228,9 @@ output:
 
 | 参数 | 说明 |
 | --- | --- |
+| `--panel`, `--ui` | 启动本地 Web 可视化控制台（设备管理、实时 Logcat、崩溃日志、ADB 工具箱与底部命令台） |
+| `--host <host>` | 覆盖 Web 控制台监听地址（默认读取 `adapters.panel.host`） |
+| `--port <port>` | 覆盖 Web 控制台监听端口（默认读取 `adapters.panel.port`） |
 | `--devices`, `--list-devices` | 列出当前连接的 Android 设备（含型号、连接方式、系统版本与状态） |
 | `-w`, `--watch` | 配合 `--devices` 使用，实时监听设备热插拔与授权状态变更 |
 | `--json` | 配合 `--devices` 使用，输出 JSON（搭配 `--watch` 输出 NDJSON） |

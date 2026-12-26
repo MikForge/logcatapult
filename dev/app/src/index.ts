@@ -6,6 +6,7 @@
  * 协同 PID 追踪器、Logcat 流式采集器与大小轮转落盘器，并在收到 SIGINT/SIGTERM 时优雅刷盘退出。
  */
 
+import { spawn } from "node:child_process";
 import { AdapterManager } from "./adapters/adapter-manager.ts";
 import type { LogSessionContext } from "./adapters/types.ts";
 import {
@@ -21,6 +22,8 @@ import { loadConfig, type DeviceTransportFilter } from "./config.ts";
 import { formatLogEntry } from "./logcat/parser.ts";
 import { PidTracker } from "./logcat/pid-tracker.ts";
 import { LogcatStreamCollector, createResumeCursor, type LogcatResumeCursor } from "./logcat/stream-collector.ts";
+import { PanelController } from "./panel/panel-controller.ts";
+import { WebPanelServer } from "./panel/web-server.ts";
 import { RotatingFileWriter } from "./storage/rotating-file-writer.ts";
 
 /** 应用版本号 */
@@ -34,6 +37,16 @@ interface CliOptions {
   version: boolean;
   /** 是否仅运行环境与配置自检 */
   check: boolean;
+  /** 是否启动 Web 可视化控制台 */
+  panel: boolean;
+  /** 启动 Web 控制台后是否尝试自动打开系统浏览器 */
+  open: boolean;
+  /** 是否强制进入命令行采集模式（覆盖 config.yaml 的 panel.enabled） */
+  cli: boolean;
+  /** 覆盖面板监听地址 */
+  host?: string;
+  /** 覆盖面板监听端口 */
+  port?: number;
   /** 是否进入设备发现列表模式 */
   devices: boolean;
   /** 设备发现模式下是否持续监听热插拔与状态变更 */
@@ -60,16 +73,62 @@ function sleep(ms: number): Promise<void> {
 }
 
 /**
+ * 在交互式桌面环境下尝试使用系统默认浏览器打开控制台 URL（失败时静默忽略）。
+ */
+function tryOpenBrowser(url: string): void {
+  if (process.env.CI || process.env.LOGCATAPULT_NO_OPEN === "1") {
+    return;
+  }
+  if (process.platform === "linux" && !process.env.DISPLAY && !process.env.WAYLAND_DISPLAY) {
+    return;
+  }
+  try {
+    let child;
+    if (process.platform === "win32") {
+      child = spawn("cmd", ["/c", "start", "", url], {
+        detached: true,
+        stdio: "ignore",
+        windowsHide: true,
+      });
+    } else if (process.platform === "darwin") {
+      child = spawn("open", [url], {
+        detached: true,
+        stdio: "ignore",
+      });
+    } else {
+      child = spawn("xdg-open", [url], {
+        detached: true,
+        stdio: "ignore",
+      });
+    }
+    child.on("error", () => {});
+    child.unref();
+  } catch {
+    // 忽略无桌面环境下的打开失败
+  }
+}
+
+/**
  * 打印命令行使用说明。
  */
 function printUsage(): void {
   console.log(`Logcatapult v${APP_VERSION}
 
 用法：
+  ./start.sh                                       （macOS/Linux 免安装一键启动 Web 控制台并打开浏览器）
+  start.bat                                        （Windows 双击或终端一键启动 Web 控制台并打开浏览器）
   logcatapult [选项]
+  logcatapult --panel [--open] [--host 127.0.0.1] [--port 8080]
   logcatapult --devices [--watch] [--json] [--usb|--tcp|--emulator]
   logcatapult --launcher-info                      （查看启动器寻址到的根目录与 Node 运行时）
   logcatapult --script <custom.js> [脚本参数...]   （由最外层原生启动器直接执行任意 JS）
+
+Web 可视化控制台：
+  --panel, --ui              启动本地 Web 控制台（设备管理、实时 Logcat、崩溃日志、ADB 工具箱与命令台）
+  --open                     启动 Web 控制台后自动在默认浏览器中打开
+  --cli                      强制使用命令行采集模式（覆盖 config.yaml 中的 adapters.panel.enabled）
+  --host <host>              覆盖面板监听地址（默认读取 config.yaml 中的 adapters.panel.host）
+  --port <port>              覆盖面板监听端口（默认读取 config.yaml 中的 adapters.panel.port）
 
 设备发现与选择：
   --devices, --list-devices  列出当前连接的 Android 设备（含型号、连接方式与系统版本）
@@ -106,6 +165,9 @@ function parseArgs(argv: readonly string[]): CliOptions {
     help: false,
     version: false,
     check: false,
+    panel: false,
+    open: false,
+    cli: false,
     devices: false,
     watch: false,
     json: false,
@@ -120,6 +182,25 @@ function parseArgs(argv: readonly string[]): CliOptions {
       options.version = true;
     } else if (arg === "--check") {
       options.check = true;
+    } else if (arg === "--panel" || arg === "--ui") {
+      options.panel = true;
+    } else if (arg === "--open") {
+      options.open = true;
+    } else if (arg === "--cli") {
+      options.cli = true;
+    } else if (arg === "--host") {
+      const value = argv[++i];
+      if (!value) {
+        throw new Error("缺少 --host 参数值。");
+      }
+      options.host = value.trim();
+    } else if (arg === "--port") {
+      const value = argv[++i];
+      const port = Number(value);
+      if (!value || !Number.isInteger(port) || port < 1 || port > 65535) {
+        throw new Error(`无效的 --port 端口值：${value ?? "(missing)"}（应为 1 ~ 65535 的整数）。`);
+      }
+      options.port = port;
     } else if (arg === "--devices" || arg === "--list-devices") {
       options.devices = true;
     } else if (arg === "-w" || arg === "--watch") {
@@ -151,6 +232,9 @@ function parseArgs(argv: readonly string[]): CliOptions {
     }
   }
 
+  if (options.panel && options.cli) {
+    throw new Error("参数冲突：--panel 不能与 --cli 同时使用。");
+  }
   if (options.watch && !options.devices) {
     throw new Error("--watch 仅可配合 --devices 使用。");
   }
@@ -510,6 +594,70 @@ async function runCollectorLoop(options: CliOptions): Promise<void> {
 }
 
 /**
+ * 启动本地 Web 可视化控制台（设备管理、实时 Logcat、崩溃日志、ADB 工具箱与命令执行台）。
+ */
+async function runPanelMode(options: CliOptions): Promise<void> {
+  const config = loadConfig(options.configPath);
+  if (config.usedExampleFallback) {
+    console.warn(
+      `[config] 未找到根目录 config.yaml，当前回退使用示例配置：${config.configPath}`,
+    );
+  }
+
+  const adapterManager = new AdapterManager(config.adapters.panel);
+  await adapterManager.loadParsers(config.adapters.parsers);
+
+  const serverManager = new AdbServerManager(config.adb);
+  const controller = new PanelController({
+    appVersion: APP_VERSION,
+    config,
+    serverManager,
+    adapterManager,
+    initialSerial: options.serial,
+  });
+
+  const host = options.host ?? config.adapters.panel.host;
+  const port = options.port ?? config.adapters.panel.port;
+  const webServer = new WebPanelServer({ controller, host, port });
+
+  const url = await webServer.start();
+  console.log(`[panel] Logcatapult Web 控制台已启动：${url}`);
+  if (options.open) {
+    tryOpenBrowser(url);
+  }
+  await controller.start(true);
+
+  let resolveExit: (() => void) | null = null;
+  const exitPromise = new Promise<void>((resolve) => {
+    resolveExit = resolve;
+  });
+
+  let shuttingDown = false;
+  const shutdown = (signalName: string): void => {
+    if (shuttingDown) {
+      return;
+    }
+    shuttingDown = true;
+    console.log(`\n[panel] 收到退出信号 ${signalName}，正在停止采集并关闭控制台...`);
+    void (async () => {
+      await controller.stop();
+      await webServer.stop();
+      resolveExit?.();
+    })();
+  };
+
+  process.on("SIGINT", () => shutdown("SIGINT"));
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+  try {
+    await exitPromise;
+  } finally {
+    process.off("SIGINT", shutdown);
+    process.off("SIGTERM", shutdown);
+  }
+  console.log("[panel] 已安全退出。");
+}
+
+/**
  * 程序主入口函数。
  */
 async function main(): Promise<void> {
@@ -528,6 +676,19 @@ async function main(): Promise<void> {
   }
   if (options.devices) {
     await runDevicesCommand(options);
+    return;
+  }
+  if (options.cli) {
+    await runCollectorLoop(options);
+    return;
+  }
+  if (options.panel) {
+    await runPanelMode(options);
+    return;
+  }
+  const peekConfig = loadConfig(options.configPath);
+  if (peekConfig.adapters.panel.enabled) {
+    await runPanelMode(options);
     return;
   }
   await runCollectorLoop(options);
