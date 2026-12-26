@@ -58,10 +58,40 @@ export interface LogFilterCriteria {
 /**
  * Android `logcat -v threadtime` 标准格式正则：
  * 示例：`12-26 02:30:15.123  1234  5678 I ActivityManager: Displayed com.example/.MainActivity`
- * 注意：Tag 右侧可能存在对齐空格，使用 `(.*?)\s*:\s` 做非贪婪匹配避免把空格带入 Tag。
+ * 兼容：
+ * - `.123` 毫秒与 `.123456` 微秒时间戳；
+ * - `A`（Assert）与 `S`（Silent）级别；
+ * - Tag 内部含冒号（如 `MyApp:Net: msg`）以及 Tag 右侧对齐空格；
+ * - 末尾无空格的空消息行（如 `... D MyTag:`）。
  */
 const THREADTIME_REGEX =
-  /^(\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d{3})\s+(\d+)\s+(\d+)\s+([VDIWEFS])\s+(.*?)\s*:\s(.*)$/;
+  /^(\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d{3,6})\s+(\d+)\s+(\d+)\s+([VDIWEFSA])\s+(.*?)\s*:(?:\s(.*)|$)$/;
+
+/**
+ * 判断两条结构化日志记录的 6 个核心字段是否完全一致。
+ */
+export function hasSameStructuredFields(
+  a: Pick<LogEntry, "timestamp" | "pid" | "tid" | "level" | "tag" | "message">,
+  b: Pick<LogEntry, "timestamp" | "pid" | "tid" | "level" | "tag" | "message">,
+): boolean {
+  return (
+    a.timestamp === b.timestamp &&
+    a.pid === b.pid &&
+    a.tid === b.tid &&
+    a.level === b.level &&
+    a.tag === b.tag &&
+    a.message === b.message
+  );
+}
+
+/**
+ * 将结构化日志字段重新拼装为标准 `threadtime` 格式文本行。
+ */
+export function buildThreadTimeLine(
+  entry: Pick<LogEntry, "timestamp" | "pid" | "tid" | "level" | "tag" | "message">,
+): string {
+  return `${entry.timestamp} ${String(entry.pid).padStart(5, " ")} ${String(entry.tid).padStart(5, " ")} ${entry.level} ${entry.tag}: ${entry.message}`;
+}
 
 /**
  * 解析单行 `threadtime` 文本。
@@ -76,8 +106,8 @@ export function parseThreadTimeLine(line: string): LogEntry | null {
   }
 
   const [, timestamp, pidText, tidText, rawLevel, tag, message] = match;
-  // 部分 Android 版本可能输出 S（Silent）标记，统一归类到最高级别 F 以便比较
-  const level: LogLevel = rawLevel === "S" ? "F" : (rawLevel as LogLevel);
+  // 部分 Android 版本可能输出 S（Silent）或 A（Assert）标记，统一归类到最高级别 F 以便比较
+  const level: LogLevel = rawLevel === "S" || rawLevel === "A" ? "F" : (rawLevel as LogLevel);
 
   return {
     raw: line,
@@ -86,7 +116,7 @@ export function parseThreadTimeLine(line: string): LogEntry | null {
     tid: Number.parseInt(tidText, 10),
     level,
     tag: tag.trim(),
-    message,
+    message: message ?? "",
   };
 }
 
@@ -114,12 +144,27 @@ export function matchesFilter(entry: LogEntry, criteria: LogFilterCriteria): boo
 
 /**
  * 将日志条目格式化为落盘文本行。
- * 若外部解析插件未修改关键字段，直接输出原始 `raw` 行以减少字符串拼接开销；
- * 若插件附加了 `meta` 信息，则将 JSON 摘要附加在行尾便于后续检索分析。
+ * - 若未修改结构化字段，保留原始 `raw` 行（保持原生对齐空格及减少拼接开销）；
+ * - 若插件修改了 `timestamp`/`pid`/`tid`/`level`/`tag`/`message` 但未同步更新 `raw`，
+ *   自动按标准 `threadtime` 格式重新生成；
+ * - 若插件将 `raw` 改写为非 `threadtime` 自定义文本，则保留其自定义 `raw`；
+ * - 若插件附加了 `meta` 信息，则将 JSON 摘要附加在行尾便于后续检索分析。
  */
 export function formatLogEntry(entry: LogEntry): string {
-  if (entry.meta && Object.keys(entry.meta).length > 0) {
-    return `${entry.raw} | meta=${JSON.stringify(entry.meta)}`;
+  let line: string;
+  if (!entry.raw) {
+    line = buildThreadTimeLine(entry);
+  } else {
+    const parsedRaw = parseThreadTimeLine(entry.raw);
+    if (!parsedRaw || hasSameStructuredFields(entry, parsedRaw)) {
+      line = entry.raw;
+    } else {
+      line = buildThreadTimeLine(entry);
+    }
   }
-  return entry.raw;
+
+  if (entry.meta && Object.keys(entry.meta).length > 0) {
+    return `${line} | meta=${JSON.stringify(entry.meta)}`;
+  }
+  return line;
 }

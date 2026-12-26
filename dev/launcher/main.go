@@ -1,4 +1,4 @@
-// Package main 实现 Logcatapult 最外层轻量原生启动器（macOS / Windows 通用）。
+// Package main 实现 Logcatapult 最外层轻量原生启动器（macOS / Linux / Windows 通用）。
 //
 // 设计目标：
 // 1. 以极小的纯 Go 标准库二进制（无第三方依赖、无 CGO）作为最外层入口；

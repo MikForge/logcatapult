@@ -12,7 +12,7 @@ import { AdbServerManager, probeAdbBinaries } from "./adb/server-manager.ts";
 import { loadConfig } from "./config.ts";
 import { formatLogEntry } from "./logcat/parser.ts";
 import { PidTracker } from "./logcat/pid-tracker.ts";
-import { LogcatStreamCollector } from "./logcat/stream-collector.ts";
+import { LogcatStreamCollector, createResumeCursor, type LogcatResumeCursor } from "./logcat/stream-collector.ts";
 import { RotatingFileWriter } from "./storage/rotating-file-writer.ts";
 
 /** 应用版本号 */
@@ -47,6 +47,7 @@ function printUsage(): void {
 
 用法：
   logcatapult [选项]
+  logcatapult --launcher-info                      （查看启动器寻址到的根目录与 Node 运行时）
   logcatapult --script <custom.js> [脚本参数...]   （由最外层原生启动器直接执行任意 JS）
 
 选项：
@@ -112,9 +113,11 @@ async function runSelfCheck(options: CliOptions): Promise<void> {
   console.log(`系统 PATH ADB:   ${adbProbe.systemAdbAvailable ? "可用" : "未检测到"}`);
   console.log(`目标设备序列号:  ${config.device.serial || "自动选择在线设备"}`);
   console.log(
-    `过滤规则:        package=${config.filter.packageName || "(无)"}, pids=[${config.filter.pids.join(", ")}], level>=${config.filter.minLevel}, buffers=[${config.filter.buffers.join(", ")}]`,
+    `过滤规则:        package=${config.filter.packageName || "(无)"}, subprocesses=${config.filter.includeSubprocesses}, sinceNow=${config.filter.sinceNow}, pids=[${config.filter.pids.join(", ")}], level>=${config.filter.minLevel}, buffers=[${config.filter.buffers.join(", ")}]`,
   );
-  console.log(`日志落盘目录:    ${config.output.dir} (pattern=${config.output.filePattern}, max=${config.output.maxFileSizeMB}MB)`);
+  console.log(
+    `日志落盘目录:    ${config.output.dir} (pattern=${config.output.filePattern}, max=${config.output.maxFileSizeMB}MB, maxFiles=${config.output.maxFiles || "unlimited"})`,
+  );
   console.log(
     `扩展解析插件:    ${adapterManager.loadedParserNames.length > 0 ? adapterManager.loadedParserNames.join(", ") : "(无)"}`,
   );
@@ -123,7 +126,7 @@ async function runSelfCheck(options: CliOptions): Promise<void> {
 }
 
 /**
- * 正式采集主循环：负责 ADB Server 保活、设备发现、断线重连与优雅退出。
+ * 正式采集主循环：负责 ADB Server 保活、设备发现、断点续采重连与优雅退出。
  */
 async function runCollectorLoop(options: CliOptions): Promise<void> {
   const config = loadConfig(options.configPath);
@@ -137,6 +140,7 @@ async function runCollectorLoop(options: CliOptions): Promise<void> {
   await adapterManager.loadParsers(config.adapters.parsers);
 
   const serverManager = new AdbServerManager(config.adb, config.device.serial);
+  const resumeCursors = new Map<string, LogcatResumeCursor>();
 
   let shuttingDown = false;
   let activeCollector: LogcatStreamCollector | null = null;
@@ -158,109 +162,139 @@ async function runCollectorLoop(options: CliOptions): Promise<void> {
   process.on("SIGTERM", () => requestShutdown("SIGTERM"));
 
   console.log(`[main] Logcatapult v${APP_VERSION} 已启动，根目录：${config.rootDir}`);
+  await adapterManager.startPanels();
 
-  while (!shuttingDown) {
-    let writer: RotatingFileWriter | null = null;
-    let sessionCtx: LogSessionContext | null = null;
-    let pidTracker: PidTracker | null = null;
-    let collector: LogcatStreamCollector | null = null;
-    let transport: { close: () => Promise<void>; disconnected: Promise<void> } | null = null;
+  try {
+    while (!shuttingDown) {
+      let writer: RotatingFileWriter | null = null;
+      let sessionCtx: LogSessionContext | null = null;
+      let pidTracker: PidTracker | null = null;
+      let collector: LogcatStreamCollector | null = null;
+      let transport: { close: () => Promise<void>; disconnected: Promise<void> } | null = null;
 
-    try {
-      await serverManager.ensureServerRunning();
-      const session = await serverManager.tryConnectDevice();
-      if (!session) {
-        await sleep(config.adb.reconnectIntervalMs);
-        continue;
-      }
+      try {
+        await serverManager.ensureServerRunning();
+        const session = await serverManager.tryConnectDevice();
+        if (!session) {
+          await sleep(config.adb.reconnectIntervalMs);
+          continue;
+        }
 
-      transport = session.transport;
-      activeTransportClose = () => session.transport.close();
+        transport = session.transport;
+        activeTransportClose = () => session.transport.close();
 
-      writer = new RotatingFileWriter({
-        dir: config.output.dir,
-        filePattern: config.output.filePattern,
-        serial: session.serial,
-        maxFileSizeMB: config.output.maxFileSizeMB,
-        flushIntervalMs: config.output.flushIntervalMs,
-      });
-      const logFilePath = await writer.open();
-      console.log(`[storage] 流式落盘文件：${logFilePath}`);
+        let resumeCursor = resumeCursors.get(session.serial);
+        if (!resumeCursor) {
+          resumeCursor = createResumeCursor();
+          resumeCursors.set(session.serial, resumeCursor);
+        }
 
-      sessionCtx = {
-        serial: session.serial,
-        logFilePath,
-        startedAt: new Date().toISOString(),
-      };
-      await adapterManager.notifySessionStart(sessionCtx);
+        writer = new RotatingFileWriter({
+          dir: config.output.dir,
+          filePattern: config.output.filePattern,
+          serial: session.serial,
+          maxFileSizeMB: config.output.maxFileSizeMB,
+          maxFiles: config.output.maxFiles,
+          flushIntervalMs: config.output.flushIntervalMs,
+          onRotate: (newFilePath) => {
+            if (sessionCtx) {
+              sessionCtx.logFilePath = newFilePath;
+            }
+          },
+        });
+        const logFilePath = await writer.open();
+        console.log(`[storage] 流式落盘文件：${logFilePath}`);
 
-      pidTracker = new PidTracker(
-        session.adb,
-        config.filter.packageName,
-        config.filter.pids,
-      );
-      activePidTracker = pidTracker;
-      await pidTracker.start();
+        sessionCtx = {
+          serial: session.serial,
+          logFilePath,
+          startedAt: new Date().toISOString(),
+        };
+        await adapterManager.notifySessionStart(sessionCtx);
 
-      collector = new LogcatStreamCollector({
-        adb: session.adb,
-        buffers: config.filter.buffers,
-        minLevel: config.filter.minLevel,
-        tags: config.filter.tags,
-        getActivePids: () => pidTracker!.getActivePids(),
-        onEntry: async (entry) => {
-          // 经统一适配层依次执行外部解析插件与面板分发钩子
-          const processed = await adapterManager.processEntry(entry, sessionCtx!);
-          if (!processed) {
-            return;
+        pidTracker = new PidTracker(
+          session.adb,
+          config.filter.packageName,
+          config.filter.pids,
+          {
+            pollIntervalMs: config.filter.pidPollIntervalMs,
+            includeSubprocesses: config.filter.includeSubprocesses,
+            exitedPidGraceMs: config.filter.exitedPidGraceMs,
+          },
+        );
+        activePidTracker = pidTracker;
+        await pidTracker.start();
+
+        collector = new LogcatStreamCollector({
+          adb: session.adb,
+          buffers: config.filter.buffers,
+          minLevel: config.filter.minLevel,
+          tags: config.filter.tags,
+          getActivePids: () => pidTracker!.getActivePids(),
+          onRawEntry: (entry) => pidTracker!.observeLogEntry(entry),
+          resumeCursor,
+          sinceNow: config.filter.sinceNow,
+          onEntry: async (entry) => {
+            // 经统一适配层依次执行外部解析插件与面板分发钩子
+            const processed = await adapterManager.processEntry(entry, sessionCtx!);
+            if (!processed) {
+              return;
+            }
+            await writer!.writeLine(formatLogEntry(processed));
+          },
+        });
+        activeCollector = collector;
+
+        // 同时等待采集流结束或底层 transport 断线，任一发生即清理会话并进入重连
+        await Promise.race([
+          collector.run(),
+          session.transport.disconnected.then(() => {
+            if (!shuttingDown) {
+              console.log(`[adb] 设备 ${session.serial} 已断开连接，准备重连...`);
+            }
+          }),
+        ]);
+      } catch (error) {
+        if (!shuttingDown) {
+          const message = error instanceof Error ? error.message : String(error);
+          console.error(`[main] 采集会话异常：${message}`);
+        }
+      } finally {
+        activeCollector = null;
+        activePidTracker = null;
+        activeTransportClose = null;
+
+        pidTracker?.stop();
+        await collector?.stop();
+
+        if (transport) {
+          try {
+            await transport.close();
+          } catch {
+            // 忽略已断开 transport 的关闭错误
           }
-          await writer!.writeLine(formatLogEntry(processed));
-        },
-      });
-      activeCollector = collector;
+        }
 
-      // 同时等待采集流结束或底层 transport 断线，任一发生即清理会话并进入重连
-      await Promise.race([
-        collector.run(),
-        session.transport.disconnected.then(() => {
-          if (!shuttingDown) {
-            console.log(`[adb] 设备 ${session.serial} 已断开连接，准备重连...`);
+        if (writer) {
+          try {
+            await writer.close();
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            console.error(`[storage] 关闭日志文件失败：${message}`);
           }
-        }),
-      ]);
-    } catch (error) {
-      if (!shuttingDown) {
-        const message = error instanceof Error ? error.message : String(error);
-        console.error(`[main] 采集会话异常：${message}`);
-      }
-    } finally {
-      activeCollector = null;
-      activePidTracker = null;
-      activeTransportClose = null;
+        }
 
-      pidTracker?.stop();
-      await collector?.stop();
-
-      if (transport) {
-        try {
-          await transport.close();
-        } catch {
-          // 忽略已断开 transport 的关闭错误
+        if (sessionCtx) {
+          await adapterManager.notifySessionEnd(sessionCtx);
         }
       }
 
-      if (writer) {
-        await writer.close();
-      }
-
-      if (sessionCtx) {
-        await adapterManager.notifySessionEnd(sessionCtx);
+      if (!shuttingDown) {
+        await sleep(config.adb.reconnectIntervalMs);
       }
     }
-
-    if (!shuttingDown) {
-      await sleep(config.adb.reconnectIntervalMs);
-    }
+  } finally {
+    await adapterManager.stopPanels();
   }
 
   console.log("[main] 已安全退出。");

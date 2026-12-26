@@ -7,11 +7,14 @@
  * 2. 连接成功后按 `device.serial`（或自动选择唯一在线设备）建立稳定 transport 与 `Adb` 实例。
  */
 
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { Adb, AdbServerClient, type AdbServerTransport } from "@yume-chan/adb";
 import { AdbServerNodeTcpConnector } from "@yume-chan/adb-server-node-tcp";
 import type { AdbConfig } from "../config.ts";
+
+/** 拉起本机 ADB 守护进程的默认超时时间（毫秒） */
+const ADB_START_SERVER_TIMEOUT_MS = 10_000;
 
 /**
  * 已建立的设备连接会话句柄
@@ -47,6 +50,70 @@ function sleep(ms: number): Promise<void> {
 }
 
 /**
+ * 判断配置的 `adb.host` 是否指向本机回环地址。
+ * 远端主机不可通过拉起本机 `adb start-server` 恢复。
+ */
+function isLocalAdbHost(host: string): boolean {
+  const normalized = host.trim().toLowerCase();
+  return (
+    normalized === "127.0.0.1" ||
+    normalized === "localhost" ||
+    normalized === "::1" ||
+    normalized === "[::1]" ||
+    normalized === "0.0.0.0"
+  );
+}
+
+/**
+ * 异步执行 `adb -P <port> start-server`，避免同步阻塞事件循环或在 Windows 上继承句柄挂起。
+ */
+function spawnAdbStartServer(
+  binaryPath: string,
+  port: number,
+  timeoutMs = ADB_START_SERVER_TIMEOUT_MS,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(binaryPath, ["-P", String(port), "start-server"], {
+      stdio: "ignore",
+      windowsHide: true,
+    });
+
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      child.kill();
+      reject(new Error(`启动 ADB Server 超时（>${timeoutMs}ms）：${binaryPath}`));
+    }, timeoutMs);
+    timer.unref();
+
+    child.once("error", (error) => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      clearTimeout(timer);
+      reject(error);
+    });
+
+    child.once("close", (code) => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      clearTimeout(timer);
+      if (code === 0) {
+        resolve();
+      } else {
+        reject(new Error(`adb start-server 异常退出（code=${String(code)}）`));
+      }
+    });
+  });
+}
+
+/**
  * 检测本机是否安装有系统级 `adb`（仅作探测，不抛异常）。
  */
 function hasSystemAdb(): boolean {
@@ -76,6 +143,8 @@ export class AdbServerManager {
   private readonly adbConfig: AdbConfig;
   private readonly preferredSerial: string;
   private readonly client: AdbServerClient;
+  /** 记录上一次等待状态提示文本，避免每 3 秒重复刷屏 */
+  private lastWaitNotice = "";
 
   constructor(adbConfig: AdbConfig, preferredSerial: string) {
     this.adbConfig = adbConfig;
@@ -91,7 +160,7 @@ export class AdbServerManager {
 
   /**
    * 尝试连接 ADB Server；若连接失败且开启 `autoStartServer`，自动按优先级拉起守护进程：
-   * 1. 内置兜底二进制（`dev/libs/adb` 或 `adb.exe`）；
+   * 1. 内置兜底二进制（`dev/libs/adb` 或 `libs/adb`，Windows 下匹配 `.exe`）；
    * 2. 系统环境变量 `PATH` 中的 `adb`。
    */
   async ensureServerRunning(): Promise<number> {
@@ -104,6 +173,12 @@ export class AdbServerManager {
           { cause: firstError },
         );
       }
+      if (!isLocalAdbHost(this.adbConfig.host)) {
+        throw new Error(
+          `无法连接远端 ADB Server（${this.adbConfig.host}:${this.adbConfig.port}），跳过自动拉起本机守护进程。`,
+          { cause: firstError },
+        );
+      }
     }
 
     const starterBinary = this.selectStarterBinary();
@@ -111,9 +186,7 @@ export class AdbServerManager {
       `[adb] 未检测到运行中的守护进程，尝试使用 ${starterBinary} 拉起 adb server（端口 ${this.adbConfig.port}）...`,
     );
 
-    execFileSync(starterBinary, ["-P", String(this.adbConfig.port), "start-server"], {
-      stdio: "inherit",
-    });
+    await spawnAdbStartServer(starterBinary, this.adbConfig.port);
 
     // 守护进程刚启动时端口可能尚未完全监听，进行有限次短间隔探测
     const maxAttempts = 6;
@@ -144,7 +217,7 @@ export class AdbServerManager {
     const onlineDevices = devices.filter((device) => device.state === "device");
 
     if (devices.length === 0) {
-      console.log("[adb] 当前未检测到任何设备，等待连接...");
+      this.logWaitNotice("[adb] 当前未检测到任何设备，等待连接...");
       return null;
     }
 
@@ -155,9 +228,11 @@ export class AdbServerManager {
 
     if (!target) {
       if (this.preferredSerial) {
-        console.log(`[adb] 未找到指定序列号设备 ${this.preferredSerial}，当前在线：${onlineDevices.map((d) => d.serial).join(", ") || "无"}`);
+        this.logWaitNotice(
+          `[adb] 未找到指定序列号设备 ${this.preferredSerial}，当前在线：${onlineDevices.map((d) => d.serial).join(", ") || "无"}`,
+        );
       } else {
-        console.log(
+        this.logWaitNotice(
           `[adb] 检测到设备但均未处于就绪状态（${devices.map((d) => `${d.serial}:${d.state}`).join(", ")}），请在手机上确认 USB 调试授权。`,
         );
       }
@@ -165,8 +240,18 @@ export class AdbServerManager {
     }
 
     if (target.state !== "device") {
-      console.log(`[adb] 目标设备 ${target.serial} 当前状态为 ${target.state}，等待变为 device...`);
+      this.logWaitNotice(
+        `[adb] 目标设备 ${target.serial} 当前状态为 ${target.state}，等待变为 device...`,
+      );
       return null;
+    }
+
+    this.lastWaitNotice = "";
+
+    if (!this.preferredSerial && onlineDevices.length > 1) {
+      console.log(
+        `[adb] 检测到多台在线设备（${onlineDevices.map((d) => d.serial).join(", ")}），当前未指定 device.serial，已自动选择首台设备：${target.serial}`,
+      );
     }
 
     const transport = await this.client.createTransport({ serial: target.serial });
@@ -178,6 +263,17 @@ export class AdbServerManager {
       adb,
       transport,
     };
+  }
+
+  /**
+   * 仅在等待状态描述发生变化时输出日志，避免轮询重连时重复刷屏。
+   */
+  private logWaitNotice(message: string): void {
+    if (message === this.lastWaitNotice) {
+      return;
+    }
+    this.lastWaitNotice = message;
+    console.log(message);
   }
 
   /**

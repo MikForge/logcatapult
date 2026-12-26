@@ -7,7 +7,14 @@
  */
 
 import { once } from "node:events";
-import { createWriteStream, existsSync, mkdirSync, statSync, type WriteStream } from "node:fs";
+import {
+  createWriteStream,
+  existsSync,
+  mkdirSync,
+  rmSync,
+  statSync,
+  type WriteStream,
+} from "node:fs";
 import path from "node:path";
 
 /** 内存缓冲区强制刷盘阈值（64 KB），避免高吞吐日志积压过多内存 */
@@ -25,8 +32,14 @@ export interface RotatingFileWriterOptions {
   serial: string;
   /** 单文件轮转上限（MB） */
   maxFileSizeMB: number;
+  /** 单组日志保留的最大轮转文件数（0 表示不限制） */
+  maxFiles?: number;
   /** 定时刷盘间隔（毫秒） */
   flushIntervalMs: number;
+  /** 自定义时钟函数（供单元测试验证跨日轮转） */
+  now?: () => Date;
+  /** 发生大小轮转或跨日切分时触发的回调 */
+  onRotate?: (newFilePath: string) => void;
 }
 
 /**
@@ -66,9 +79,17 @@ function buildIndexedFileName(baseFileName: string, index: number): string {
 export class RotatingFileWriter {
   private readonly options: RotatingFileWriterOptions;
   private readonly maxFileBytes: number;
-  private readonly baseFileName: string;
+  private readonly maxFiles: number;
+  private readonly serialToken: string;
+  private readonly usesDateToken: boolean;
+  private readonly now: () => Date;
+
+  private currentDateToken: string;
+  private baseFileName: string;
+  private knownFiles: string[] = [];
 
   private stream: WriteStream | null = null;
+  private streamError: Error | null = null;
   private currentFilePath = "";
   private currentBytes = 0;
   private rotationIndex = 0;
@@ -83,12 +104,13 @@ export class RotatingFileWriter {
   constructor(options: RotatingFileWriterOptions) {
     this.options = options;
     this.maxFileBytes = Math.max(1024, Math.floor(options.maxFileSizeMB * 1024 * 1024));
+    this.maxFiles = Math.max(0, Math.floor(options.maxFiles ?? 0));
+    this.serialToken = sanitizeFileToken(options.serial || "unknown");
+    this.usesDateToken = options.filePattern.includes("{date}");
+    this.now = options.now ?? (() => new Date());
 
-    const dateToken = formatLocalDate(new Date());
-    const serialToken = sanitizeFileToken(options.serial || "unknown");
-    this.baseFileName = options.filePattern
-      .replaceAll("{date}", dateToken)
-      .replaceAll("{serial}", serialToken);
+    this.currentDateToken = formatLocalDate(this.now());
+    this.baseFileName = this.buildBaseFileName(this.currentDateToken);
   }
 
   /**
@@ -105,9 +127,13 @@ export class RotatingFileWriter {
     mkdirSync(this.options.dir, { recursive: true });
     this.pickInitialRotationFile();
     this.openCurrentStream();
+    this.pruneOldFiles();
 
     this.flushTimer = setInterval(() => {
-      void this.flush();
+      void this.flush().catch((error: unknown) => {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error(`[storage] 定时刷盘失败：${message}`);
+      });
     }, this.options.flushIntervalMs);
     this.flushTimer.unref();
 
@@ -121,6 +147,9 @@ export class RotatingFileWriter {
   async writeLine(line: string): Promise<void> {
     if (this.closed) {
       return;
+    }
+    if (this.streamError) {
+      throw this.streamError;
     }
     const text = `${line}\n`;
     this.pendingChunks.push(text);
@@ -156,28 +185,33 @@ export class RotatingFileWriter {
       this.flushTimer = null;
     }
 
-    await this.flush();
-
-    if (this.stream) {
-      const activeStream = this.stream;
-      this.stream = null;
-      await new Promise<void>((resolve, reject) => {
-        activeStream.end((error?: Error | null) => {
-          if (error) {
-            reject(error);
-          } else {
-            resolve();
-          }
-        });
-      });
+    try {
+      await this.flush();
+    } finally {
+      await this.closeCurrentStream();
     }
   }
 
   /**
-   * 启动时扫描已有同名文件，若当前文件已达轮转上限则自动递增到下一个可用序号，
+   * 基于日期令牌与清洗后的设备序列号生成基础文件名。
+   */
+  private buildBaseFileName(dateToken: string): string {
+    return this.options.filePattern
+      .replaceAll("{date}", dateToken)
+      .replaceAll("{serial}", this.serialToken);
+  }
+
+  /**
+   * 启动时扫描已有同名序号文件，记录已存在文件队列，
+   * 若当前文件已达轮转上限则自动递增到下一个可用序号，
    * 避免进程重启后把已满文件继续写超上限。
    */
   private pickInitialRotationFile(): void {
+    this.knownFiles = [];
+    let selectedIndex = -1;
+    let selectedPath = "";
+    let selectedBytes = 0;
+
     let index = 0;
     while (true) {
       const candidatePath = path.join(
@@ -185,49 +219,99 @@ export class RotatingFileWriter {
         buildIndexedFileName(this.baseFileName, index),
       );
       if (!existsSync(candidatePath)) {
-        this.rotationIndex = index;
-        this.currentFilePath = candidatePath;
-        this.currentBytes = 0;
-        return;
+        if (selectedIndex === -1) {
+          selectedIndex = index;
+          selectedPath = candidatePath;
+          selectedBytes = 0;
+          this.knownFiles.push(candidatePath);
+        }
+        break;
       }
+
+      this.knownFiles.push(candidatePath);
       const stats = statSync(candidatePath);
-      if (stats.size < this.maxFileBytes) {
-        this.rotationIndex = index;
-        this.currentFilePath = candidatePath;
-        this.currentBytes = stats.size;
-        return;
+      if (selectedIndex === -1 && stats.size < this.maxFileBytes) {
+        selectedIndex = index;
+        selectedPath = candidatePath;
+        selectedBytes = stats.size;
       }
       index++;
+    }
+
+    this.rotationIndex = selectedIndex;
+    this.currentFilePath = selectedPath;
+    this.currentBytes = selectedBytes;
+  }
+
+  /**
+   * 按 `maxFiles` 配置清理最旧的历史轮转文件（始终保留当前正在写入的文件）。
+   */
+  private pruneOldFiles(): void {
+    if (this.maxFiles <= 0) {
+      return;
+    }
+    while (this.knownFiles.length > this.maxFiles) {
+      const oldest = this.knownFiles[0];
+      if (!oldest || oldest === this.currentFilePath) {
+        break;
+      }
+      this.knownFiles.shift();
+      try {
+        rmSync(oldest, { force: true });
+        console.log(`[storage] 已清理超出保留上限的历史日志：${oldest}`);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error(`[storage] 清理历史日志失败 ${oldest}：${message}`);
+      }
     }
   }
 
   /**
-   * 打开当前 `currentFilePath` 对应的追加写入流。
+   * 打开当前 `currentFilePath` 对应的追加写入流并绑定错误捕获监听器。
    */
   private openCurrentStream(): void {
-    this.stream = createWriteStream(this.currentFilePath, {
+    this.streamError = null;
+    const stream = createWriteStream(this.currentFilePath, {
       flags: "a",
       encoding: "utf8",
+    });
+    stream.on("error", (error: Error) => {
+      this.streamError = error;
+    });
+    this.stream = stream;
+  }
+
+  /**
+   * 安全关闭当前底层写入流。
+   */
+  private async closeCurrentStream(): Promise<void> {
+    if (!this.stream) {
+      return;
+    }
+    const activeStream = this.stream;
+    this.stream = null;
+
+    if (this.streamError) {
+      activeStream.destroy();
+      return;
+    }
+
+    await new Promise<void>((resolve, reject) => {
+      activeStream.end((error?: Error | null) => {
+        if (error) {
+          reject(error);
+        } else {
+          resolve();
+        }
+      });
     });
   }
 
   /**
-   * 执行文件轮转：关闭旧文件流，递增序号并打开新文件。
+   * 执行大小轮转：关闭旧文件流，递增序号并打开新文件，触发清理与回调。
    */
   private async rotateFile(): Promise<void> {
-    if (this.stream) {
-      const oldStream = this.stream;
-      this.stream = null;
-      await new Promise<void>((resolve, reject) => {
-        oldStream.end((error?: Error | null) => {
-          if (error) {
-            reject(error);
-          } else {
-            resolve();
-          }
-        });
-      });
-    }
+    await this.closeCurrentStream();
 
     this.rotationIndex++;
     this.currentFilePath = path.join(
@@ -235,35 +319,99 @@ export class RotatingFileWriter {
       buildIndexedFileName(this.baseFileName, this.rotationIndex),
     );
     this.currentBytes = 0;
+    this.knownFiles.push(this.currentFilePath);
     this.openCurrentStream();
+    this.pruneOldFiles();
+    this.options.onRotate?.(this.currentFilePath);
     console.log(`[storage] 日志文件达到大小上限，已轮转至：${this.currentFilePath}`);
   }
 
   /**
-   * 实际执行缓冲数据落盘，并在每次写入后严格遵守 WriteStream 的背压 `drain` 信号。
+   * 执行跨日切分：切换到新日期的基础文件名并重新定位初始文件。
+   */
+  private async rolloverForNewDate(newDateToken: string): Promise<void> {
+    await this.closeCurrentStream();
+
+    this.currentDateToken = newDateToken;
+    this.baseFileName = this.buildBaseFileName(newDateToken);
+    this.pickInitialRotationFile();
+    this.openCurrentStream();
+    this.pruneOldFiles();
+    this.options.onRotate?.(this.currentFilePath);
+    console.log(`[storage] 检测到跨日（${newDateToken}），已切换日志文件：${this.currentFilePath}`);
+  }
+
+  /**
+   * 实际执行缓冲数据批量落盘，并在背压触发时等待 WriteStream 的 `drain` 信号。
    */
   private async drainPendingBuffer(): Promise<void> {
     if (this.pendingChunks.length === 0 || !this.stream) {
       return;
+    }
+    if (this.streamError) {
+      throw this.streamError;
+    }
+
+    if (this.usesDateToken) {
+      const latestDateToken = formatLocalDate(this.now());
+      if (latestDateToken !== this.currentDateToken) {
+        await this.rolloverForNewDate(latestDateToken);
+      }
     }
 
     const chunks = this.pendingChunks;
     this.pendingChunks = [];
     this.pendingBytes = 0;
 
-    for (const chunk of chunks) {
-      const chunkBytes = Buffer.byteLength(chunk, "utf8");
-      // 若当前文件已有内容且追加本行会超出单文件上限，则先切分新文件再写入
-      if (this.currentBytes > 0 && this.currentBytes + chunkBytes > this.maxFileBytes) {
-        await this.rotateFile();
+    let idx = 0;
+    while (idx < chunks.length) {
+      if (this.streamError) {
+        throw this.streamError;
       }
-
       if (!this.stream) {
         return;
       }
 
-      const canContinue = this.stream.write(chunk);
-      this.currentBytes += chunkBytes;
+      const batchParts: string[] = [];
+      let batchBytes = 0;
+
+      while (idx < chunks.length) {
+        const chunk = chunks[idx];
+        const chunkBytes = Buffer.byteLength(chunk, "utf8");
+
+        // 当前批次已有数据且加上本行会超出上限时，先刷出本批
+        if (batchParts.length > 0 && this.currentBytes + batchBytes + chunkBytes > this.maxFileBytes) {
+          break;
+        }
+        // 当前批次为空但已有旧内容且本行会超限时，先轮转新文件
+        if (batchParts.length === 0 && this.currentBytes > 0 && this.currentBytes + chunkBytes > this.maxFileBytes) {
+          await this.rotateFile();
+          break;
+        }
+
+        batchParts.push(chunk);
+        batchBytes += chunkBytes;
+        idx++;
+
+        // 空文件且单行本身已达上限时立即单独落盘，避免死循环
+        if (this.currentBytes === 0 && batchBytes >= this.maxFileBytes) {
+          break;
+        }
+      }
+
+      if (batchParts.length === 0) {
+        continue;
+      }
+
+      if (this.streamError) {
+        throw this.streamError;
+      }
+      if (!this.stream) {
+        return;
+      }
+
+      const canContinue = this.stream.write(batchParts.join(""));
+      this.currentBytes += batchBytes;
 
       // 当底层内核写入缓冲满载时，等待 drain 事件后再继续消费后续日志，形成完整背压链
       if (!canContinue) {

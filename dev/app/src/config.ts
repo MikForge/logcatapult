@@ -42,6 +42,14 @@ export interface DeviceConfig {
 export interface FilterConfig {
   /** 按应用包名动态追踪并过滤对应 PID；为空字符串表示不按包名过滤 */
   packageName: string;
+  /** 按包名追踪时是否自动包含 `packageName:subproc` 等子进程 */
+  includeSubprocesses: boolean;
+  /** 动态 PID 轮询间隔（毫秒） */
+  pidPollIntervalMs: number;
+  /** 进程退出或崩溃后保留旧 PID 的宽限期（毫秒），避免尾部崩溃堆栈被丢弃 */
+  exitedPidGraceMs: number;
+  /** 首次连接设备时是否跳过历史环形缓冲区，仅采集当前时刻起的新增日志 */
+  sinceNow: boolean;
   /** 额外指定的静态 PID 过滤列表 */
   pids: number[];
   /** 允许通过的 Logcat Tag 白名单；为空数组表示全部通过 */
@@ -60,6 +68,8 @@ export interface OutputConfig {
   filePattern: string;
   /** 单文件轮转大小上限（MB） */
   maxFileSizeMB: number;
+  /** 单组日志保留的最大轮转文件数（0 表示不限制） */
+  maxFiles: number;
   /** 内存缓冲区定时刷盘间隔（毫秒） */
   flushIntervalMs: number;
 }
@@ -127,15 +137,27 @@ function resolveFromRoot(rootDir: string, targetPath: string): string {
 
 /**
  * 解析内置兜底 adb 二进制路径：
- * Windows 平台下若配置未带 `.exe` 后缀且带后缀文件存在，则自动选用 `.exe` 文件，
- * 让同一份根目录 `config.yaml` 可以在 macOS 与 Windows 上直接通用。
+ * 1. Windows 平台下若配置未带 `.exe` 后缀且带后缀文件存在，则自动选用 `.exe` 文件，
+ *    让同一份根目录 `config.yaml` 可以在 macOS / Linux 与 Windows 上直接通用；
+ * 2. 当配置为默认的 `./dev/libs/adb` 且源码布局下不存在时，自动兼容精简分发布局 `<rootDir>/libs/adb[.exe]`。
  */
 function resolveFallbackAdbPath(rootDir: string, rawPath: string): string {
-  const resolved = resolveFromRoot(rootDir, rawPath);
-  if (process.platform === "win32" && !resolved.toLowerCase().endsWith(".exe")) {
-    const withExe = `${resolved}.exe`;
-    if (existsSync(withExe) || !existsSync(resolved)) {
-      return withExe;
+  const applyWinExe = (basePath: string): string => {
+    if (process.platform === "win32" && !basePath.toLowerCase().endsWith(".exe")) {
+      const withExe = `${basePath}.exe`;
+      if (existsSync(withExe) || !existsSync(basePath)) {
+        return withExe;
+      }
+    }
+    return basePath;
+  };
+
+  const resolved = applyWinExe(resolveFromRoot(rootDir, rawPath));
+  const normalizedRaw = rawPath.replaceAll("\\", "/").replace(/^\.\//, "");
+  if (normalizedRaw === "dev/libs/adb" && !existsSync(resolved)) {
+    const compactCandidate = applyWinExe(path.resolve(rootDir, "libs", "adb"));
+    if (existsSync(compactCandidate)) {
+      return compactCandidate;
     }
   }
   return resolved;
@@ -178,6 +200,27 @@ function readPositiveNumber(obj: Record<string, unknown>, key: string, fallback:
   }
   if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
     throw new Error(`配置项 "${key}" 必须是大于 0 的数字。`);
+  }
+  return value;
+}
+
+/** 读取可选非负数字段（允许 0） */
+function readNonNegativeNumber(obj: Record<string, unknown>, key: string, fallback: number): number {
+  const value = obj[key];
+  if (value === undefined || value === null) {
+    return fallback;
+  }
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
+    throw new Error(`配置项 "${key}" 必须是大于或等于 0 的数字。`);
+  }
+  return value;
+}
+
+/** 读取可选非负整数字段（允许 0） */
+function readNonNegativeInteger(obj: Record<string, unknown>, key: string, fallback: number): number {
+  const value = readNonNegativeNumber(obj, key, fallback);
+  if (!Number.isInteger(value)) {
+    throw new Error(`配置项 "${key}" 必须是大于或等于 0 的整数。`);
   }
   return value;
 }
@@ -292,6 +335,10 @@ export function loadConfig(customConfigPath?: string): AppConfig {
     },
     filter: {
       packageName: readString(filterSection, "packageName", ""),
+      includeSubprocesses: readBoolean(filterSection, "includeSubprocesses", true),
+      pidPollIntervalMs: readPositiveNumber(filterSection, "pidPollIntervalMs", 1500),
+      exitedPidGraceMs: readNonNegativeNumber(filterSection, "exitedPidGraceMs", 5000),
+      sinceNow: readBoolean(filterSection, "sinceNow", false),
       pids: readPidArray(filterSection, "pids"),
       tags: readStringArray(filterSection, "tags", []),
       minLevel: rawLevel as LogLevel,
@@ -301,6 +348,7 @@ export function loadConfig(customConfigPath?: string): AppConfig {
       dir: resolveFromRoot(rootDir, rawOutputDir),
       filePattern: readString(outputSection, "filePattern", "{date}_{serial}.log"),
       maxFileSizeMB: readPositiveNumber(outputSection, "maxFileSizeMB", 100),
+      maxFiles: readNonNegativeInteger(outputSection, "maxFiles", 0),
       flushIntervalMs: readPositiveNumber(outputSection, "flushIntervalMs", 1000),
     },
     adapters: {

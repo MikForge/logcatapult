@@ -67,6 +67,11 @@ node dev/app/src/index.ts
 
 # 监听源码修改自动热重启
 npm --prefix dev/app run dev:watch
+
+# 运行类型检查与自动化单元测试
+npm --prefix dev/app run typecheck && npm --prefix dev/app test
+npm --prefix dev/scripts run typecheck && npm --prefix dev/scripts test
+(cd dev/launcher && go test -v ./...)
 ```
 
 **断点调试**：在编辑器中直接打开 `dev/app/src/` 或 `dev/scripts/src/` 下的 `.ts` 文件打断点，通过 `.vscode/launch.json` 中的调试配置按 `F5` 即可单步调试。

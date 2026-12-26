@@ -7,7 +7,7 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { chmodSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { extractZipEntries } from "./utils/zip.ts";
@@ -79,12 +79,17 @@ function getDefaultLibsDir(): string {
 
 /**
  * 原子写入文件：先写入带进程 PID 后缀的临时文件，再通过 `renameSync` 覆盖目标路径，
- * 防止下载或写入中断时在 `dev/libs/` 下留下损坏的半截二进制文件。
+ * 防止下载或写入中断时在 `dev/libs/` 下留下损坏的半截二进制或残留临时文件。
  */
 function writeFileAtomic(targetPath: string, data: Buffer): void {
   const tmpPath = `${targetPath}.${process.pid}.tmp`;
-  writeFileSync(tmpPath, data);
-  renameSync(tmpPath, targetPath);
+  try {
+    writeFileSync(tmpPath, data);
+    renameSync(tmpPath, targetPath);
+  } catch (error) {
+    rmSync(tmpPath, { force: true });
+    throw error;
+  }
 }
 
 /**

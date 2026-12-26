@@ -9,8 +9,17 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import type { PanelConfig } from "../config.ts";
-import type { LogEntry } from "../logcat/parser.ts";
+import {
+  buildThreadTimeLine,
+  hasSameStructuredFields,
+  parseThreadTimeLine,
+  type LogEntry,
+} from "../logcat/parser.ts";
 import type { LogParserPlugin, LogSessionContext, PanelAdapter } from "./types.ts";
+
+/** 单个插件在单次会话内前 N 次异常打印完整错误详情，之后按间隔汇总输出避免刷屏 */
+const MAX_VERBOSE_PLUGIN_ERRORS = 5;
+const PLUGIN_ERROR_SUMMARY_INTERVAL = 1000;
 
 /**
  * 将外部脚本模块的导出值归一化为标准 {@link LogParserPlugin}。
@@ -52,12 +61,21 @@ function normalizeParserModule(moduleExports: Record<string, unknown>, scriptPat
 }
 
 /**
+ * 提取错误文本消息。
+ */
+function formatErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/**
  * 适配层管理器
  */
 export class AdapterManager {
   private readonly parsers: LogParserPlugin[] = [];
   private readonly panelAdapters: PanelAdapter[] = [];
   private readonly panelConfig: PanelConfig;
+  /** 会话内每个解析插件/面板适配器的错误计数，用于限流告警 */
+  private readonly errorCounts: Map<string, number> = new Map();
 
   constructor(panelConfig: PanelConfig) {
     this.panelConfig = panelConfig;
@@ -103,19 +121,65 @@ export class AdapterManager {
   }
 
   /**
-   * 通知所有插件与面板适配器会话开始。
+   * 启动所有已注册的实时面板适配器（单适配器异常隔离）。
+   */
+  async startPanels(): Promise<void> {
+    for (const panel of this.panelAdapters) {
+      try {
+        await panel.start?.();
+      } catch (error) {
+        console.error(
+          `[adapters] 面板适配器 "${panel.name}" 启动失败：${formatErrorMessage(error)}`,
+        );
+      }
+    }
+  }
+
+  /**
+   * 停止所有已注册的实时面板适配器（单适配器异常隔离）。
+   */
+  async stopPanels(): Promise<void> {
+    for (const panel of this.panelAdapters) {
+      try {
+        await panel.stop?.();
+      } catch (error) {
+        console.error(
+          `[adapters] 面板适配器 "${panel.name}" 停止失败：${formatErrorMessage(error)}`,
+        );
+      }
+    }
+  }
+
+  /**
+   * 通知所有插件与面板适配器会话开始，并重置错误限流计数。
    */
   async notifySessionStart(ctx: LogSessionContext): Promise<void> {
+    this.errorCounts.clear();
+
     for (const parser of this.parsers) {
-      await parser.onSessionStart?.(ctx);
+      try {
+        await parser.onSessionStart?.(ctx);
+      } catch (error) {
+        console.error(
+          `[adapters] 解析插件 "${parser.name}" onSessionStart 异常：${formatErrorMessage(error)}`,
+        );
+      }
     }
     for (const panel of this.panelAdapters) {
-      await panel.onSessionStart?.(ctx);
+      try {
+        await panel.onSessionStart?.(ctx);
+      } catch (error) {
+        console.error(
+          `[adapters] 面板适配器 "${panel.name}" onSessionStart 异常：${formatErrorMessage(error)}`,
+        );
+      }
     }
   }
 
   /**
    * 将单条日志依次送入所有解析插件进行清洗/改写/丢弃，并分发给面板适配器。
+   * - 支持双向同步结构化字段与 `raw` 文本（含返回新对象与原地修改两种写法）；
+   * - 单个插件或面板适配器抛出异常时隔离错误并继续流转后续管线。
    *
    * @returns 最终应写入磁盘的日志条目；若任一插件返回 `null` 则返回 `null` 表示丢弃
    */
@@ -123,17 +187,55 @@ export class AdapterManager {
     let current: LogEntry = entry;
 
     for (const parser of this.parsers) {
-      const result = await parser.onLogEntry(current, ctx);
+      const prevSnapshot: LogEntry = {
+        raw: current.raw,
+        timestamp: current.timestamp,
+        pid: current.pid,
+        tid: current.tid,
+        level: current.level,
+        tag: current.tag,
+        message: current.message,
+      };
+
+      let result: LogEntry | null | undefined | void;
+      try {
+        result = await parser.onLogEntry(current, ctx);
+      } catch (error) {
+        this.reportPluginError("parser", parser.name, error);
+        continue;
+      }
+
       if (result === null) {
         return null;
       }
-      if (result !== undefined) {
-        current = result;
+
+      const candidate = result === undefined ? current : result;
+      const fieldsChanged = !hasSameStructuredFields(prevSnapshot, candidate);
+      const rawChanged = candidate.raw !== prevSnapshot.raw;
+
+      if (fieldsChanged && !rawChanged) {
+        current = {
+          ...candidate,
+          raw: buildThreadTimeLine(candidate),
+        };
+      } else if (rawChanged && !fieldsChanged) {
+        const parsedRaw = parseThreadTimeLine(candidate.raw);
+        if (parsedRaw) {
+          current = candidate.meta !== undefined ? { ...parsedRaw, meta: candidate.meta } : parsedRaw;
+        } else {
+          current = candidate;
+        }
+      } else {
+        current = candidate;
       }
     }
 
     for (const panel of this.panelAdapters) {
-      await panel.onLogEntry?.(current, ctx);
+      try {
+        await panel.onLogEntry?.(current, ctx);
+      } catch (error) {
+        this.reportPluginError("panel", panel.name, error);
+      }
     }
 
     return current;
@@ -144,10 +246,42 @@ export class AdapterManager {
    */
   async notifySessionEnd(ctx: LogSessionContext): Promise<void> {
     for (const parser of this.parsers) {
-      await parser.onSessionEnd?.(ctx);
+      try {
+        await parser.onSessionEnd?.(ctx);
+      } catch (error) {
+        console.error(
+          `[adapters] 解析插件 "${parser.name}" onSessionEnd 异常：${formatErrorMessage(error)}`,
+        );
+      }
     }
     for (const panel of this.panelAdapters) {
-      await panel.onSessionEnd?.(ctx);
+      try {
+        await panel.onSessionEnd?.(ctx);
+      } catch (error) {
+        console.error(
+          `[adapters] 面板适配器 "${panel.name}" onSessionEnd 异常：${formatErrorMessage(error)}`,
+        );
+      }
+    }
+  }
+
+  /**
+   * 对高频逐行异常执行限流告警，避免坏插件刷爆终端输出。
+   */
+  private reportPluginError(kind: "parser" | "panel", name: string, error: unknown): void {
+    const key = `${kind}:${name}`;
+    const count = (this.errorCounts.get(key) ?? 0) + 1;
+    this.errorCounts.set(key, count);
+
+    const label = kind === "parser" ? "解析插件" : "面板适配器";
+    if (count <= MAX_VERBOSE_PLUGIN_ERRORS) {
+      console.error(
+        `[adapters] ${label} "${name}" 处理日志异常（第 ${count} 次，已跳过该插件）：${formatErrorMessage(error)}`,
+      );
+    } else if (count % PLUGIN_ERROR_SUMMARY_INTERVAL === 0) {
+      console.error(
+        `[adapters] ${label} "${name}" 在当前会话中已累计异常 ${count} 次，最近错误：${formatErrorMessage(error)}`,
+      );
     }
   }
 }
