@@ -32,6 +32,8 @@ describe("config loader", () => {
 
       const cfg = loadConfig();
       assert.equal(cfg.usedExampleFallback, true);
+      assert.equal(cfg.device.transport, "any");
+      assert.equal(cfg.device.onMultiple, "prompt");
       assert.equal(cfg.filter.minLevel, "I");
       assert.equal(cfg.filter.includeSubprocesses, true);
       assert.equal(cfg.filter.pidPollIntervalMs, 1500);
@@ -52,7 +54,10 @@ describe("config loader", () => {
       const customPath = path.join(rootDir, "custom.yaml");
       writeFileSync(
         customPath,
-        `filter:
+        `device:
+  transport: "USB"
+  onMultiple: "FIRST"
+filter:
   packageName: "com.demo.app"
   includeSubprocesses: false
   pidPollIntervalMs: 800
@@ -66,15 +71,25 @@ output:
 
       const cfg = loadConfig(customPath);
       assert.equal(cfg.adb.fallbackBinaryPath, compactAdb);
+      assert.equal(cfg.device.transport, "usb");
+      assert.equal(cfg.device.onMultiple, "first");
       assert.equal(cfg.filter.includeSubprocesses, false);
       assert.equal(cfg.filter.pidPollIntervalMs, 800);
       assert.equal(cfg.filter.exitedPidGraceMs, 0);
       assert.equal(cfg.filter.sinceNow, true);
       assert.equal(cfg.output.maxFiles, 5);
+
+      const platformTag = process.platform === "win32" ? "windows" : process.platform;
+      const archAdbDir = path.join(rootDir, "libs", `${platformTag}-${process.arch}`);
+      mkdirSync(archAdbDir, { recursive: true });
+      const archAdb = path.join(archAdbDir, adbName);
+      writeFileSync(archAdb, "arch-bin", "utf8");
+      const cfgArch = loadConfig(customPath);
+      assert.equal(cfgArch.adb.fallbackBinaryPath, archAdb);
     });
   });
 
-  it("rejects invalid ports, levels, and negative maxFiles", () => {
+  it("rejects invalid ports, levels, device enums, and negative maxFiles", () => {
     withTempRoot((rootDir) => {
       const badPort = path.join(rootDir, "bad-port.yaml");
       writeFileSync(badPort, "adb:\n  port: 70000\n", "utf8");
@@ -83,6 +98,14 @@ output:
       const badLevel = path.join(rootDir, "bad-level.yaml");
       writeFileSync(badLevel, 'filter:\n  minLevel: "X"\n', "utf8");
       assert.throws(() => loadConfig(badLevel), /minLevel/);
+
+      const badTransport = path.join(rootDir, "bad-transport.yaml");
+      writeFileSync(badTransport, 'device:\n  transport: "bluetooth"\n', "utf8");
+      assert.throws(() => loadConfig(badTransport), /device\.transport/);
+
+      const badOnMultiple = path.join(rootDir, "bad-on-multiple.yaml");
+      writeFileSync(badOnMultiple, 'device:\n  onMultiple: "random"\n', "utf8");
+      assert.throws(() => loadConfig(badOnMultiple), /device\.onMultiple/);
 
       const badMaxFiles = path.join(rootDir, "bad-max-files.yaml");
       writeFileSync(badMaxFiles, "output:\n  maxFiles: -1\n", "utf8");

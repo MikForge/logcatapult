@@ -151,7 +151,7 @@ describe("LogcatStreamCollector", () => {
 
     assert.deepEqual(seenArgs, [
       ["logcat", "-v", "threadtime", "-b", "main", "*:I"],
-      ["logcat", "-v", "threadtime", "-b", "main", "-T", "12-26 02:30:15.200", "*:I"],
+      ["logcat", "-v", "threadtime", "-b", "main", "-T", "'12-26 02:30:15.200'", "*:I"],
       ["logcat", "-v", "threadtime", "-b", "main", "*:I"],
     ]);
     assert.deepEqual(collected, ["line1", "line2-a", "line2-b", "line3"]);

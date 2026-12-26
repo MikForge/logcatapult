@@ -17,6 +17,9 @@ export type NodeTargetPlatform = "darwin" | "linux" | "windows";
 /** 支持下载的 CPU 架构标识 */
 export type NodeTargetArch = "arm64" | "x64";
 
+/** 默认锁定的便携版 Node.js 官方 LTS 版本（Krypton），避免不同打包机版本漂移 */
+export const DEFAULT_PORTABLE_NODE_VERSION = "v24.24.0";
+
 /**
  * {@link downloadNode} 的配置参数
  */
@@ -25,9 +28,9 @@ export interface DownloadNodeOptions {
   platform?: NodeTargetPlatform;
   /** 目标 CPU 架构；省略时自动检测当前宿主机 */
   arch?: NodeTargetArch;
-  /** Node.js 版本号（例如 `v24.11.1`）；省略时默认使用当前运行时的 `process.version` */
+  /** Node.js 版本号（例如 `v24.24.0`）；省略时默认使用 {@link DEFAULT_PORTABLE_NODE_VERSION} */
   version?: string;
-  /** 输出目录；省略时默认为 `dev/libs/` */
+  /** 输出目录；省略时默认为 `dev/libs/<platform>-<arch>/` */
   outDir?: string;
 }
 
@@ -69,23 +72,24 @@ function detectHostArch(): NodeTargetArch {
 }
 
 /**
- * 规范化版本号前缀：确保版本号始终以 `v` 开头（例如 `24.11.1` -> `v24.11.1`）。
+ * 规范化版本号前缀：确保版本号始终以 `v` 开头（例如 `24.24.0` -> `v24.24.0`）。
  */
 function normalizeVersion(rawVersion: string): string {
   const trimmed = rawVersion.trim();
   const normalized = trimmed.startsWith("v") ? trimmed : `v${trimmed}`;
   if (!/^v\d+\.\d+\.\d+(-[\w.]+)?$/.test(normalized)) {
-    throw new Error(`Invalid Node.js version: ${rawVersion}. Expected format like v24.11.1.`);
+    throw new Error(`Invalid Node.js version: ${rawVersion}. Expected format like ${DEFAULT_PORTABLE_NODE_VERSION}.`);
   }
   return normalized;
 }
 
 /**
- * 计算默认的 `dev/libs` 输出目录绝对路径。
+ * 计算默认的 `dev/libs/<platform>-<arch>` 输出目录绝对路径。
+ * 源码直跑位于 `dev/scripts/src/`，编译产物位于 `dev/scripts/dist/`，向上两级均为 `dev/`。
  */
-function getDefaultLibsDir(): string {
+function getDefaultLibsDir(platform: NodeTargetPlatform, arch: NodeTargetArch): string {
   const currentDir = path.dirname(fileURLToPath(import.meta.url));
-  return path.resolve(currentDir, "../../libs");
+  return path.resolve(currentDir, "../../libs", `${platform}-${arch}`);
 }
 
 /**
@@ -117,8 +121,8 @@ export async function downloadNode(options: DownloadNodeOptions = {}): Promise<s
   const hostArch = detectHostArch();
   const platform = options.platform ?? hostPlatform;
   const arch = options.arch ?? hostArch;
-  const version = normalizeVersion(options.version ?? process.version);
-  const outDir = path.resolve(options.outDir ?? getDefaultLibsDir());
+  const version = normalizeVersion(options.version ?? DEFAULT_PORTABLE_NODE_VERSION);
+  const outDir = path.resolve(options.outDir ?? getDefaultLibsDir(platform, arch));
 
   const archivePlatform = platform === "windows" ? "win" : platform;
   const baseName = `node-${version}-${archivePlatform}-${arch}`;
@@ -179,8 +183,8 @@ launcher executable can run JS scripts without requiring a global Node install.
 Options:
   --platform <darwin|linux|windows>  Target OS (default: current host OS)
   --arch <arm64|x64>                 Target CPU arch (default: current host arch)
-  --version <vX.Y.Z>                 Node.js version (default: ${process.version})
-  --out-dir <dir>                    Output directory (default: dev/libs)
+  --version <vX.Y.Z>                 Node.js version (default: ${DEFAULT_PORTABLE_NODE_VERSION})
+  --out-dir <dir>                    Output directory (default: dev/libs/<platform>-<arch>)
   -h, --help                         Show this help message`);
 }
 

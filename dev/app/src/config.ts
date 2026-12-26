@@ -32,10 +32,28 @@ export interface AdbConfig {
   reconnectIntervalMs: number;
 }
 
+/** 设备连接类型 */
+export type DeviceConnectionType = "usb" | "tcp" | "emulator";
+
+/** 目标设备传输类型过滤条件 */
+export type DeviceTransportFilter = "any" | DeviceConnectionType;
+
+/** 检测到多台在线设备时的处理策略 */
+export type MultiDevicePolicy = "prompt" | "first" | "error";
+
+/** 合法传输类型过滤枚举 */
+const VALID_DEVICE_TRANSPORTS: readonly DeviceTransportFilter[] = ["any", "usb", "tcp", "emulator"];
+/** 合法多设备策略枚举 */
+const VALID_MULTI_DEVICE_POLICIES: readonly MultiDevicePolicy[] = ["prompt", "first", "error"];
+
 /** 目标设备选择配置 */
 export interface DeviceConfig {
   /** 指定设备序列号；为空字符串表示自动选择当前在线设备 */
   serial: string;
+  /** 限定设备连接方式：any | usb | tcp | emulator */
+  transport: DeviceTransportFilter;
+  /** 未指定 serial 且同时存在多台在线设备时的策略：prompt | first | error */
+  onMultiple: MultiDevicePolicy;
 }
 
 /** 日志过滤配置 */
@@ -115,7 +133,8 @@ export interface AppConfig {
 /**
  * 解析项目根目录路径：
  * 1. 优先使用 Go 启动器注入的 `LOGCATAPULT_ROOT` 环境变量（确保从任意 cwd 启动都准确）；
- * 2. 直接通过 `node dev/app/dist/index.js` 运行时，从模块位置向上三级推导出仓库根目录。
+ * 2. 直接通过 `node app/dist/index.mjs`（精简分发布局）运行时，向上两级返回包根目录；
+ * 3. 直接通过 `node dev/app/dist/index.mjs` 或 `node dev/app/src/index.ts` 运行时，向上三级返回仓库根目录。
  */
 export function resolveRootDir(): string {
   const envRoot = process.env.LOGCATAPULT_ROOT?.trim();
@@ -123,7 +142,15 @@ export function resolveRootDir(): string {
     return path.resolve(envRoot);
   }
   const currentDir = path.dirname(fileURLToPath(import.meta.url));
-  return path.resolve(currentDir, "../../..");
+  const twoUp = path.resolve(currentDir, "../..");
+  const threeUp = path.resolve(currentDir, "../../..");
+  if (
+    path.basename(path.dirname(currentDir)) === "app" &&
+    !existsSync(path.join(threeUp, "dev", "app"))
+  ) {
+    return twoUp;
+  }
+  return threeUp;
 }
 
 /**
@@ -136,10 +163,28 @@ function resolveFromRoot(rootDir: string, targetPath: string): string {
 }
 
 /**
+ * 将 Node.js `process.platform` 映射为统一的多架构目录平台名。
+ */
+function getRuntimePlatformTag(): string {
+  switch (process.platform) {
+    case "win32":
+      return "windows";
+    case "darwin":
+      return "darwin";
+    case "linux":
+      return "linux";
+    default:
+      return process.platform;
+  }
+}
+
+/**
  * 解析内置兜底 adb 二进制路径：
  * 1. Windows 平台下若配置未带 `.exe` 后缀且带后缀文件存在，则自动选用 `.exe` 文件，
  *    让同一份根目录 `config.yaml` 可以在 macOS / Linux 与 Windows 上直接通用；
- * 2. 当配置为默认的 `./dev/libs/adb` 且源码布局下不存在时，自动兼容精简分发布局 `<rootDir>/libs/adb[.exe]`。
+ * 2. 当配置为默认路径（`./dev/libs/adb` 或 `./libs/adb`）时，按多架构优先顺序探测：
+ *    `dev/libs/<platform>-<arch>` -> `dev/libs/<platform>` -> `dev/libs` ->
+ *    `libs/<platform>-<arch>` -> `libs/<platform>` -> `libs`。
  */
 function resolveFallbackAdbPath(rootDir: string, rawPath: string): string {
   const applyWinExe = (basePath: string): string => {
@@ -154,10 +199,22 @@ function resolveFallbackAdbPath(rootDir: string, rawPath: string): string {
 
   const resolved = applyWinExe(resolveFromRoot(rootDir, rawPath));
   const normalizedRaw = rawPath.replaceAll("\\", "/").replace(/^\.\//, "");
-  if (normalizedRaw === "dev/libs/adb" && !existsSync(resolved)) {
-    const compactCandidate = applyWinExe(path.resolve(rootDir, "libs", "adb"));
-    if (existsSync(compactCandidate)) {
-      return compactCandidate;
+  if (normalizedRaw === "dev/libs/adb" || normalizedRaw === "libs/adb") {
+    const platformTag = getRuntimePlatformTag();
+    const archTag = process.arch;
+    const candidates = [
+      path.resolve(rootDir, "dev", "libs", `${platformTag}-${archTag}`, "adb"),
+      path.resolve(rootDir, "dev", "libs", platformTag, "adb"),
+      path.resolve(rootDir, "dev", "libs", "adb"),
+      path.resolve(rootDir, "libs", `${platformTag}-${archTag}`, "adb"),
+      path.resolve(rootDir, "libs", platformTag, "adb"),
+      path.resolve(rootDir, "libs", "adb"),
+    ].map(applyWinExe);
+
+    for (const candidate of candidates) {
+      if (existsSync(candidate)) {
+        return candidate;
+      }
     }
   }
   return resolved;
@@ -314,6 +371,20 @@ export function loadConfig(customConfigPath?: string): AppConfig {
     );
   }
 
+  // 校验设备传输类型过滤与多设备处理策略（支持大小写自动转小写）
+  const rawTransport = readString(deviceSection, "transport", "any").toLowerCase();
+  if (!(VALID_DEVICE_TRANSPORTS as readonly string[]).includes(rawTransport)) {
+    throw new Error(
+      `配置项 "device.transport" 无效：${rawTransport}。可选值为 ${VALID_DEVICE_TRANSPORTS.join(" | ")}。`,
+    );
+  }
+  const rawOnMultiple = readString(deviceSection, "onMultiple", "prompt").toLowerCase();
+  if (!(VALID_MULTI_DEVICE_POLICIES as readonly string[]).includes(rawOnMultiple)) {
+    throw new Error(
+      `配置项 "device.onMultiple" 无效：${rawOnMultiple}。可选值为 ${VALID_MULTI_DEVICE_POLICIES.join(" | ")}。`,
+    );
+  }
+
   const rawFallbackBinaryPath = readString(adbSection, "fallbackBinaryPath", "./dev/libs/adb");
   const rawOutputDir = readString(outputSection, "dir", "./logs");
   const rawParsers = readStringArray(adaptersSection, "parsers", []);
@@ -332,6 +403,8 @@ export function loadConfig(customConfigPath?: string): AppConfig {
     },
     device: {
       serial: readString(deviceSection, "serial", ""),
+      transport: rawTransport as DeviceTransportFilter,
+      onMultiple: rawOnMultiple as MultiDevicePolicy,
     },
     filter: {
       packageName: readString(filterSection, "packageName", ""),

@@ -5,7 +5,49 @@
  * ZIP 归档的中央目录解析与指定条目提取，避免引入第三方解压依赖或依赖系统 `unzip` 命令。
  */
 
-import { crc32, inflateRawSync } from "node:zlib";
+import * as zlib from "node:zlib";
+
+/** 标准 IEEE 802.3 CRC32 查找表（延迟初始化，供低版本 Node 无 `zlib.crc32` 时兜底） */
+let crc32Table: Uint32Array | null = null;
+
+function getCrc32Table(): Uint32Array {
+  if (crc32Table) {
+    return crc32Table;
+  }
+  const table = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let value = i;
+    for (let bit = 0; bit < 8; bit++) {
+      value = (value & 1) !== 0 ? 0xedb88320 ^ (value >>> 1) : value >>> 1;
+    }
+    table[i] = value >>> 0;
+  }
+  crc32Table = table;
+  return table;
+}
+
+/**
+ * 纯 JS 计算无符号 CRC32（兼容未内置 `zlib.crc32` 的低版本 Node.js 运行时）。
+ */
+export function computeCrc32Fallback(data: Buffer): number {
+  const table = getCrc32Table();
+  let crc = 0xffffffff;
+  for (let i = 0; i < data.length; i++) {
+    crc = table[(crc ^ data[i]) & 0xff] ^ (crc >>> 8);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+/**
+ * 计算缓冲区无符号 CRC32：优先调用内置原生 `zlib.crc32`，缺失时回退纯 JS 实现。
+ */
+function computeCrc32(data: Buffer): number {
+  const maybeNative = (zlib as { crc32?: (buf: Buffer) => number }).crc32;
+  if (typeof maybeNative === "function") {
+    return maybeNative(data) >>> 0;
+  }
+  return computeCrc32Fallback(data);
+}
 
 /** EOCD（End of Central Directory，中央目录结束记录）签名：PK\x05\x06 */
 const EOCD_SIGNATURE = 0x06054b50;
@@ -153,7 +195,7 @@ export function extractZipEntries(
       data = Buffer.from(compressedData);
     } else if (compressionMethod === 8) {
       // Deflated（原始 DEFLATE 流，不含 zlib/gzip 包装头）
-      data = inflateRawSync(compressedData);
+      data = zlib.inflateRawSync(compressedData);
     } else {
       throw new Error(`Unsupported ZIP compression method (${compressionMethod}) for ${entryName}.`);
     }
@@ -165,8 +207,8 @@ export function extractZipEntries(
       );
     }
 
-    // Node zlib.crc32 返回值需通过 `>>> 0` 转为无符号 32 位整数后再与 ZIP 头字段比较
-    const actualCrc32 = crc32(data) >>> 0;
+    // 优先使用原生 zlib.crc32，缺失时自动回退纯 JS 实现
+    const actualCrc32 = computeCrc32(data);
     if (actualCrc32 !== expectedCrc32) {
       throw new Error(
         `CRC32 mismatch for ${entryName}: expected 0x${expectedCrc32.toString(16)}, got 0x${actualCrc32.toString(16)}.`,

@@ -8,7 +8,9 @@ adb:
 
 # 目标设备选择
 device:
-  serial: ""                      # 指定设备序列号；留空则自动连接当前唯一在线设备
+  serial: ""                      # 指定设备序列号；留空则按连接类型与策略自动选择
+  transport: "any"                # 限定设备连接方式：any | usb | tcp | emulator
+  onMultiple: "prompt"            # 多台在线设备并存策略：prompt（交互选择）| first（选首台）| error（报错退出）
 
 # 日志过滤配置
 filter:

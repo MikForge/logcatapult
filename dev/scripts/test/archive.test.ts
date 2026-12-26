@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { crc32, deflateRawSync, gzipSync } from "node:zlib";
 import { extractTarGzEntries } from "../src/utils/tar.ts";
-import { extractZipEntries } from "../src/utils/zip.ts";
+import { computeCrc32Fallback, extractZipEntries } from "../src/utils/zip.ts";
 
 interface ZipInputEntry {
   name: string;
@@ -116,5 +116,12 @@ describe("archive extractors", () => {
     const extracted = extractTarGzEntries(tarGz, ["node-v22/bin/node", longPath]);
     assert.equal(extracted.get("node-v22/bin/node")?.toString("utf8"), "ustar-node");
     assert.equal(extracted.get(longPath)?.toString("utf8"), "pax-node");
+  });
+
+  it("matches native zlib.crc32 in pure-JS CRC32 fallback", () => {
+    for (const sample of ["", "logcatapult", "中文 UTF-8 CRC 校验 1234567890"]) {
+      const buf = Buffer.from(sample, "utf8");
+      assert.equal(computeCrc32Fallback(buf), crc32(buf) >>> 0);
+    }
   });
 });

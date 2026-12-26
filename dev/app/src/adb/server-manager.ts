@@ -11,10 +11,26 @@ import { execFileSync, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { Adb, AdbServerClient, type AdbServerTransport } from "@yume-chan/adb";
 import { AdbServerNodeTcpConnector } from "@yume-chan/adb-server-node-tcp";
-import type { AdbConfig } from "../config.ts";
+import type { AdbConfig, DeviceTransportFilter } from "../config.ts";
+import {
+  diffDiscoveredDevices,
+  mapAdbDevice,
+  parseGetpropOutput,
+  sortDiscoveredDevices,
+  type DeviceListChangeEvent,
+  type DiscoveredDevice,
+} from "./device-discovery.ts";
 
 /** 拉起本机 ADB 守护进程的默认超时时间（毫秒） */
 const ADB_START_SERVER_TIMEOUT_MS = 10_000;
+/** 单设备采集 `getprop` 元信息的超时时间（毫秒） */
+const DEVICE_ENRICH_TIMEOUT_MS = 1500;
+/** 订阅/查询的 ADB 设备状态集合 */
+const TRACKED_DEVICE_STATES: readonly AdbServerClient.ConnectionState[] = [
+  "device",
+  "unauthorized",
+  "offline",
+];
 
 /**
  * 已建立的设备连接会话句柄
@@ -41,12 +57,54 @@ export interface AdbBinaryProbe {
 }
 
 /**
+ * `listDevices` 可选参数
+ */
+export interface ListDevicesOptions {
+  /** 是否对在线设备并发读取 `getprop` 补全机型与系统版本，默认 true */
+  enrich?: boolean;
+  /** 按连接类型过滤（默认 `"any"`） */
+  transport?: DeviceTransportFilter;
+}
+
+/**
+ * `watchDevices` 可选参数
+ */
+export interface WatchDevicesOptions extends ListDevicesOptions {
+  /** 用于提前取消监听的 AbortSignal */
+  signal?: AbortSignal;
+}
+
+/**
  * 异步休眠工具函数。
  */
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => {
     setTimeout(resolve, ms);
   });
+}
+
+/**
+ * 为 Promise 附加超时保护，超时后自动 reject 并清理定时器。
+ */
+async function withTimeout<T>(
+  task: Promise<T>,
+  timeoutMs: number,
+  label: string,
+): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(`${label} 超时（>${timeoutMs}ms）`));
+    }, timeoutMs);
+    timer.unref();
+  });
+  try {
+    return await Promise.race([task, timeoutPromise]);
+  } finally {
+    if (timer) {
+      clearTimeout(timer);
+    }
+  }
 }
 
 /**
@@ -137,18 +195,16 @@ export function probeAdbBinaries(adbConfig: AdbConfig): AdbBinaryProbe {
 }
 
 /**
- * ADB Server 管理器
+ * ADB Server 管理器：负责守护进程保活、设备发现、实时热插拔监听与会话建连。
  */
 export class AdbServerManager {
   private readonly adbConfig: AdbConfig;
-  private readonly preferredSerial: string;
   private readonly client: AdbServerClient;
   /** 记录上一次等待状态提示文本，避免每 3 秒重复刷屏 */
   private lastWaitNotice = "";
 
-  constructor(adbConfig: AdbConfig, preferredSerial: string) {
+  constructor(adbConfig: AdbConfig) {
     this.adbConfig = adbConfig;
-    this.preferredSerial = preferredSerial;
 
     // 使用 Node.js 原生 TCP 连接器对接本机 ADB 守护进程（默认 127.0.0.1:5037）
     const connector = new AdbServerNodeTcpConnector({
@@ -209,53 +265,121 @@ export class AdbServerManager {
   }
 
   /**
-   * 查询在线授权设备并建立连接会话。
-   * 若暂未找到匹配设备，返回 `null` 由上层重连循环按 `reconnectIntervalMs` 重试。
+   * 发现当前连接的全部 Android 设备，并可选并发采集在线设备的 `getprop` 详情。
    */
-  async tryConnectDevice(): Promise<DeviceSession | null> {
-    const devices = await this.client.getDevices(["device", "unauthorized", "offline"]);
-    const onlineDevices = devices.filter((device) => device.state === "device");
+  async listDevices(options: ListDevicesOptions = {}): Promise<DiscoveredDevice[]> {
+    const enrich = options.enrich ?? true;
+    const transportFilter = options.transport ?? "any";
+    const rawDevices = await this.client.getDevices(TRACKED_DEVICE_STATES);
+    const enriched = await this.enrichDeviceList(rawDevices, enrich);
+    const filtered =
+      transportFilter === "any"
+        ? enriched
+        : enriched.filter((device) => device.connectionType === transportFilter);
+    return sortDiscoveredDevices(filtered);
+  }
 
-    if (devices.length === 0) {
-      this.logWaitNotice("[adb] 当前未检测到任何设备，等待连接...");
-      return null;
-    }
+  /**
+   * 基于 `track-devices` 持续监听设备热插拔与授权状态变化。
+   * 首次建立后会立即回调一次当前快照，并缓存已在线设备的 `getprop` 属性避免重复查询。
+   */
+  async watchDevices(
+    onChange: (event: DeviceListChangeEvent) => void,
+    options: WatchDevicesOptions = {},
+  ): Promise<{ stop: () => Promise<void> }> {
+    const enrich = options.enrich ?? true;
+    const transportFilter = options.transport ?? "any";
+    const propsCache = new Map<string, Record<string, string>>();
+    let stopped = false;
+    let previousSnapshot: DiscoveredDevice[] = [];
+    let emitChain: Promise<void> = Promise.resolve();
 
-    // 优先给出未授权/离线设备提示，帮助用户快速排查 USB 调试弹窗
-    const target = this.preferredSerial
-      ? devices.find((device) => device.serial === this.preferredSerial)
-      : onlineDevices[0];
+    const observer = await this.client.trackDevices({
+      includeStates: TRACKED_DEVICE_STATES,
+      signal: options.signal,
+    });
 
-    if (!target) {
-      if (this.preferredSerial) {
-        this.logWaitNotice(
-          `[adb] 未找到指定序列号设备 ${this.preferredSerial}，当前在线：${onlineDevices.map((d) => d.serial).join(", ") || "无"}`,
-        );
-      } else {
-        this.logWaitNotice(
-          `[adb] 检测到设备但均未处于就绪状态（${devices.map((d) => `${d.serial}:${d.state}`).join(", ")}），请在手机上确认 USB 调试授权。`,
-        );
+    const handleSnapshot = async (
+      rawDevices: readonly AdbServerClient.Device[],
+      isInitial: boolean,
+    ): Promise<void> => {
+      if (stopped) {
+        return;
       }
-      return null;
-    }
+      // 清理已消失或 transportId 变更的缓存键，避免长期监听内存累积
+      const activeKeys = new Set(rawDevices.map((d) => `${d.serial}:${d.transportId.toString()}`));
+      for (const cachedKey of propsCache.keys()) {
+        if (!activeKeys.has(cachedKey)) {
+          propsCache.delete(cachedKey);
+        }
+      }
 
-    if (target.state !== "device") {
-      this.logWaitNotice(
-        `[adb] 目标设备 ${target.serial} 当前状态为 ${target.state}，等待变为 device...`,
-      );
-      return null;
-    }
+      const enriched = await this.enrichDeviceList(rawDevices, enrich, propsCache);
+      if (stopped) {
+        return;
+      }
+      const filtered =
+        transportFilter === "any"
+          ? enriched
+          : enriched.filter((device) => device.connectionType === transportFilter);
+      const nextSnapshot = sortDiscoveredDevices(filtered);
+      const event = diffDiscoveredDevices(previousSnapshot, nextSnapshot);
+      previousSnapshot = nextSnapshot;
 
-    this.lastWaitNotice = "";
+      if (isInitial || event.added.length > 0 || event.removed.length > 0 || event.updated.length > 0) {
+        onChange(event);
+      }
+    };
 
-    if (!this.preferredSerial && onlineDevices.length > 1) {
-      console.log(
-        `[adb] 检测到多台在线设备（${onlineDevices.map((d) => d.serial).join(", ")}），当前未指定 device.serial，已自动选择首台设备：${target.serial}`,
-      );
-    }
+    const enqueueSnapshot = (
+      rawDevices: readonly AdbServerClient.Device[],
+      isInitial: boolean,
+    ): void => {
+      emitChain = emitChain
+        .then(() => handleSnapshot(rawDevices, isInitial))
+        .catch((error: unknown) => {
+          if (!stopped) {
+            const message = error instanceof Error ? error.message : String(error);
+            console.error(`[adb] 处理设备列表变更异常：${message}`);
+          }
+        });
+    };
 
-    const transport = await this.client.createTransport({ serial: target.serial });
+    observer.onListChange((devices) => {
+      enqueueSnapshot(devices, false);
+    });
+    observer.onError((error) => {
+      if (!stopped) {
+        console.error(`[adb] 设备监听连接异常：${error.message}`);
+      }
+    });
+
+    await handleSnapshot(observer.current, true);
+
+    return {
+      stop: async () => {
+        if (stopped) {
+          return;
+        }
+        stopped = true;
+        await observer.stop();
+        await emitChain;
+      },
+    };
+  }
+
+  /**
+   * 连接指定目标设备并建立 `Adb` 实例。
+   * 若提供 `transportId`，优先按 `transportId` 精确绑定，避免同名重连竞态。
+   */
+  async connectDevice(target: { serial: string; transportId?: bigint }): Promise<DeviceSession> {
+    const selector =
+      target.transportId !== undefined
+        ? { transportId: target.transportId }
+        : { serial: target.serial };
+    const transport = await this.client.createTransport(selector);
     const adb = new Adb(transport);
+    this.clearWaitNotice();
     console.log(`[adb] 已连接设备：${target.serial}（transportId=${transport.transportId}）`);
 
     return {
@@ -268,12 +392,76 @@ export class AdbServerManager {
   /**
    * 仅在等待状态描述发生变化时输出日志，避免轮询重连时重复刷屏。
    */
-  private logWaitNotice(message: string): void {
+  logWaitNotice(message: string): void {
     if (message === this.lastWaitNotice) {
       return;
     }
     this.lastWaitNotice = message;
     console.log(message);
+  }
+
+  /**
+   * 重置等待状态去重缓存（设备连接成功后调用）。
+   */
+  clearWaitNotice(): void {
+    this.lastWaitNotice = "";
+  }
+
+  /**
+   * 并发补全在线设备的 `getprop` 元信息（带超时与临时 transport 回收保护）。
+   */
+  private async enrichDeviceList(
+    rawDevices: readonly AdbServerClient.Device[],
+    enrich: boolean,
+    propsCache?: Map<string, Record<string, string>>,
+  ): Promise<DiscoveredDevice[]> {
+    return Promise.all(
+      rawDevices.map(async (raw) => {
+        if (!enrich || raw.state !== "device") {
+          return mapAdbDevice(raw);
+        }
+
+        const cacheKey = `${raw.serial}:${raw.transportId.toString()}`;
+        const cached = propsCache?.get(cacheKey);
+        if (cached) {
+          return mapAdbDevice(raw, cached);
+        }
+
+        const props = await this.fetchDeviceProps(raw.transportId);
+        if (props && propsCache) {
+          propsCache.set(cacheKey, props);
+        }
+        return mapAdbDevice(raw, props);
+      }),
+    );
+  }
+
+  /**
+   * 通过临时 transport 读取设备端 `getprop` 输出；失败或超时时静默返回 `undefined`。
+   */
+  private async fetchDeviceProps(
+    transportId: bigint,
+  ): Promise<Record<string, string> | undefined> {
+    let transport: AdbServerTransport | null = null;
+    try {
+      const readTask = async (): Promise<Record<string, string>> => {
+        transport = await this.client.createTransport({ transportId });
+        const adb = new Adb(transport);
+        const output = await adb.subprocess.noneProtocol.spawnWaitText(["getprop"]);
+        return parseGetpropOutput(output);
+      };
+      return await withTimeout(readTask(), DEVICE_ENRICH_TIMEOUT_MS, "读取设备属性");
+    } catch {
+      return undefined;
+    } finally {
+      if (transport) {
+        try {
+          await (transport as AdbServerTransport).close();
+        } catch {
+          // 忽略已关闭或断线 transport 的清理错误
+        }
+      }
+    }
   }
 
   /**

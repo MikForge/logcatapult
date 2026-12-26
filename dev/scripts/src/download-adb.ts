@@ -69,12 +69,12 @@ function isTargetPlatform(value: string): value is TargetPlatform {
 }
 
 /**
- * 基于当前模块所在路径计算默认的 `dev/libs` 目录绝对路径。
- * 编译后位于 `dev/scripts/dist/download-adb.js`，向上两级即为 `dev/`。
+ * 基于当前模块所在路径计算默认的 `dev/libs/<platform>` 目录绝对路径。
+ * 源码直跑位于 `dev/scripts/src/`，编译产物位于 `dev/scripts/dist/`，向上两级均为 `dev/`。
  */
-function getDefaultLibsDir(): string {
+function getDefaultLibsDir(platform: TargetPlatform): string {
   const currentDir = path.dirname(fileURLToPath(import.meta.url));
-  return path.resolve(currentDir, "../../libs");
+  return path.resolve(currentDir, "../../libs", platform);
 }
 
 /**
@@ -101,7 +101,7 @@ function writeFileAtomic(targetPath: string, data: Buffer): void {
 export async function downloadAdb(options: DownloadAdbOptions = {}): Promise<string> {
   const hostPlatform = detectHostPlatform();
   const platform = options.platform ?? hostPlatform;
-  const outDir = path.resolve(options.outDir ?? getDefaultLibsDir());
+  const outDir = path.resolve(options.outDir ?? getDefaultLibsDir(platform));
   const requiredEntries = PLATFORM_ENTRIES[platform];
   const url = `https://dl.google.com/android/repository/platform-tools-latest-${platform}.zip`;
 
@@ -163,7 +163,7 @@ system is detected automatically.
 
 Options:
   --platform <darwin|linux|windows>  Target platform to download
-  --out-dir <dir>                    Output directory (default: dev/libs)
+  --out-dir <dir>                    Output directory (default: dev/libs/<platform>)
   -h, --help                         Show this help message`);
 }
 

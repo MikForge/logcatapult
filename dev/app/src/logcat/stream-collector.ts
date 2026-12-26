@@ -125,7 +125,9 @@ function buildLogcatArgs(
     args.push("-b", buffer);
   }
   if (startSpec) {
-    args.push("-T", startSpec);
+    // @yume-chan/adb 的 noneProtocol.spawn 通过 exec:command.join(" ") 发往设备 shell，含空格时间戳需加单引号
+    const quotedSpec = /\s/.test(startSpec) ? `'${startSpec}'` : startSpec;
+    args.push("-T", quotedSpec);
   }
   args.push(`*:${minLevel}`);
   return args;

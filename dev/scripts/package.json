@@ -12,7 +12,8 @@
     "test": "node --test \"./test/*.test.ts\"",
     "clean": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\"",
     "download:adb": "npm run build && node ./dist/download-adb.js",
-    "download:node": "npm run build && node ./dist/download-node.js"
+    "download:node": "npm run build && node ./dist/download-node.js",
+    "pack": "node ./src/package-release.ts"
   },
   "engines": {
     "node": ">=20.0.0"

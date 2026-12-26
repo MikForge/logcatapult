@@ -18,6 +18,7 @@ logs/
 node_modules/
 .DS_Store
 
-# TypeScript 编译产物
+# TypeScript 编译产物与免安装分发输出目录
 dist/
 *.tsbuildinfo
+/release/
