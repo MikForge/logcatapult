@@ -116,17 +116,17 @@ var require_visit = __commonJS({
     visit.BREAK = BREAK;
     visit.SKIP = SKIP;
     visit.REMOVE = REMOVE;
-    function visit_(key, node, visitor, path8) {
-      const ctrl = callVisitor(key, node, visitor, path8);
+    function visit_(key, node, visitor, path10) {
+      const ctrl = callVisitor(key, node, visitor, path10);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path8, ctrl);
-        return visit_(key, ctrl, visitor, path8);
+        replaceNode(key, path10, ctrl);
+        return visit_(key, ctrl, visitor, path10);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node)) {
-          path8 = Object.freeze(path8.concat(node));
+          path10 = Object.freeze(path10.concat(node));
           for (let i = 0; i < node.items.length; ++i) {
-            const ci = visit_(i, node.items[i], visitor, path8);
+            const ci = visit_(i, node.items[i], visitor, path10);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -137,13 +137,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node)) {
-          path8 = Object.freeze(path8.concat(node));
-          const ck = visit_("key", node.key, visitor, path8);
+          path10 = Object.freeze(path10.concat(node));
+          const ck = visit_("key", node.key, visitor, path10);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node.key = null;
-          const cv = visit_("value", node.value, visitor, path8);
+          const cv = visit_("value", node.value, visitor, path10);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -164,17 +164,17 @@ var require_visit = __commonJS({
     visitAsync.BREAK = BREAK;
     visitAsync.SKIP = SKIP;
     visitAsync.REMOVE = REMOVE;
-    async function visitAsync_(key, node, visitor, path8) {
-      const ctrl = await callVisitor(key, node, visitor, path8);
+    async function visitAsync_(key, node, visitor, path10) {
+      const ctrl = await callVisitor(key, node, visitor, path10);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path8, ctrl);
-        return visitAsync_(key, ctrl, visitor, path8);
+        replaceNode(key, path10, ctrl);
+        return visitAsync_(key, ctrl, visitor, path10);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node)) {
-          path8 = Object.freeze(path8.concat(node));
+          path10 = Object.freeze(path10.concat(node));
           for (let i = 0; i < node.items.length; ++i) {
-            const ci = await visitAsync_(i, node.items[i], visitor, path8);
+            const ci = await visitAsync_(i, node.items[i], visitor, path10);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -185,13 +185,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node)) {
-          path8 = Object.freeze(path8.concat(node));
-          const ck = await visitAsync_("key", node.key, visitor, path8);
+          path10 = Object.freeze(path10.concat(node));
+          const ck = await visitAsync_("key", node.key, visitor, path10);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node.key = null;
-          const cv = await visitAsync_("value", node.value, visitor, path8);
+          const cv = await visitAsync_("value", node.value, visitor, path10);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -218,23 +218,23 @@ var require_visit = __commonJS({
       }
       return visitor;
     }
-    function callVisitor(key, node, visitor, path8) {
+    function callVisitor(key, node, visitor, path10) {
       if (typeof visitor === "function")
-        return visitor(key, node, path8);
+        return visitor(key, node, path10);
       if (identity.isMap(node))
-        return visitor.Map?.(key, node, path8);
+        return visitor.Map?.(key, node, path10);
       if (identity.isSeq(node))
-        return visitor.Seq?.(key, node, path8);
+        return visitor.Seq?.(key, node, path10);
       if (identity.isPair(node))
-        return visitor.Pair?.(key, node, path8);
+        return visitor.Pair?.(key, node, path10);
       if (identity.isScalar(node))
-        return visitor.Scalar?.(key, node, path8);
+        return visitor.Scalar?.(key, node, path10);
       if (identity.isAlias(node))
-        return visitor.Alias?.(key, node, path8);
+        return visitor.Alias?.(key, node, path10);
       return void 0;
     }
-    function replaceNode(key, path8, node) {
-      const parent = path8[path8.length - 1];
+    function replaceNode(key, path10, node) {
+      const parent = path10[path10.length - 1];
       if (identity.isCollection(parent)) {
         parent.items[key] = node;
       } else if (identity.isPair(parent)) {
@@ -846,10 +846,10 @@ var require_Collection = __commonJS({
     var createNode = require_createNode();
     var identity = require_identity();
     var Node = require_Node();
-    function collectionFromPath(schema, path8, value) {
+    function collectionFromPath(schema, path10, value) {
       let v = value;
-      for (let i = path8.length - 1; i >= 0; --i) {
-        const k = path8[i];
+      for (let i = path10.length - 1; i >= 0; --i) {
+        const k = path10[i];
         if (typeof k === "number" && Number.isInteger(k) && k >= 0) {
           const a = [];
           a[k] = v;
@@ -868,7 +868,7 @@ var require_Collection = __commonJS({
         sourceObjects: /* @__PURE__ */ new Map()
       });
     }
-    var isEmptyPath = (path8) => path8 == null || typeof path8 === "object" && !!path8[Symbol.iterator]().next().done;
+    var isEmptyPath = (path10) => path10 == null || typeof path10 === "object" && !!path10[Symbol.iterator]().next().done;
     var Collection = class extends Node.NodeBase {
       constructor(type, schema) {
         super(type);
@@ -898,11 +898,11 @@ var require_Collection = __commonJS({
        * be a Pair instance or a `{ key, value }` object, which may not have a key
        * that already exists in the map.
        */
-      addIn(path8, value) {
-        if (isEmptyPath(path8))
+      addIn(path10, value) {
+        if (isEmptyPath(path10))
           this.add(value);
         else {
-          const [key, ...rest] = path8;
+          const [key, ...rest] = path10;
           const node = this.get(key, true);
           if (identity.isCollection(node))
             node.addIn(rest, value);
@@ -916,8 +916,8 @@ var require_Collection = __commonJS({
        * Removes a value from the collection.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path8) {
-        const [key, ...rest] = path8;
+      deleteIn(path10) {
+        const [key, ...rest] = path10;
         if (rest.length === 0)
           return this.delete(key);
         const node = this.get(key, true);
@@ -931,8 +931,8 @@ var require_Collection = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path8, keepScalar) {
-        const [key, ...rest] = path8;
+      getIn(path10, keepScalar) {
+        const [key, ...rest] = path10;
         const node = this.get(key, true);
         if (rest.length === 0)
           return !keepScalar && identity.isScalar(node) ? node.value : node;
@@ -950,8 +950,8 @@ var require_Collection = __commonJS({
       /**
        * Checks if the collection includes a value with the key `key`.
        */
-      hasIn(path8) {
-        const [key, ...rest] = path8;
+      hasIn(path10) {
+        const [key, ...rest] = path10;
         if (rest.length === 0)
           return this.has(key);
         const node = this.get(key, true);
@@ -961,8 +961,8 @@ var require_Collection = __commonJS({
        * Sets a value in this collection. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path8, value) {
-        const [key, ...rest] = path8;
+      setIn(path10, value) {
+        const [key, ...rest] = path10;
         if (rest.length === 0) {
           this.set(key, value);
         } else {
@@ -3477,9 +3477,9 @@ var require_Document = __commonJS({
           this.contents.add(value);
       }
       /** Adds a value to the document. */
-      addIn(path8, value) {
+      addIn(path10, value) {
         if (assertCollection(this.contents))
-          this.contents.addIn(path8, value);
+          this.contents.addIn(path10, value);
       }
       /**
        * Create a new `Alias` node, ensuring that the target `node` has the required anchor.
@@ -3554,14 +3554,14 @@ var require_Document = __commonJS({
        * Removes a value from the document.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path8) {
-        if (Collection.isEmptyPath(path8)) {
+      deleteIn(path10) {
+        if (Collection.isEmptyPath(path10)) {
           if (this.contents == null)
             return false;
           this.contents = null;
           return true;
         }
-        return assertCollection(this.contents) ? this.contents.deleteIn(path8) : false;
+        return assertCollection(this.contents) ? this.contents.deleteIn(path10) : false;
       }
       /**
        * Returns item at `key`, or `undefined` if not found. By default unwraps
@@ -3576,10 +3576,10 @@ var require_Document = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path8, keepScalar) {
-        if (Collection.isEmptyPath(path8))
+      getIn(path10, keepScalar) {
+        if (Collection.isEmptyPath(path10))
           return !keepScalar && identity.isScalar(this.contents) ? this.contents.value : this.contents;
-        return identity.isCollection(this.contents) ? this.contents.getIn(path8, keepScalar) : void 0;
+        return identity.isCollection(this.contents) ? this.contents.getIn(path10, keepScalar) : void 0;
       }
       /**
        * Checks if the document includes a value with the key `key`.
@@ -3590,10 +3590,10 @@ var require_Document = __commonJS({
       /**
        * Checks if the document includes a value at `path`.
        */
-      hasIn(path8) {
-        if (Collection.isEmptyPath(path8))
+      hasIn(path10) {
+        if (Collection.isEmptyPath(path10))
           return this.contents !== void 0;
-        return identity.isCollection(this.contents) ? this.contents.hasIn(path8) : false;
+        return identity.isCollection(this.contents) ? this.contents.hasIn(path10) : false;
       }
       /**
        * Sets a value in this document. For `!!set`, `value` needs to be a
@@ -3610,13 +3610,13 @@ var require_Document = __commonJS({
        * Sets a value in this document. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path8, value) {
-        if (Collection.isEmptyPath(path8)) {
+      setIn(path10, value) {
+        if (Collection.isEmptyPath(path10)) {
           this.contents = value;
         } else if (this.contents == null) {
-          this.contents = Collection.collectionFromPath(this.schema, Array.from(path8), value);
+          this.contents = Collection.collectionFromPath(this.schema, Array.from(path10), value);
         } else if (assertCollection(this.contents)) {
-          this.contents.setIn(path8, value);
+          this.contents.setIn(path10, value);
         }
       }
       /**
@@ -5577,9 +5577,9 @@ var require_cst_visit = __commonJS({
     visit.BREAK = BREAK;
     visit.SKIP = SKIP;
     visit.REMOVE = REMOVE;
-    visit.itemAtPath = (cst, path8) => {
+    visit.itemAtPath = (cst, path10) => {
       let item = cst;
-      for (const [field2, index] of path8) {
+      for (const [field2, index] of path10) {
         const tok = item?.[field2];
         if (tok && "items" in tok) {
           item = tok.items[index];
@@ -5588,23 +5588,23 @@ var require_cst_visit = __commonJS({
       }
       return item;
     };
-    visit.parentCollection = (cst, path8) => {
-      const parent = visit.itemAtPath(cst, path8.slice(0, -1));
-      const field2 = path8[path8.length - 1][0];
+    visit.parentCollection = (cst, path10) => {
+      const parent = visit.itemAtPath(cst, path10.slice(0, -1));
+      const field2 = path10[path10.length - 1][0];
       const coll = parent?.[field2];
       if (coll && "items" in coll)
         return coll;
       throw new Error("Parent collection not found");
     };
-    function _visit(path8, item, visitor) {
-      let ctrl = visitor(item, path8);
+    function _visit(path10, item, visitor) {
+      let ctrl = visitor(item, path10);
       if (typeof ctrl === "symbol")
         return ctrl;
       for (const field2 of ["key", "value"]) {
         const token = item[field2];
         if (token && "items" in token) {
           for (let i = 0; i < token.items.length; ++i) {
-            const ci = _visit(Object.freeze(path8.concat([[field2, i]])), token.items[i], visitor);
+            const ci = _visit(Object.freeze(path10.concat([[field2, i]])), token.items[i], visitor);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -5615,10 +5615,10 @@ var require_cst_visit = __commonJS({
             }
           }
           if (typeof ctrl === "function" && field2 === "key")
-            ctrl = ctrl(item, path8);
+            ctrl = ctrl(item, path10);
         }
       }
-      return typeof ctrl === "function" ? ctrl(item, path8) : ctrl;
+      return typeof ctrl === "function" ? ctrl(item, path10) : ctrl;
     }
     exports.visit = visit;
   }
@@ -10542,14 +10542,14 @@ var AdbSyncStatResponse = struct({
     return value;
   }
 });
-async function adbSyncLstat(socket, path8, v2) {
+async function adbSyncLstat(socket, path10, v2) {
   const locked = await socket.lock();
   try {
     if (v2) {
-      await adbSyncWriteRequest(locked, AdbSyncRequestId.LstatV2, path8);
+      await adbSyncWriteRequest(locked, AdbSyncRequestId.LstatV2, path10);
       return await adbSyncReadResponse(locked, AdbSyncResponseId.Lstat2, AdbSyncStatResponse);
     } else {
-      await adbSyncWriteRequest(locked, AdbSyncRequestId.Lstat, path8);
+      await adbSyncWriteRequest(locked, AdbSyncRequestId.Lstat, path10);
       const response = await adbSyncReadResponse(locked, AdbSyncResponseId.Lstat, AdbSyncLstatResponse);
       return {
         mode: response.mode,
@@ -10568,10 +10568,10 @@ async function adbSyncLstat(socket, path8, v2) {
     locked.release();
   }
 }
-async function adbSyncStat(socket, path8) {
+async function adbSyncStat(socket, path10) {
   const locked = await socket.lock();
   try {
-    await adbSyncWriteRequest(locked, AdbSyncRequestId.Stat, path8);
+    await adbSyncWriteRequest(locked, AdbSyncRequestId.Stat, path10);
     return await adbSyncReadResponse(locked, AdbSyncResponseId.Stat, AdbSyncStatResponse);
   } finally {
     locked.release();
@@ -10585,10 +10585,10 @@ var AdbSyncEntryResponse = extend(AdbSyncLstatResponse, {
 var AdbSyncEntry2Response = extend(AdbSyncStatResponse, {
   name: string(u32)
 });
-async function* adbSyncOpenDirV2(socket, path8) {
+async function* adbSyncOpenDirV2(socket, path10) {
   const locked = await socket.lock();
   try {
-    await adbSyncWriteRequest(locked, AdbSyncRequestId.ListV2, path8);
+    await adbSyncWriteRequest(locked, AdbSyncRequestId.ListV2, path10);
     for await (const item of adbSyncReadResponses(locked, AdbSyncResponseId.Entry2, AdbSyncEntry2Response)) {
       if (item.error !== AdbSyncStatErrorCode.SUCCESS) {
         continue;
@@ -10599,10 +10599,10 @@ async function* adbSyncOpenDirV2(socket, path8) {
     locked.release();
   }
 }
-async function* adbSyncOpenDirV1(socket, path8) {
+async function* adbSyncOpenDirV1(socket, path10) {
   const locked = await socket.lock();
   try {
-    await adbSyncWriteRequest(locked, AdbSyncRequestId.List, path8);
+    await adbSyncWriteRequest(locked, AdbSyncRequestId.List, path10);
     for await (const item of adbSyncReadResponses(locked, AdbSyncResponseId.Entry, AdbSyncEntryResponse)) {
       yield item;
     }
@@ -10610,11 +10610,11 @@ async function* adbSyncOpenDirV1(socket, path8) {
     locked.release();
   }
 }
-async function* adbSyncOpenDir(socket, path8, v2) {
+async function* adbSyncOpenDir(socket, path10, v2) {
   if (v2) {
-    yield* adbSyncOpenDirV2(socket, path8);
+    yield* adbSyncOpenDirV2(socket, path10);
   } else {
-    for await (const item of adbSyncOpenDirV1(socket, path8)) {
+    for await (const item of adbSyncOpenDirV1(socket, path10)) {
       yield {
         mode: item.mode,
         size: BigInt(item.size),
@@ -10633,11 +10633,11 @@ async function* adbSyncOpenDir(socket, path8, v2) {
 
 // node_modules/@yume-chan/adb/esm/commands/sync/pull.js
 var AdbSyncDataResponse = struct({ data: buffer(u32) }, { littleEndian: true });
-async function* adbSyncPullGenerator(socket, path8) {
+async function* adbSyncPullGenerator(socket, path10) {
   const locked = await socket.lock();
   let done = false;
   try {
-    await adbSyncWriteRequest(locked, AdbSyncRequestId.Receive, path8);
+    await adbSyncWriteRequest(locked, AdbSyncRequestId.Receive, path10);
     for await (const packet of adbSyncReadResponses(locked, AdbSyncResponseId.Data, AdbSyncDataResponse)) {
       yield packet.data;
     }
@@ -10654,8 +10654,8 @@ async function* adbSyncPullGenerator(socket, path8) {
     locked.release();
   }
 }
-function adbSyncPull(socket, path8) {
-  return ReadableStream.from(adbSyncPullGenerator(socket, path8));
+function adbSyncPull(socket, path10) {
+  return ReadableStream.from(adbSyncPullGenerator(socket, path10));
 }
 
 // node_modules/@yume-chan/adb/esm/commands/sync/push.js
@@ -10801,15 +10801,15 @@ var AdbSyncSocket = class {
 };
 
 // node_modules/@yume-chan/adb/esm/commands/sync/sync.js
-function dirname(path8) {
-  const end = path8.lastIndexOf("/");
+function dirname(path10) {
+  const end = path10.lastIndexOf("/");
   if (end === -1) {
     throw new Error(`Invalid path`);
   }
   if (end === 0) {
     return "/";
   }
-  return path8.substring(0, end);
+  return path10.substring(0, end);
 }
 var AdbSync = class {
   _adb;
@@ -10848,39 +10848,39 @@ var AdbSync = class {
    *
    * If `path` points to a symbolic link, the returned information is about the link itself (with `type` being `LinuxFileType.Link`).
    */
-  async lstat(path8) {
-    return await adbSyncLstat(this._socket, path8, this.#supportsStat);
+  async lstat(path10) {
+    return await adbSyncLstat(this._socket, path10, this.#supportsStat);
   }
   /**
    * Gets the information of a file or folder.
    *
    * If `path` points to a symbolic link, it will be resolved and the returned information is about the target (with `type` being `LinuxFileType.File` or `LinuxFileType.Directory`).
    */
-  async stat(path8) {
+  async stat(path10) {
     if (!this.#supportsStat) {
       throw new Error("Not supported");
     }
-    return await adbSyncStat(this._socket, path8);
+    return await adbSyncStat(this._socket, path10);
   }
   /**
    * Checks if `path` is a directory, or a symbolic link to a directory.
    *
    * This uses `lstat` internally, thus works on all Android versions.
    */
-  async isDirectory(path8) {
+  async isDirectory(path10) {
     try {
-      await this.lstat(path8 + "/");
+      await this.lstat(path10 + "/");
       return true;
     } catch {
       return false;
     }
   }
-  opendir(path8) {
-    return adbSyncOpenDir(this._socket, path8, this.supportsListV2);
+  opendir(path10) {
+    return adbSyncOpenDir(this._socket, path10, this.supportsListV2);
   }
-  async readdir(path8) {
+  async readdir(path10) {
     const results = [];
-    for await (const entry of this.opendir(path8)) {
+    for await (const entry of this.opendir(path10)) {
       results.push(entry);
     }
     return results;
@@ -13367,7 +13367,7 @@ var LogcatStreamCollector = class {
 };
 
 // src/panel/panel-controller.ts
-import { EventEmitter as EventEmitter2 } from "node:events";
+import { EventEmitter as EventEmitter4 } from "node:events";
 
 // src/storage/rotating-file-writer.ts
 import { once } from "node:events";
@@ -13694,10 +13694,3512 @@ var RotatingFileWriter = class {
   }
 };
 
+// src/v8-capture/session.ts
+import { EventEmitter as EventEmitter3 } from "node:events";
+import path5 from "node:path";
+
+// src/v8-capture/adb-forward.ts
+import { execFile } from "node:child_process";
+var DEFAULT_ADB_FORWARD_TIMEOUT_MS = 1e4;
+var ANDROID_PACKAGE_NAME_REGEX = /^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z0-9_]+)+$/;
+var SAFE_SERIAL_REGEX = /^[^\s\u0000-\u001f-]+[^\s\u0000-\u001f]*$/;
+function isLocalAdbHost2(host) {
+  const normalized = host.trim().toLowerCase();
+  return normalized === "127.0.0.1" || normalized === "localhost" || normalized === "::1" || normalized === "[::1]" || normalized === "0.0.0.0";
+}
+function validateSerial(rawSerial) {
+  const serial = rawSerial.trim();
+  if (!serial || !SAFE_SERIAL_REGEX.test(serial)) {
+    throw new Error(`\u975E\u6CD5\u7684\u8BBE\u5907\u5E8F\u5217\u53F7\uFF1A"${rawSerial}"`);
+  }
+  return serial;
+}
+function validatePort(port, allowZero = false) {
+  const min = allowZero ? 0 : 1;
+  if (!Number.isInteger(port) || port < min || port > 65535) {
+    throw new Error(`\u65E0\u6548\u7AEF\u53E3\u53F7\uFF1A${String(port)}\uFF08\u5E94\u4E3A ${min} ~ 65535 \u7684\u6574\u6570\uFF09`);
+  }
+  return port;
+}
+function validatePackageName(rawPackageName) {
+  const packageName = rawPackageName.trim();
+  if (!ANDROID_PACKAGE_NAME_REGEX.test(packageName)) {
+    throw new Error(`\u975E\u6CD5\u7684 Android \u5305\u540D\uFF1A"${rawPackageName}"\uFF08\u793A\u4F8B\uFF1Acom.example.game\uFF09`);
+  }
+  return packageName;
+}
+function buildAdbBaseArgs(host, port, serial) {
+  const args = [];
+  const trimmedHost = host.trim();
+  if (trimmedHost && !isLocalAdbHost2(trimmedHost)) {
+    args.push("-H", trimmedHost);
+  }
+  args.push("-P", String(validatePort(port, false)));
+  if (serial !== void 0) {
+    args.push("-s", validateSerial(serial));
+  }
+  return args;
+}
+function parseForwardedPort(stdout, requestedLocalPort) {
+  const trimmed = stdout.trim();
+  if (trimmed) {
+    const match = trimmed.match(/\b(\d{1,5})\b/);
+    if (match) {
+      const parsed = Number.parseInt(match[1], 10);
+      if (Number.isInteger(parsed) && parsed >= 1 && parsed <= 65535) {
+        return parsed;
+      }
+    }
+  }
+  if (requestedLocalPort >= 1 && requestedLocalPort <= 65535) {
+    return requestedLocalPort;
+  }
+  throw new Error(`\u65E0\u6CD5\u4ECE adb forward \u8F93\u51FA\u89E3\u6790\u672C\u5730\u7AEF\u53E3\uFF1A${JSON.stringify(stdout)}`);
+}
+function defaultExecFile(file, args, options) {
+  return new Promise((resolve, reject) => {
+    execFile(
+      file,
+      [...args],
+      {
+        encoding: "utf8",
+        timeout: options.timeout,
+        windowsHide: options.windowsHide,
+        shell: false
+      },
+      (error, stdout, stderr) => {
+        if (error) {
+          const detail = [stderr, stdout].map((s) => String(s ?? "").trim()).filter(Boolean).join(" | ");
+          const suffix = detail ? ` (${detail})` : "";
+          reject(new Error(`\u6267\u884C ${file} ${args.join(" ")} \u5931\u8D25\uFF1A${error.message}${suffix}`, { cause: error }));
+          return;
+        }
+        resolve({
+          stdout: String(stdout ?? ""),
+          stderr: String(stderr ?? "")
+        });
+      }
+    );
+  });
+}
+function isListenerMissingError(error) {
+  const message = error instanceof Error ? error.message : String(error);
+  return /listener\s+['"]?tcp:\d+['"]?\s+not\s+found|not\s+found/i.test(message);
+}
+var AdbForwardManager = class {
+  serverManager;
+  execFileFn;
+  timeoutMs;
+  constructor(serverManager, deps = {}) {
+    this.serverManager = serverManager;
+    this.execFileFn = deps.execFileFn ?? defaultExecFile;
+    this.timeoutMs = deps.timeoutMs ?? DEFAULT_ADB_FORWARD_TIMEOUT_MS;
+  }
+  /**
+   * 建立 `adb forward tcp:<localPort> tcp:<remotePort>` 端口转发。
+   * 当 `localPort` 为 `0` 或未指定时，由 adb 自动分配空闲本地端口并从 stdout 解析返回。
+   */
+  async setupForward(serial, remotePort, localPort = 0) {
+    const validSerial = validateSerial(serial);
+    const validRemotePort = validatePort(remotePort, false);
+    const validLocalPort = validatePort(localPort, true);
+    await this.serverManager.ensureServerRunning();
+    const adbBinary = await this.serverManager.ensureAdbBinary();
+    const baseArgs = buildAdbBaseArgs(
+      this.serverManager.adbHost,
+      this.serverManager.adbPort,
+      validSerial
+    );
+    const args = [
+      ...baseArgs,
+      "forward",
+      `tcp:${validLocalPort}`,
+      `tcp:${validRemotePort}`
+    ];
+    const { stdout } = await this.execFileFn(adbBinary, args, {
+      timeout: this.timeoutMs,
+      windowsHide: true
+    });
+    const boundLocalPort = parseForwardedPort(stdout, validLocalPort);
+    return {
+      localPort: boundLocalPort,
+      remotePort: validRemotePort
+    };
+  }
+  /**
+   * 移除 `adb forward --remove tcp:<localPort>` 端口转发。
+   * 监听本不存在时视为已清理并静默返回。
+   */
+  async removeForward(serial, localPort) {
+    const validSerial = validateSerial(serial);
+    const validLocalPort = validatePort(localPort, false);
+    const adbBinary = await this.serverManager.ensureAdbBinary();
+    const baseArgs = buildAdbBaseArgs(
+      this.serverManager.adbHost,
+      this.serverManager.adbPort,
+      validSerial
+    );
+    const args = [...baseArgs, "forward", "--remove", `tcp:${validLocalPort}`];
+    try {
+      await this.execFileFn(adbBinary, args, {
+        timeout: this.timeoutMs,
+        windowsHide: true
+      });
+    } catch (error) {
+      if (isListenerMissingError(error)) {
+        return;
+      }
+      throw error;
+    }
+  }
+  /**
+   * 强杀并冷启动目标 Android 应用（通过短连接 {@link AdbServerManager.connectDevice} 执行，不干扰常驻采集流）。
+   */
+  async coldStartApp(serial, packageName) {
+    const validSerial = validateSerial(serial);
+    const validPackage = validatePackageName(packageName);
+    const session = await this.serverManager.connectDevice({ serial: validSerial });
+    try {
+      await session.adb.subprocess.noneProtocol.spawnWaitText([
+        "am",
+        "force-stop",
+        validPackage
+      ]);
+      await session.adb.subprocess.noneProtocol.spawnWaitText([
+        "monkey",
+        "-p",
+        validPackage,
+        "-c",
+        "android.intent.category.LAUNCHER",
+        "1"
+      ]);
+    } finally {
+      try {
+        await session.transport.close();
+      } catch {
+      }
+    }
+  }
+};
+
+// src/v8-capture/cdp-client.ts
+import { EventEmitter as EventEmitter2 } from "node:events";
+var DEFAULT_BINDING_NAME = "__logcatapultV8Capture__";
+var DEFAULT_POLL_INTERVAL_MS = 50;
+var DEFAULT_POLL_FETCH_TIMEOUT_MS = 350;
+var DEFAULT_CONNECT_TIMEOUT_MS = 5e3;
+var DEFAULT_RPC_TIMEOUT_MS = 2500;
+var DEFAULT_UNINSTALL_TIMEOUT_MS = 2e3;
+var DEFAULT_CLOSE_TIMEOUT_MS = 1e3;
+var DEFAULT_MAX_EVAL_CHUNK_CHARS = 3500;
+function rewriteInspectorWsUrl(rawUrl, localPort) {
+  const parsed = new URL(rawUrl);
+  if (parsed.protocol !== "ws:" && parsed.protocol !== "wss:") {
+    throw new Error(`\u4E0D\u652F\u6301\u7684 Inspector WebSocket \u534F\u8BAE\uFF1A${parsed.protocol}`);
+  }
+  parsed.hostname = "127.0.0.1";
+  parsed.port = String(localPort);
+  return parsed.toString();
+}
+function pickInspectorTarget(rawTargets) {
+  if (!Array.isArray(rawTargets)) {
+    return null;
+  }
+  const candidates = rawTargets.filter(
+    (item) => typeof item === "object" && item !== null && typeof item.webSocketDebuggerUrl === "string" && item.webSocketDebuggerUrl.trim().length > 0
+  );
+  if (candidates.length === 0) {
+    return null;
+  }
+  const preferred = candidates.find((item) => item.type === "node") ?? candidates.find((item) => item.type === "page");
+  return preferred ?? candidates[0];
+}
+function isRecord2(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+var CdpClient = class extends EventEmitter2 {
+  localPort;
+  bindingName;
+  installScript;
+  uninstallScript;
+  pollIntervalMs;
+  pollFetchTimeoutMs;
+  connectTimeoutMs;
+  rpcTimeoutMs;
+  uninstallTimeoutMs;
+  maxEvalChunkChars;
+  connectMode;
+  fetchImpl;
+  state = "idle";
+  epoch = 1;
+  started = false;
+  stopped = false;
+  connected = false;
+  nextRpcId = 1;
+  ws = null;
+  pendingRpcs = /* @__PURE__ */ new Map();
+  activeContextIds = /* @__PURE__ */ new Set();
+  injectedContextIds = /* @__PURE__ */ new Set();
+  pendingContextInjections = /* @__PURE__ */ new Set();
+  bindingReady = false;
+  defaultInjected = false;
+  initialSetupComplete = false;
+  preferDirectWs = false;
+  loopPromise = null;
+  stopPromise = null;
+  activeSetupPromise = null;
+  pollAbortController = null;
+  sleepCancel = null;
+  activeDisconnectTrigger = null;
+  constructor(options) {
+    super();
+    this.localPort = options.localPort;
+    this.bindingName = options.bindingName ?? DEFAULT_BINDING_NAME;
+    this.installScript = options.installScript;
+    this.uninstallScript = options.uninstallScript;
+    this.pollIntervalMs = Math.max(10, options.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS);
+    this.pollFetchTimeoutMs = Math.max(200, options.pollFetchTimeoutMs ?? DEFAULT_POLL_FETCH_TIMEOUT_MS);
+    this.connectTimeoutMs = Math.max(500, options.connectTimeoutMs ?? DEFAULT_CONNECT_TIMEOUT_MS);
+    this.rpcTimeoutMs = Math.max(500, options.rpcTimeoutMs ?? DEFAULT_RPC_TIMEOUT_MS);
+    this.uninstallTimeoutMs = Math.max(300, options.uninstallTimeoutMs ?? DEFAULT_UNINSTALL_TIMEOUT_MS);
+    this.maxEvalChunkChars = Math.max(256, options.maxEvalChunkChars ?? DEFAULT_MAX_EVAL_CHUNK_CHARS);
+    this.connectMode = options.connectMode ?? "auto";
+    this.fetchImpl = options.fetchImpl ?? globalThis.fetch;
+  }
+  /**
+   * 获取当前连接代次（每次意外断线重连后递增）。
+   */
+  getEpoch() {
+    return this.epoch;
+  }
+  /**
+   * 获取当前已追踪的活跃执行上下文 ID 列表。
+   */
+  getActiveContextIds() {
+    return [...this.activeContextIds];
+  }
+  /**
+   * 当前是否处于已注入连接的 WebSocket 会话中。
+   */
+  isConnected() {
+    return this.connected;
+  }
+  /**
+   * 获取当前客户端状态。
+   */
+  getState() {
+    return this.state;
+  }
+  /**
+   * 启动后台 `/json` 轮询与 CDP 注入循环（立即返回，不阻塞冷启动流程）。
+   */
+  async start() {
+    if (this.started || this.stopped) {
+      return;
+    }
+    this.started = true;
+    this.setState("waiting_target", `\u5F00\u59CB\u8F6E\u8BE2 127.0.0.1:${this.localPort}/json`);
+    this.loopPromise = this.runPollLoop().catch((error) => {
+      if (!this.stopped) {
+        const err = error instanceof Error ? error : new Error(String(error));
+        this.emitErrorSafely(err);
+      }
+    });
+  }
+  /**
+   * 停止轮询并按严格顺序执行卸载清理：
+   * `Runtime.evaluate(uninstallScript)` -> `Runtime.removeBinding` -> 关闭 WebSocket。
+   * 幂等：重复调用会等待同一清理 Promise 完成。
+   */
+  async stop() {
+    if (this.stopPromise) {
+      return this.stopPromise;
+    }
+    this.stopPromise = this.performStop();
+    return this.stopPromise;
+  }
+  /**
+   * 实际执行有序停机逻辑。
+   */
+  async performStop() {
+    if (!this.started) {
+      this.stopped = true;
+      this.setState("stopped");
+      return;
+    }
+    this.stopped = true;
+    this.setState("stopping");
+    this.pollAbortController?.abort();
+    this.sleepCancel?.();
+    this.sleepCancel = null;
+    if (this.activeSetupPromise) {
+      await Promise.race([
+        this.activeSetupPromise.catch(() => {
+        }),
+        this.delayWithoutCancel(Math.min(this.rpcTimeoutMs, 1e3))
+      ]);
+    }
+    const activeWs = this.ws;
+    if (activeWs) {
+      await this.orderedTeardownSocket(activeWs);
+    }
+    this.activeDisconnectTrigger?.("stopped");
+    this.activeDisconnectTrigger = null;
+    if (this.loopPromise) {
+      await this.loopPromise.catch(() => {
+      });
+      this.loopPromise = null;
+    }
+    this.connected = false;
+    this.activeContextIds.clear();
+    this.injectedContextIds.clear();
+    this.pendingContextInjections.clear();
+    this.defaultInjected = false;
+    this.bindingReady = false;
+    this.preferDirectWs = false;
+    this.setState("stopped");
+  }
+  /**
+   * 后台主循环：轮询 Inspector 调试目标 -> 建连注入 -> 等待断线 -> 递增 `epoch` 并重试。
+   */
+  async runPollLoop() {
+    let isReconnect = false;
+    while (!this.stopped) {
+      this.setState(
+        isReconnect ? "reconnecting" : "waiting_target",
+        isReconnect ? `\u7B49\u5F85 VM \u91CD\u5EFA\uFF0C\u91CD\u65B0\u8F6E\u8BE2 127.0.0.1:${this.localPort}/json (epoch=${this.epoch})` : `\u8F6E\u8BE2 127.0.0.1:${this.localPort}/json`
+      );
+      const target = await this.pollInspectorTarget();
+      if (this.stopped) {
+        break;
+      }
+      if (!target || !target.webSocketDebuggerUrl) {
+        await this.sleepInterruptible(this.pollIntervalMs);
+        continue;
+      }
+      let wsUrl;
+      try {
+        wsUrl = rewriteInspectorWsUrl(target.webSocketDebuggerUrl, this.localPort);
+      } catch (error) {
+        this.emitErrorSafely(
+          error instanceof Error ? error : new Error(`\u91CD\u5199\u8C03\u8BD5\u5730\u5740\u5931\u8D25\uFF1A${String(error)}`)
+        );
+        await this.sleepInterruptible(this.pollIntervalMs);
+        continue;
+      }
+      const connectionResult = await this.runSingleConnection(wsUrl, target);
+      if (this.connectMode === "auto" && target.title === "direct-ws") {
+        this.preferDirectWs = connectionResult.wasOpen;
+      }
+      if (this.stopped) {
+        break;
+      }
+      if (connectionResult.wasOpen) {
+        const prevEpoch = this.epoch;
+        this.epoch += 1;
+        isReconnect = true;
+        this.emitLifecycle("ws_disconnect", connectionResult.reason, prevEpoch);
+        const disconnectEvent = {
+          epoch: prevEpoch,
+          nextEpoch: this.epoch,
+          reason: connectionResult.reason
+        };
+        this.emit("disconnect", disconnectEvent);
+        this.setState("reconnecting", `\u8FDE\u63A5\u5DF2\u65AD\u5F00\uFF08${connectionResult.reason}\uFF09\uFF0C\u51C6\u5907\u91CD\u8FDE`);
+      }
+      await this.sleepInterruptible(this.pollIntervalMs);
+    }
+  }
+  /**
+   * 探测 `/json`（回退 `/json/list`）获取调试目标；
+   * 若端口已监听但不响应 HTTP `/json`（例如 LayaBox / LayaNative 等直连 WebSocket 的 V8 Inspector），
+   * 自动回退为直连 `ws://127.0.0.1:<localPort>/`。
+   */
+  async pollInspectorTarget() {
+    if (this.connectMode === "direct-ws" || this.connectMode === "auto" && this.preferDirectWs) {
+      return {
+        title: "direct-ws",
+        type: "node",
+        webSocketDebuggerUrl: `ws://127.0.0.1:${this.localPort}/`
+      };
+    }
+    const endpoints = [
+      `http://127.0.0.1:${this.localPort}/json`,
+      `http://127.0.0.1:${this.localPort}/json/list`
+    ];
+    let sawHttpValidEmptyOrNotReady = false;
+    let shouldTryDirectWs = false;
+    for (const endpoint of endpoints) {
+      if (this.stopped) {
+        return null;
+      }
+      const controller = new AbortController();
+      this.pollAbortController = controller;
+      const timeout = setTimeout(() => controller.abort(), this.pollFetchTimeoutMs);
+      timeout.unref?.();
+      try {
+        const response = await this.fetchImpl(endpoint, { signal: controller.signal });
+        if (response.ok) {
+          try {
+            const json = await response.json();
+            const picked = pickInspectorTarget(json);
+            if (picked) {
+              return picked;
+            }
+            if (Array.isArray(json)) {
+              sawHttpValidEmptyOrNotReady = true;
+            } else {
+              shouldTryDirectWs = true;
+            }
+          } catch {
+            shouldTryDirectWs = true;
+          }
+          continue;
+        }
+        if (response.status === 502 || response.status === 503) {
+          sawHttpValidEmptyOrNotReady = true;
+        } else if (response.status === 400 || response.status === 404 || response.status === 426 || response.status === 501) {
+          shouldTryDirectWs = true;
+        }
+      } catch (error) {
+        const err = error;
+        const code = err?.cause?.code ?? err?.code ?? "";
+        if (err?.name === "AbortError") {
+          shouldTryDirectWs = true;
+        } else if (code !== "ECONNREFUSED") {
+          shouldTryDirectWs = true;
+        }
+      } finally {
+        clearTimeout(timeout);
+        if (this.pollAbortController === controller) {
+          this.pollAbortController = null;
+        }
+      }
+    }
+    if (this.connectMode === "auto" && shouldTryDirectWs && !sawHttpValidEmptyOrNotReady && !this.stopped) {
+      return {
+        title: "direct-ws",
+        type: "node",
+        webSocketDebuggerUrl: `ws://127.0.0.1:${this.localPort}/`
+      };
+    }
+    return null;
+  }
+  /**
+   * 建立单次 WebSocket 会话、完成注入并一直维持直到断开或主动停止。
+   */
+  async runSingleConnection(wsUrl, target) {
+    this.activeContextIds.clear();
+    this.injectedContextIds.clear();
+    this.pendingContextInjections.clear();
+    this.bindingReady = false;
+    this.defaultInjected = false;
+    this.initialSetupComplete = false;
+    let socket;
+    try {
+      socket = new WebSocket(wsUrl);
+    } catch (error) {
+      return {
+        wasOpen: false,
+        reason: error instanceof Error ? error.message : String(error)
+      };
+    }
+    this.ws = socket;
+    let wasOpen = false;
+    let closedSettled = false;
+    let resolveClosed;
+    const closedPromise = new Promise((resolve) => {
+      resolveClosed = (reason) => {
+        if (closedSettled) {
+          return;
+        }
+        closedSettled = true;
+        resolve(reason);
+      };
+    });
+    this.activeDisconnectTrigger = resolveClosed;
+    let openSettled = false;
+    let resolveOpen;
+    const openPromise = new Promise((resolve) => {
+      resolveOpen = (ok) => {
+        if (openSettled) {
+          return;
+        }
+        openSettled = true;
+        resolve(ok);
+      };
+    });
+    const connectTimer = setTimeout(() => {
+      if (!openSettled) {
+        try {
+          socket.close();
+        } catch {
+        }
+        resolveOpen(false);
+        resolveClosed("connect timeout");
+      }
+    }, this.connectTimeoutMs);
+    connectTimer.unref?.();
+    const onOpen = () => {
+      clearTimeout(connectTimer);
+      wasOpen = true;
+      resolveOpen(true);
+    };
+    const onMessage = (event) => {
+      this.handleWsMessage(socket, event.data);
+    };
+    const onClose = (event) => {
+      clearTimeout(connectTimer);
+      const reason = event.reason || `code=${String(event.code)}`;
+      this.rejectAllPendingRpcs(new Error(`CDP WebSocket \u5DF2\u5173\u95ED\uFF08${reason}\uFF09`));
+      resolveOpen(false);
+      resolveClosed(reason);
+    };
+    const onError = () => {
+      clearTimeout(connectTimer);
+      const reason = "websocket error";
+      this.rejectAllPendingRpcs(new Error("CDP WebSocket \u53D1\u751F\u9519\u8BEF"));
+      resolveOpen(false);
+      resolveClosed(reason);
+    };
+    socket.addEventListener("open", onOpen);
+    socket.addEventListener("message", onMessage);
+    socket.addEventListener("close", onClose);
+    socket.addEventListener("error", onError);
+    try {
+      const opened = await openPromise;
+      if (!opened || this.stopped) {
+        return { wasOpen, reason: this.stopped ? "stopped" : "open failed" };
+      }
+      this.connected = true;
+      this.emitLifecycle(
+        "cdp_connected",
+        target.title ? `${target.title} (${wsUrl})` : wsUrl,
+        this.epoch
+      );
+      const setupTask = this.installInitialHook(socket);
+      this.activeSetupPromise = setupTask;
+      try {
+        await setupTask;
+      } catch (error) {
+        if (!this.stopped) {
+          this.emitErrorSafely(
+            error instanceof Error ? error : new Error(String(error))
+          );
+          try {
+            socket.close(1011, "setup failed");
+          } catch {
+          }
+          resolveClosed(error instanceof Error ? error.message : String(error));
+        }
+      } finally {
+        if (this.activeSetupPromise === setupTask) {
+          this.activeSetupPromise = null;
+        }
+      }
+      if (!this.stopped && !closedSettled) {
+        this.setState("capturing", `\u5DF2\u8FDE\u63A5 ${wsUrl} (epoch=${this.epoch})`);
+      }
+      const closeReason = await closedPromise;
+      return { wasOpen, reason: closeReason };
+    } finally {
+      clearTimeout(connectTimer);
+      socket.removeEventListener("open", onOpen);
+      socket.removeEventListener("message", onMessage);
+      socket.removeEventListener("close", onClose);
+      socket.removeEventListener("error", onError);
+      this.connected = false;
+      this.bindingReady = false;
+      this.activeDisconnectTrigger = null;
+      if (this.ws === socket) {
+        this.ws = null;
+      }
+      this.rejectAllPendingRpcs(new Error("CDP \u8FDE\u63A5\u5DF2\u7ED3\u675F"));
+    }
+  }
+  /**
+   * 建连后的严格注入顺序：
+   * 1. `Runtime.enable`
+   * 2. `Runtime.addBinding({ name: bindingName })`
+   * 3. `Runtime.evaluate({ expression: installScript, silent: true, returnByValue: true })`
+   * 4. 对期间已上报的新建 `contextId` 补发幂等注入。
+   */
+  async installInitialHook(socket) {
+    if (this.stopped) {
+      return;
+    }
+    await this.sendRpc(socket, "Runtime.enable", {}, this.rpcTimeoutMs);
+    if (this.stopped) {
+      return;
+    }
+    await this.sendRpc(
+      socket,
+      "Runtime.addBinding",
+      { name: this.bindingName },
+      this.rpcTimeoutMs
+    );
+    this.bindingReady = true;
+    if (this.stopped) {
+      return;
+    }
+    try {
+      await this.evaluateScript(socket, this.installScript, void 0, this.rpcTimeoutMs);
+      this.defaultInjected = true;
+      this.emitLifecycle("hook_installed", "default context", this.epoch);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (/cannot find default execution context|no default execution context/i.test(message)) {
+        this.defaultInjected = false;
+        this.emitLifecycle("no_default_context", message, this.epoch);
+      } else {
+        throw error;
+      }
+    }
+    this.initialSetupComplete = true;
+    const queued = [.../* @__PURE__ */ new Set([...this.pendingContextInjections, ...this.activeContextIds])];
+    this.pendingContextInjections.clear();
+    for (const contextId of queued) {
+      if (this.stopped) {
+        break;
+      }
+      await this.injectIntoContext(socket, contextId);
+    }
+  }
+  /**
+   * 向指定 `executionContextId` 幂等注入 hook 脚本。
+   */
+  async injectIntoContext(socket, contextId) {
+    if (this.stopped || this.ws !== socket || socket.readyState !== WebSocket.OPEN) {
+      return;
+    }
+    if (this.injectedContextIds.has(contextId)) {
+      return;
+    }
+    this.injectedContextIds.add(contextId);
+    try {
+      await this.evaluateScript(socket, this.installScript, contextId, this.rpcTimeoutMs);
+      this.emitLifecycle("hook_reinjected", `contextId=${contextId}`, this.epoch, contextId);
+    } catch (error) {
+      this.injectedContextIds.delete(contextId);
+      if (!this.stopped) {
+        this.emitErrorSafely(
+          error instanceof Error ? error : new Error(`\u5411 contextId=${contextId} \u6CE8\u5165\u5931\u8D25\uFF1A${String(error)}`)
+        );
+      }
+    }
+  }
+  /**
+   * 停机阶段严格按顺序执行：`Runtime.evaluate(uninstall)` -> `Runtime.removeBinding` -> 关闭 WS。
+   */
+  async orderedTeardownSocket(socket) {
+    const isOpen = socket.readyState === WebSocket.OPEN;
+    if (isOpen) {
+      if (this.defaultInjected || this.injectedContextIds.size === 0) {
+        try {
+          await this.evaluateScript(
+            socket,
+            this.uninstallScript,
+            void 0,
+            this.uninstallTimeoutMs
+          );
+        } catch {
+        }
+      }
+      for (const contextId of this.injectedContextIds) {
+        if (socket.readyState !== WebSocket.OPEN) {
+          break;
+        }
+        try {
+          await this.evaluateScript(
+            socket,
+            this.uninstallScript,
+            contextId,
+            this.uninstallTimeoutMs
+          );
+        } catch {
+        }
+      }
+      if (socket.readyState === WebSocket.OPEN) {
+        try {
+          await this.sendRpc(
+            socket,
+            "Runtime.removeBinding",
+            { name: this.bindingName },
+            this.uninstallTimeoutMs
+          );
+        } catch {
+        }
+      }
+    }
+    this.rejectAllPendingRpcs(new Error("CDP \u5BA2\u6237\u7AEF\u5DF2\u505C\u6B62"));
+    if (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING) {
+      await new Promise((resolve) => {
+        let done = false;
+        const finish = () => {
+          if (done) {
+            return;
+          }
+          done = true;
+          clearTimeout(timer);
+          socket.removeEventListener("close", finish);
+          resolve();
+        };
+        const timer = setTimeout(finish, DEFAULT_CLOSE_TIMEOUT_MS);
+        timer.unref?.();
+        socket.addEventListener("close", finish);
+        try {
+          socket.close(1e3, "capture stopped");
+        } catch {
+          finish();
+        }
+      });
+    }
+  }
+  /**
+   * 解析并分发单条 CDP WebSocket JSON 消息。
+   */
+  handleWsMessage(socket, rawData) {
+    const text = typeof rawData === "string" ? rawData : String(rawData ?? "");
+    let message;
+    try {
+      const parsed = JSON.parse(text);
+      if (!isRecord2(parsed)) {
+        return;
+      }
+      message = parsed;
+    } catch {
+      return;
+    }
+    if (typeof message.id === "number") {
+      const pending = this.pendingRpcs.get(message.id);
+      if (!pending) {
+        return;
+      }
+      this.pendingRpcs.delete(message.id);
+      clearTimeout(pending.timer);
+      if (message.error) {
+        const errMsg = message.error.message || `CDP ${pending.method} \u8FD4\u56DE\u9519\u8BEF`;
+        pending.reject(new Error(errMsg));
+      } else {
+        pending.resolve(isRecord2(message.result) ? message.result : {});
+      }
+      return;
+    }
+    const method = message.method;
+    const params = isRecord2(message.params) ? message.params : {};
+    if (method === "Runtime.bindingCalled") {
+      if (params.name === this.bindingName && typeof params.payload === "string") {
+        const contextId = typeof params.executionContextId === "number" ? params.executionContextId : void 0;
+        const bindingEvent = {
+          payload: params.payload,
+          epoch: this.epoch,
+          contextId
+        };
+        this.emit("binding", bindingEvent);
+      }
+      return;
+    }
+    if (method === "Runtime.executionContextCreated") {
+      const context = isRecord2(params.context) ? params.context : null;
+      const contextId = context && typeof context.id === "number" ? context.id : void 0;
+      if (contextId !== void 0) {
+        this.activeContextIds.add(contextId);
+        this.emitStateSnapshot();
+        if (this.bindingReady && (this.defaultInjected || this.initialSetupComplete) && !this.stopped) {
+          void this.injectIntoContext(socket, contextId);
+        } else {
+          this.pendingContextInjections.add(contextId);
+        }
+      }
+      return;
+    }
+    if (method === "Runtime.executionContextDestroyed") {
+      const contextId = typeof params.executionContextId === "number" ? params.executionContextId : void 0;
+      if (contextId !== void 0) {
+        this.activeContextIds.delete(contextId);
+        this.injectedContextIds.delete(contextId);
+        this.pendingContextInjections.delete(contextId);
+        this.emitStateSnapshot();
+      }
+      return;
+    }
+    if (method === "Runtime.executionContextsCleared") {
+      this.activeContextIds.clear();
+      this.injectedContextIds.clear();
+      this.pendingContextInjections.clear();
+      this.emitStateSnapshot();
+    }
+  }
+  /**
+   * 执行脚本：短脚本直接单次 `Runtime.evaluate`；超长脚本自动按 `maxEvalChunkChars`
+   * 分块写入临时全局 Symbol 数组并 `(0, eval)(join(""))`，避免嵌入式 V8（如 LayaBox
+   * `libconch.so`）接收单帧大包触发 `libwebsockets` 缓冲上限崩溃。
+   */
+  async evaluateScript(socket, expression, contextId, timeoutMs) {
+    const baseParams = {
+      silent: true,
+      returnByValue: true
+    };
+    if (typeof contextId === "number") {
+      baseParams.contextId = contextId;
+    }
+    if (expression.length <= this.maxEvalChunkChars) {
+      return this.sendRpc(
+        socket,
+        "Runtime.evaluate",
+        { ...baseParams, expression },
+        timeoutMs
+      );
+    }
+    const keyLit = JSON.stringify(
+      `__lc_v8_chunk_${Date.now()}_${this.nextRpcId}__`
+    );
+    const globalRef = 'typeof globalThis!=="undefined"?globalThis:this';
+    await this.sendRpc(
+      socket,
+      "Runtime.evaluate",
+      {
+        ...baseParams,
+        expression: `((g)=>{g[Symbol.for(${keyLit})]=[];})(${globalRef})`
+      },
+      timeoutMs
+    );
+    for (let offset = 0; offset < expression.length; offset += this.maxEvalChunkChars) {
+      const chunk = expression.slice(offset, offset + this.maxEvalChunkChars);
+      await this.sendRpc(
+        socket,
+        "Runtime.evaluate",
+        {
+          ...baseParams,
+          expression: `((g)=>{g[Symbol.for(${keyLit})].push(${JSON.stringify(chunk)});})(${globalRef})`
+        },
+        timeoutMs
+      );
+    }
+    return this.sendRpc(
+      socket,
+      "Runtime.evaluate",
+      {
+        ...baseParams,
+        expression: `((g)=>{var k=Symbol.for(${keyLit}),a=g[k];delete g[k];return (0,eval)(a?a.join(""):"");})(${globalRef})`
+      },
+      timeoutMs
+    );
+  }
+  /**
+   * 发送一条带超时保护的 CDP JSON-RPC 请求。
+   */
+  sendRpc(socket, method, params, timeoutMs) {
+    if (socket.readyState !== WebSocket.OPEN) {
+      return Promise.reject(new Error(`WebSocket \u672A\u8FDE\u63A5\uFF0C\u65E0\u6CD5\u8C03\u7528 ${method}`));
+    }
+    const id = this.nextRpcId++;
+    const payload = JSON.stringify({ id, method, params });
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        if (this.pendingRpcs.delete(id)) {
+          reject(new Error(`CDP \u8C03\u7528 ${method} \u8D85\u65F6\uFF08>${timeoutMs}ms\uFF09`));
+        }
+      }, timeoutMs);
+      timer.unref?.();
+      this.pendingRpcs.set(id, { method, resolve, reject, timer });
+      try {
+        socket.send(payload);
+      } catch (error) {
+        if (this.pendingRpcs.delete(id)) {
+          clearTimeout(timer);
+          reject(error instanceof Error ? error : new Error(String(error)));
+        }
+      }
+    });
+  }
+  /**
+   * 拒绝并清空所有尚未响应的 CDP RPC Promise。
+   */
+  rejectAllPendingRpcs(error) {
+    for (const [, pending] of this.pendingRpcs) {
+      clearTimeout(pending.timer);
+      pending.reject(error);
+    }
+    this.pendingRpcs.clear();
+  }
+  /**
+   * 更新状态并对外发布 `"state"` 事件。
+   */
+  setState(next, detail) {
+    this.state = next;
+    const payload = {
+      state: this.state,
+      epoch: this.epoch,
+      activeContexts: this.activeContextIds.size,
+      detail
+    };
+    this.emit("state", payload);
+  }
+  /**
+   * 仅在 `activeContexts` 数量变化时推送当前状态快照。
+   */
+  emitStateSnapshot() {
+    const payload = {
+      state: this.state,
+      epoch: this.epoch,
+      activeContexts: this.activeContextIds.size
+    };
+    this.emit("state", payload);
+  }
+  /**
+   * 发送内部生命周期事件。
+   */
+  emitLifecycle(event, detail, epoch, contextId) {
+    const payload = {
+      event,
+      detail,
+      epoch,
+      contextId
+    };
+    this.emit("lifecycle", payload);
+  }
+  /**
+   * 安全发射 `"error"` 事件（无监听器时避免 Node `EventEmitter` 抛未捕获异常）。
+   */
+  emitErrorSafely(error) {
+    if (this.listenerCount("error") > 0) {
+      this.emit("error", error);
+    }
+  }
+  /**
+   * 可被 `stop()` 立即打断的休眠。
+   */
+  sleepInterruptible(ms) {
+    if (this.stopped) {
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        if (this.sleepCancel === cancel) {
+          this.sleepCancel = null;
+        }
+        resolve();
+      }, ms);
+      timer.unref?.();
+      const cancel = () => {
+        clearTimeout(timer);
+        if (this.sleepCancel === cancel) {
+          this.sleepCancel = null;
+        }
+        resolve();
+      };
+      this.sleepCancel = cancel;
+    });
+  }
+  /**
+   * 简单延时（用于等待在途任务超时让出）。
+   */
+  delayWithoutCancel(ms) {
+    return new Promise((resolve) => {
+      const timer = setTimeout(resolve, ms);
+      timer.unref?.();
+    });
+  }
+};
+
+// src/v8-capture/event-writer.ts
+var SINGLE_FILE_MAX_SIZE_MB = 1024 * 1024;
+var DEFAULT_FLUSH_INTERVAL_MS = 500;
+var RAW_EVENTS_FILE_NAME = "raw_events.jsonl";
+var V8EventWriter = class {
+  writer;
+  nextHostSeq = 1;
+  lastHostTs = 0;
+  opened = false;
+  closed = false;
+  currentFilePath = "";
+  constructor(options) {
+    const requestedMaxMB = options.maxFileSizeMB ?? 0;
+    const effectiveMaxMB = requestedMaxMB > 0 ? requestedMaxMB : SINGLE_FILE_MAX_SIZE_MB;
+    this.writer = new RotatingFileWriter({
+      dir: options.outDir,
+      filePattern: options.fileName ?? RAW_EVENTS_FILE_NAME,
+      serial: options.serial,
+      maxFileSizeMB: effectiveMaxMB,
+      maxFiles: options.maxFiles ?? 0,
+      flushIntervalMs: options.flushIntervalMs ?? DEFAULT_FLUSH_INTERVAL_MS,
+      onRotate: (newFilePath) => {
+        this.currentFilePath = newFilePath;
+      }
+    });
+  }
+  /** 当前正在写入的 `raw_events.jsonl` 绝对路径 */
+  get filePath() {
+    return this.currentFilePath || this.writer.filePath;
+  }
+  /** 已分配的最后一条 `hostSeq` */
+  get lastHostSeq() {
+    return this.nextHostSeq - 1;
+  }
+  /**
+   * 打开底层输出目录与文件写入流。
+   */
+  async open() {
+    if (this.opened) {
+      return this.filePath;
+    }
+    this.opened = true;
+    this.currentFilePath = await this.writer.open();
+    return this.currentFilePath;
+  }
+  /**
+   * 为事件分配单调递增 `hostSeq` 与非递减 `hostTs`，并异步写入一行 JSONL。
+   */
+  async writeEvent(eventInput) {
+    if (this.closed) {
+      throw new Error("V8EventWriter \u5DF2\u5173\u95ED\uFF0C\u65E0\u6CD5\u7EE7\u7EED\u5199\u5165\u4E8B\u4EF6\u3002");
+    }
+    if (!this.opened) {
+      await this.open();
+    }
+    const hostSeq = this.nextHostSeq++;
+    const now = Date.now();
+    const hostTs = now >= this.lastHostTs ? now : this.lastHostTs;
+    this.lastHostTs = hostTs;
+    const stamped = {
+      ...eventInput,
+      hostSeq,
+      hostTs
+    };
+    await this.writer.writeLine(JSON.stringify(stamped));
+    return stamped;
+  }
+  /**
+   * 立即刷新缓冲区到磁盘。
+   */
+  async flush() {
+    if (!this.opened) {
+      return;
+    }
+    await this.writer.flush();
+  }
+  /**
+   * 保证刷新残留缓冲并关闭底层写入流（幂等）。
+   */
+  async close() {
+    if (this.closed) {
+      return;
+    }
+    this.closed = true;
+    if (!this.opened) {
+      return;
+    }
+    try {
+      await this.writer.flush();
+    } finally {
+      await this.writer.close();
+    }
+  }
+};
+
+// src/v8-capture/types.ts
+var DEFAULT_REMOTE_PORT = 5959;
+var DEFAULT_POLL_INTERVAL_MS2 = 50;
+var DEFAULT_HTTP_MAX_BODY = 262144;
+var DEFAULT_HTTP_WHITELIST = [
+  "packageVersion",
+  "servList",
+  "roleServList",
+  "serverInfo",
+  "notice",
+  "spVersion",
+  "decrpytKey"
+];
+var CDP_BINDING_NAME = "__logcatapultV8Capture__";
+var HOOK_SYMBOL_KEY = "logcatapult.v8capture.v1";
+
+// src/v8-capture/hook-script.ts
+function serializeForInlineScript(value) {
+  return JSON.stringify(value).replaceAll("<", "\\u003c").replaceAll(">", "\\u003e").replaceAll("\u2028", "\\u2028").replaceAll("\u2029", "\\u2029");
+}
+function buildInstallHookScript(config) {
+  const normalizedConfig = {
+    bindingName: config.bindingName,
+    httpMaxBody: Math.max(0, Math.floor(config.httpMaxBody)),
+    httpWhitelist: config.httpWhitelist.map((entry) => String(entry)),
+    contextTag: config.contextTag ?? null,
+    symbolKey: config.symbolKey || HOOK_SYMBOL_KEY
+  };
+  const configJson = serializeForInlineScript(normalizedConfig);
+  return `(function () {
+  var CONFIG = ${configJson};
+  var G = typeof globalThis !== "undefined"
+    ? globalThis
+    : (typeof self !== "undefined" ? self : Function("return this")());
+  if (!G) {
+    return { installed: false, reason: "no_global" };
+  }
+
+  var sym = Symbol.for(CONFIG.symbolKey);
+  var existing = G[sym];
+  if (existing && existing.installed) {
+    if (typeof existing.updateConfig === "function") {
+      existing.updateConfig(CONFIG);
+    }
+    return { installed: true, reused: true, contextTag: CONFIG.contextTag };
+  }
+
+  var BASE64_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  var BASE64_CHUNK_BYTES = 3072; // Divisible by 3: avoids mid-stream padding and call-stack overflow.
+  var XHR_EVENT_NAMES = ["readystatechange", "load", "error", "abort", "timeout"];
+  var XHR_PROP_EVENTS = [
+    ["onreadystatechange", "readystatechange"],
+    ["onload", "load"],
+    ["onerror", "error"],
+    ["onabort", "abort"],
+    ["ontimeout", "timeout"]
+  ];
+  var WS_EVENT_NAMES = ["open", "message", "close", "error"];
+  var WS_PROP_EVENTS = [
+    ["onopen", "open"],
+    ["onmessage", "message"],
+    ["onclose", "close"],
+    ["onerror", "error"]
+  ];
+
+  var hasWeakRef = typeof WeakRef === "function";
+  var hasWeakSet = typeof WeakSet === "function";
+  var hasReflectConstruct = typeof Reflect === "object" && Reflect !== null && typeof Reflect.construct === "function";
+
+  var state = {
+    installed: true,
+    version: 1,
+    bindingName: CONFIG.bindingName,
+    httpMaxBody: CONFIG.httpMaxBody,
+    whitelist: [],
+    contextTag: CONFIG.contextTag,
+    seq: 0,
+    xhrCounter: 0,
+    wsCounter: 0,
+    inErrorEmit: false
+  };
+
+  function compileWhitelist(list) {
+    var out = [];
+    if (Array.isArray(list)) {
+      for (var i = 0; i < list.length; i++) {
+        var s = String(list[i] || "").trim().toLowerCase();
+        if (s.length > 0) {
+          out.push(s);
+        }
+      }
+    }
+    return out;
+  }
+
+  state.whitelist = compileWhitelist(CONFIG.httpWhitelist);
+
+  function isWhitelistedUrl(url) {
+    if (!url) return false;
+    var lower = String(url).toLowerCase();
+    for (var i = 0; i < state.whitelist.length; i++) {
+      if (lower.indexOf(state.whitelist[i]) !== -1) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function safeErrorMessage(err) {
+    try {
+      if (err && typeof err.message === "string" && err.message.length > 0) {
+        return err.message;
+      }
+      return String(err);
+    } catch (_ignored) {
+      return "unknown_error";
+    }
+  }
+
+  function emit(payload) {
+    if (!state.installed) return;
+    try {
+      var binding = G[state.bindingName];
+      if (typeof binding !== "function") return;
+      state.seq += 1;
+      payload.seq = state.seq;
+      payload.ts = Date.now();
+      binding(JSON.stringify(payload));
+    } catch (_ignored) {
+      // Never leak hook transport errors into app runtime.
+    }
+  }
+
+  function emitError(source, err) {
+    if (!state.installed || state.inErrorEmit) return;
+    state.inErrorEmit = true;
+    try {
+      emit({
+        kind: "hook_error",
+        source: String(source || "hook"),
+        message: safeErrorMessage(err)
+      });
+    } catch (_ignored) {
+      // Swallow secondary error.
+    } finally {
+      state.inErrorEmit = false;
+    }
+  }
+
+  function encodeBase64Chunked(bytes) {
+    var len = bytes.byteLength;
+    if (len === 0) return "";
+    var chunks = [];
+    for (var offset = 0; offset < len; offset += BASE64_CHUNK_BYTES) {
+      var end = offset + BASE64_CHUNK_BYTES;
+      if (end > len) end = len;
+      var out = "";
+      var i = offset;
+      while (i + 2 < end) {
+        var n = (bytes[i] << 16) | (bytes[i + 1] << 8) | bytes[i + 2];
+        out +=
+          BASE64_CHARS.charAt((n >> 18) & 63) +
+          BASE64_CHARS.charAt((n >> 12) & 63) +
+          BASE64_CHARS.charAt((n >> 6) & 63) +
+          BASE64_CHARS.charAt(n & 63);
+        i += 3;
+      }
+      var rem = end - i;
+      if (rem === 1) {
+        var n1 = bytes[i] << 16;
+        out +=
+          BASE64_CHARS.charAt((n1 >> 18) & 63) +
+          BASE64_CHARS.charAt((n1 >> 12) & 63) +
+          "==";
+      } else if (rem === 2) {
+        var n2 = (bytes[i] << 16) | (bytes[i + 1] << 8);
+        out +=
+          BASE64_CHARS.charAt((n2 >> 18) & 63) +
+          BASE64_CHARS.charAt((n2 >> 12) & 63) +
+          BASE64_CHARS.charAt((n2 >> 6) & 63) +
+          "=";
+      }
+      chunks.push(out);
+    }
+    return chunks.join("");
+  }
+
+  function utf8ByteLength(str) {
+    var bytes = 0;
+    for (var i = 0; i < str.length; i++) {
+      var code = str.charCodeAt(i);
+      if (code <= 0x7f) {
+        bytes += 1;
+      } else if (code <= 0x7ff) {
+        bytes += 2;
+      } else if (code >= 0xd800 && code <= 0xdbff) {
+        if (i + 1 < str.length) {
+          var next = str.charCodeAt(i + 1);
+          if (next >= 0xdc00 && next <= 0xdfff) {
+            bytes += 4;
+            i += 1;
+            continue;
+          }
+        }
+        bytes += 3;
+      } else {
+        bytes += 3;
+      }
+    }
+    return bytes;
+  }
+
+  function truncateUtf8String(str, maxBytes) {
+    if (maxBytes <= 0) return "";
+    var bytes = 0;
+    var end = 0;
+    for (var i = 0; i < str.length; i++) {
+      var code = str.charCodeAt(i);
+      var step = 3;
+      var advance = 1;
+      if (code <= 0x7f) {
+        step = 1;
+      } else if (code <= 0x7ff) {
+        step = 2;
+      } else if (code >= 0xd800 && code <= 0xdbff) {
+        if (i + 1 < str.length) {
+          var next = str.charCodeAt(i + 1);
+          if (next >= 0xdc00 && next <= 0xdfff) {
+            step = 4;
+            advance = 2;
+          }
+        }
+      }
+      if (bytes + step > maxBytes) break;
+      bytes += step;
+      end = i + advance;
+      if (advance === 2) i += 1;
+    }
+    return str.slice(0, end);
+  }
+
+  function toUint8View(data) {
+    if (data == null) return null;
+    if (typeof ArrayBuffer === "function" && ArrayBuffer.isView(data)) {
+      return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+    }
+    var tag = Object.prototype.toString.call(data);
+    if (tag === "[object ArrayBuffer]" || tag === "[object SharedArrayBuffer]") {
+      return new Uint8Array(data, 0, data.byteLength);
+    }
+    return null;
+  }
+
+  function serializeTextPayload(text, whitelisted, encoding) {
+    var totalBytes = utf8ByteLength(text);
+    if (!whitelisted && totalBytes > state.httpMaxBody) {
+      return {
+        body: truncateUtf8String(text, state.httpMaxBody),
+        bodyEncoding: encoding,
+        byteLength: totalBytes,
+        truncated: true
+      };
+    }
+    return {
+      body: text,
+      bodyEncoding: encoding,
+      byteLength: totalBytes,
+      truncated: false
+    };
+  }
+
+  function serializeBinaryPayload(bytes, whitelisted) {
+    var totalBytes = bytes.byteLength;
+    var truncated = !whitelisted && totalBytes > state.httpMaxBody;
+    var slice = truncated ? bytes.subarray(0, state.httpMaxBody) : bytes;
+    return {
+      body: encodeBase64Chunked(slice),
+      bodyEncoding: "base64",
+      byteLength: totalBytes,
+      truncated: truncated
+    };
+  }
+
+  function serializeHttpBody(body, whitelisted) {
+    if (body === null || body === undefined) {
+      return { body: null, bodyEncoding: "none", byteLength: 0, truncated: false };
+    }
+    if (typeof body === "string") {
+      return serializeTextPayload(body, whitelisted, "text");
+    }
+    var bytes = toUint8View(body);
+    if (bytes !== null) {
+      return serializeBinaryPayload(bytes, whitelisted);
+    }
+    var tag = Object.prototype.toString.call(body);
+    if (tag === "[object URLSearchParams]") {
+      return serializeTextPayload(String(body), whitelisted, "text");
+    }
+    if (tag === "[object Blob]" || tag === "[object FormData]" || tag === "[object Document]") {
+      return { body: null, bodyEncoding: "unsupported", byteLength: 0, truncated: false };
+    }
+    try {
+      var json = JSON.stringify(body);
+      if (typeof json === "string") {
+        return serializeTextPayload(json, whitelisted, "json");
+      }
+    } catch (_ignored) {
+      // Fall through to unsupported.
+    }
+    return { body: null, bodyEncoding: "unsupported", byteLength: 0, truncated: false };
+  }
+
+  function parseResponseHeaders(raw) {
+    var headers = Object.create(null);
+    if (typeof raw !== "string" || raw.length === 0) {
+      return headers;
+    }
+    var lines = raw.split(/\\r?\\n/);
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      if (!line) continue;
+      var colon = line.indexOf(":");
+      if (colon <= 0) continue;
+      var key = line.slice(0, colon).trim();
+      var value = line.slice(colon + 1).trim();
+      if (!key) continue;
+      if (Object.prototype.hasOwnProperty.call(headers, key)) {
+        headers[key] = headers[key] + ", " + value;
+      } else {
+        headers[key] = value;
+      }
+    }
+    return headers;
+  }
+
+  function findHeaderKeyCaseInsensitive(headers, name) {
+    var target = name.toLowerCase();
+    var keys = Object.keys(headers);
+    for (var i = 0; i < keys.length; i++) {
+      if (keys[i].toLowerCase() === target) {
+        return keys[i];
+      }
+    }
+    return null;
+  }
+
+  function copyDescriptorRestore(target, key) {
+    var hasOwn = Object.prototype.hasOwnProperty.call(target, key);
+    var desc = hasOwn ? Object.getOwnPropertyDescriptor(target, key) : undefined;
+    return { target: target, key: key, hasOwn: hasOwn, desc: desc };
+  }
+
+  var restores = [];
+  function restoreAll() {
+    for (var i = restores.length - 1; i >= 0; i--) {
+      var rec = restores[i];
+      try {
+        if (rec.hasOwn && rec.desc) {
+          Object.defineProperty(rec.target, rec.key, rec.desc);
+        } else {
+          delete rec.target[rec.key];
+        }
+      } catch (_ignored) {
+        // Best-effort restore.
+      }
+    }
+    restores.length = 0;
+  }
+
+  function createTracker() {
+    var entries = new Set();
+    var byObj = new WeakMap();
+    return {
+      add: function (obj) {
+        if (!obj || (typeof obj !== "object" && typeof obj !== "function")) return;
+        if (byObj.has(obj)) return;
+        var entry = hasWeakRef ? new WeakRef(obj) : obj;
+        byObj.set(obj, entry);
+        entries.add(entry);
+      },
+      remove: function (obj) {
+        if (!obj || (typeof obj !== "object" && typeof obj !== "function")) return;
+        var entry = byObj.get(obj);
+        if (entry !== undefined) {
+          entries.delete(entry);
+          byObj.delete(obj);
+        }
+      },
+      forEach: function (fn) {
+        entries.forEach(function (entry) {
+          var obj = hasWeakRef ? entry.deref() : entry;
+          if (!obj) {
+            entries.delete(entry);
+            return;
+          }
+          fn(obj);
+        });
+      },
+      clear: function () {
+        entries.clear();
+      }
+    };
+  }
+
+  function createListenerRegistry() {
+    var map = new WeakMap();
+    function getList(obj, type, create) {
+      var byType = map.get(obj);
+      if (!byType) {
+        if (!create) return null;
+        byType = Object.create(null);
+        map.set(obj, byType);
+      }
+      var list = byType[type];
+      if (!list) {
+        if (!create) return null;
+        list = [];
+        byType[type] = list;
+      }
+      return list;
+    }
+    function normalizeCapture(options) {
+      if (typeof options === "boolean") return options;
+      if (options && typeof options === "object") return Boolean(options.capture);
+      return false;
+    }
+    return {
+      add: function (obj, type, userFn, capture, wrappedFn) {
+        var list = getList(obj, type, true);
+        var cap = normalizeCapture(capture);
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].userFn === userFn && list[i].capture === cap) {
+            return list[i].wrappedFn;
+          }
+        }
+        list.push({ userFn: userFn, capture: cap, wrappedFn: wrappedFn });
+        return wrappedFn;
+      },
+      take: function (obj, type, userFn, capture) {
+        var list = getList(obj, type, false);
+        if (!list) return null;
+        var cap = normalizeCapture(capture);
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].userFn === userFn && list[i].capture === cap) {
+            var wrapped = list[i].wrappedFn;
+            list.splice(i, 1);
+            return wrapped;
+          }
+        }
+        return null;
+      },
+      clearObj: function (obj) {
+        map.delete(obj);
+      }
+    };
+  }
+
+  function patchPropertyHandler(proto, propName, eventName, origAddEventListener, metaMap, onEvent, sourcePrefix, detachFns) {
+    var hasOwn = Object.prototype.hasOwnProperty.call(proto, propName);
+    var origDesc = hasOwn ? Object.getOwnPropertyDescriptor(proto, propName) : undefined;
+    var hasNativeGetter = Boolean(origDesc && typeof origDesc.get === "function");
+    var hasNativeSetter = Boolean(origDesc && typeof origDesc.set === "function");
+
+    if (origDesc && !origDesc.configurable) {
+      return;
+    }
+
+    var propState = new WeakMap();
+    var restoreRec = copyDescriptorRestore(proto, propName);
+    restores.push(restoreRec);
+
+    Object.defineProperty(proto, propName, {
+      configurable: true,
+      enumerable: origDesc ? origDesc.enumerable : true,
+      get: function () {
+        if (!state.installed) {
+          if (hasNativeGetter) {
+            return origDesc.get.call(this);
+          }
+          var afterRec = propState.get(this);
+          return afterRec ? afterRec.userFn : undefined;
+        }
+        var rec = propState.get(this);
+        if (hasNativeGetter) {
+          return rec ? rec.userFn : origDesc.get.call(this);
+        }
+        if (hasNativeSetter) {
+          return rec ? rec.userFn : undefined;
+        }
+        return rec ? rec.wrappedFn : null;
+      },
+      set: function (fn) {
+        if (typeof fn !== "function") {
+          propState.delete(this);
+          if (hasNativeSetter) {
+            origDesc.set.call(this, fn);
+          }
+          return;
+        }
+        var targetObj = this;
+        var userFn = fn;
+        var wrappedFn = function () {
+          if (state.installed) {
+            try {
+              onEvent(targetObj, arguments[0]);
+            } catch (hookErr) {
+              emitError(sourcePrefix + "." + propName, hookErr);
+            }
+          }
+          return userFn.apply(this, arguments);
+        };
+        propState.set(targetObj, { userFn: userFn, wrappedFn: wrappedFn });
+        if (hasNativeSetter) {
+          origDesc.set.call(targetObj, wrappedFn);
+        } else if (typeof origAddEventListener === "function") {
+          var meta = metaMap.get(targetObj);
+          if (meta && typeof meta.ensureInternal === "function") {
+            meta.ensureInternal(targetObj);
+          }
+        }
+      }
+    });
+
+    detachFns.push(function (obj) {
+      var rec = propState.get(obj);
+      if (!rec) return;
+      propState.delete(obj);
+      try {
+        if (hasNativeSetter) {
+          origDesc.set.call(obj, rec.userFn);
+        } else {
+          Object.defineProperty(obj, propName, {
+            value: rec.userFn,
+            writable: true,
+            enumerable: true,
+            configurable: true
+          });
+        }
+      } catch (_ignored) {
+        // Ignore non-configurable instance properties.
+      }
+    });
+  }
+
+  function isSameEventSeen(meta, evt) {
+    if (!evt || typeof evt !== "object" || !hasWeakSet) return false;
+    if (!meta.seenEvents) {
+      meta.seenEvents = new WeakSet();
+    }
+    if (meta.seenEvents.has(evt)) {
+      return true;
+    }
+    meta.seenEvents.add(evt);
+    return false;
+  }
+
+  var xhrMeta = new WeakMap();
+  var wsMeta = new WeakMap();
+  var liveXhrs = createTracker();
+  var liveWs = createTracker();
+  var xhrPropDetachers = [];
+  var wsPropDetachers = [];
+  var xhrInternalDetach = null;
+  var wsInternalDetach = null;
+  var xhrUserListeners = createListenerRegistry();
+  var wsUserListeners = createListenerRegistry();
+
+  // ---- XMLHttpRequest hook ----
+  var OrigXHR = G.XMLHttpRequest;
+  if (typeof OrigXHR === "function" && OrigXHR.prototype) {
+    var xhrProto = OrigXHR.prototype;
+    var origXhrOpen = xhrProto.open;
+    var origXhrSetHeader = xhrProto.setRequestHeader;
+    var origXhrSend = xhrProto.send;
+    var origXhrAddListener = typeof xhrProto.addEventListener === "function" ? xhrProto.addEventListener : null;
+    var origXhrRemoveListener = typeof xhrProto.removeEventListener === "function" ? xhrProto.removeEventListener : null;
+
+    function getOrCreateXhrMeta(xhr, forceNewReq) {
+      var meta = xhrMeta.get(xhr);
+      if (!meta || forceNewReq) {
+        var prevInternal = meta ? meta.internalHandlers : null;
+        state.xhrCounter += 1;
+        meta = {
+          reqId: "xhr_" + state.xhrCounter,
+          method: "",
+          url: "",
+          whitelisted: false,
+          reqHeaders: Object.create(null),
+          startTs: 0,
+          responseEmitted: false,
+          internalHandlers: prevInternal,
+          ensureInternal: ensureXhrInternalListeners
+        };
+        xhrMeta.set(xhr, meta);
+      }
+      return meta;
+    }
+
+    function readXhrResponsePayload(xhr, whitelisted) {
+      var responseType = "";
+      try {
+        responseType = String(xhr.responseType || "").toLowerCase();
+      } catch (_ignored) {
+        responseType = "";
+      }
+
+      if (responseType === "" || responseType === "text") {
+        var text = null;
+        try {
+          text = xhr.responseText;
+        } catch (err) {
+          emitError("xhr.responseText", err);
+          return {
+            responseType: responseType,
+            body: null,
+            bodyEncoding: "unsupported",
+            byteLength: 0,
+            truncated: false
+          };
+        }
+        if (typeof text !== "string" || text.length === 0) {
+          return {
+            responseType: responseType,
+            body: text === "" ? "" : null,
+            bodyEncoding: text === "" ? "text" : "none",
+            byteLength: 0,
+            truncated: false
+          };
+        }
+        var serText = serializeTextPayload(text, whitelisted, "text");
+        return {
+          responseType: responseType,
+          body: serText.body,
+          bodyEncoding: serText.bodyEncoding,
+          byteLength: serText.byteLength,
+          truncated: serText.truncated
+        };
+      }
+
+      if (responseType === "arraybuffer") {
+        var buf = null;
+        try {
+          buf = xhr.response;
+        } catch (err) {
+          emitError("xhr.response.arraybuffer", err);
+          return {
+            responseType: responseType,
+            body: null,
+            bodyEncoding: "unsupported",
+            byteLength: 0,
+            truncated: false
+          };
+        }
+        if (buf === null || buf === undefined) {
+          return {
+            responseType: responseType,
+            body: null,
+            bodyEncoding: "none",
+            byteLength: 0,
+            truncated: false
+          };
+        }
+        var bytes = toUint8View(buf);
+        if (bytes === null) {
+          return {
+            responseType: responseType,
+            body: null,
+            bodyEncoding: "unsupported",
+            byteLength: 0,
+            truncated: false
+          };
+        }
+        var serBin = serializeBinaryPayload(bytes, whitelisted);
+        return {
+          responseType: responseType,
+          body: serBin.body,
+          bodyEncoding: serBin.bodyEncoding,
+          byteLength: serBin.byteLength,
+          truncated: serBin.truncated
+        };
+      }
+
+      if (responseType === "json") {
+        var jsonVal = undefined;
+        try {
+          jsonVal = xhr.response;
+        } catch (err) {
+          emitError("xhr.response.json", err);
+          return {
+            responseType: responseType,
+            body: null,
+            bodyEncoding: "unsupported",
+            byteLength: 0,
+            truncated: false
+          };
+        }
+        if (jsonVal === null || jsonVal === undefined) {
+          return {
+            responseType: responseType,
+            body: null,
+            bodyEncoding: "none",
+            byteLength: 0,
+            truncated: false
+          };
+        }
+        var jsonText = null;
+        try {
+          jsonText = typeof jsonVal === "string" ? jsonVal : JSON.stringify(jsonVal);
+        } catch (err) {
+          emitError("xhr.response.json.stringify", err);
+          return {
+            responseType: responseType,
+            body: null,
+            bodyEncoding: "unsupported",
+            byteLength: 0,
+            truncated: false
+          };
+        }
+        if (typeof jsonText !== "string") {
+          return {
+            responseType: responseType,
+            body: null,
+            bodyEncoding: "none",
+            byteLength: 0,
+            truncated: false
+          };
+        }
+        var serJson = serializeTextPayload(jsonText, whitelisted, "json");
+        return {
+          responseType: responseType,
+          body: serJson.body,
+          bodyEncoding: serJson.bodyEncoding,
+          byteLength: serJson.byteLength,
+          truncated: serJson.truncated
+        };
+      }
+
+      // Safely skip unsupported types like "blob", "document", etc. without touching responseText.
+      return {
+        responseType: responseType,
+        body: null,
+        bodyEncoding: "unsupported",
+        byteLength: 0,
+        truncated: false
+      };
+    }
+
+    function maybeCaptureXhrResponse(xhr, eventName) {
+      if (!state.installed) return;
+      try {
+        var meta = xhrMeta.get(xhr);
+        if (!meta || meta.responseEmitted) return;
+
+        if (eventName === "readystatechange") {
+          var rs = 0;
+          try {
+            rs = xhr.readyState;
+          } catch (_ignored) {
+            return;
+          }
+          if (rs !== 4) return;
+        }
+
+        meta.responseEmitted = true;
+        liveXhrs.remove(xhr);
+
+        var url = meta.url;
+        if (!url) {
+          try {
+            if (typeof xhr.responseURL === "string" && xhr.responseURL) {
+              url = xhr.responseURL;
+              meta.url = url;
+              meta.whitelisted = isWhitelistedUrl(url);
+            }
+          } catch (_ignored) {
+            // Ignore.
+          }
+        }
+
+        var status = 0;
+        var statusText = "";
+        try {
+          status = typeof xhr.status === "number" ? xhr.status : 0;
+        } catch (_ignored) {
+          status = 0;
+        }
+        try {
+          statusText = typeof xhr.statusText === "string" ? xhr.statusText : "";
+        } catch (_ignored) {
+          statusText = "";
+        }
+
+        var rawHeaders = "";
+        try {
+          if (typeof xhr.getAllResponseHeaders === "function") {
+            var got = xhr.getAllResponseHeaders();
+            if (typeof got === "string") {
+              rawHeaders = got;
+            }
+          }
+        } catch (_ignored) {
+          rawHeaders = "";
+        }
+
+        var parsedHeaders = parseResponseHeaders(rawHeaders);
+        var payload = readXhrResponsePayload(xhr, meta.whitelisted);
+        var durationMs = meta.startTs > 0 ? Math.max(0, Date.now() - meta.startTs) : 0;
+
+        emit({
+          kind: "xhr_res",
+          reqId: meta.reqId,
+          url: url,
+          whitelisted: meta.whitelisted,
+          status: status,
+          statusText: statusText,
+          responseType: payload.responseType,
+          headers: parsedHeaders,
+          rawHeaders: rawHeaders,
+          body: payload.body,
+          bodyEncoding: payload.bodyEncoding,
+          byteLength: payload.byteLength,
+          truncated: payload.truncated,
+          durationMs: durationMs
+        });
+      } catch (err) {
+        emitError("xhr.res", err);
+      }
+    }
+
+    function ensureXhrInternalListeners(xhr) {
+      if (!origXhrAddListener) return;
+      var meta = getOrCreateXhrMeta(xhr, false);
+      if (meta.internalHandlers) return;
+      var handlers = [];
+      for (var i = 0; i < XHR_EVENT_NAMES.length; i++) {
+        (function (evName) {
+          var handler = function () {
+            maybeCaptureXhrResponse(xhr, evName);
+          };
+          handlers.push({ name: evName, handler: handler });
+          try {
+            origXhrAddListener.call(xhr, evName, handler);
+          } catch (err) {
+            emitError("xhr.attach." + evName, err);
+          }
+        })(XHR_EVENT_NAMES[i]);
+      }
+      meta.internalHandlers = handlers;
+      liveXhrs.add(xhr);
+    }
+
+    xhrInternalDetach = function (xhr) {
+      var meta = xhrMeta.get(xhr);
+      if (!meta || !meta.internalHandlers || !origXhrRemoveListener) return;
+      var handlers = meta.internalHandlers;
+      meta.internalHandlers = null;
+      for (var i = 0; i < handlers.length; i++) {
+        try {
+          origXhrRemoveListener.call(xhr, handlers[i].name, handlers[i].handler);
+        } catch (_ignored) {
+          // Best-effort detach.
+        }
+      }
+    };
+
+    if (typeof origXhrOpen === "function") {
+      restores.push(copyDescriptorRestore(xhrProto, "open"));
+      xhrProto.open = function open(method, url) {
+        try {
+          var meta = getOrCreateXhrMeta(this, true);
+          meta.method = String(method || "GET").toUpperCase();
+          meta.url = String(url || "");
+          meta.whitelisted = isWhitelistedUrl(meta.url);
+          ensureXhrInternalListeners(this);
+          liveXhrs.add(this);
+        } catch (err) {
+          emitError("xhr.open", err);
+        }
+        return origXhrOpen.apply(this, arguments);
+      };
+    }
+
+    if (typeof origXhrSetHeader === "function") {
+      restores.push(copyDescriptorRestore(xhrProto, "setRequestHeader"));
+      xhrProto.setRequestHeader = function setRequestHeader(name, value) {
+        try {
+          var meta = getOrCreateXhrMeta(this, false);
+          var key = String(name);
+          var val = String(value);
+          var existingKey = findHeaderKeyCaseInsensitive(meta.reqHeaders, key);
+          if (existingKey !== null) {
+            meta.reqHeaders[existingKey] = meta.reqHeaders[existingKey] + ", " + val;
+          } else {
+            meta.reqHeaders[key] = val;
+          }
+        } catch (err) {
+          emitError("xhr.setRequestHeader", err);
+        }
+        return origXhrSetHeader.apply(this, arguments);
+      };
+    }
+
+    if (typeof origXhrSend === "function") {
+      restores.push(copyDescriptorRestore(xhrProto, "send"));
+      xhrProto.send = function send(body) {
+        try {
+          var meta = getOrCreateXhrMeta(this, false);
+          meta.startTs = Date.now();
+          meta.responseEmitted = false;
+          ensureXhrInternalListeners(this);
+          liveXhrs.add(this);
+
+          var serialized = serializeHttpBody(body, meta.whitelisted);
+          var headersCopy = Object.create(null);
+          var hKeys = Object.keys(meta.reqHeaders);
+          for (var i = 0; i < hKeys.length; i++) {
+            headersCopy[hKeys[i]] = meta.reqHeaders[hKeys[i]];
+          }
+
+          emit({
+            kind: "xhr_req",
+            reqId: meta.reqId,
+            method: meta.method || "GET",
+            url: meta.url,
+            whitelisted: meta.whitelisted,
+            headers: headersCopy,
+            body: serialized.body,
+            bodyEncoding: serialized.bodyEncoding,
+            byteLength: serialized.byteLength,
+            truncated: serialized.truncated
+          });
+        } catch (err) {
+          emitError("xhr.send", err);
+        }
+        return origXhrSend.apply(this, arguments);
+      };
+    }
+
+    if (origXhrAddListener) {
+      restores.push(copyDescriptorRestore(xhrProto, "addEventListener"));
+      xhrProto.addEventListener = function addEventListener(type, listener, options) {
+        var wrapped = listener;
+        try {
+          if (typeof listener === "function") {
+            var evName = String(type || "");
+            if (XHR_EVENT_NAMES.indexOf(evName) !== -1) {
+              ensureXhrInternalListeners(this);
+              var userFn = listener;
+              wrapped = function () {
+                if (state.installed) {
+                  maybeCaptureXhrResponse(this, evName);
+                }
+                return userFn.apply(this, arguments);
+              };
+              wrapped = xhrUserListeners.add(this, evName, userFn, options, wrapped);
+            }
+          }
+        } catch (err) {
+          emitError("xhr.addEventListener", err);
+          wrapped = listener;
+        }
+        return origXhrAddListener.call(this, type, wrapped, options);
+      };
+    }
+
+    if (origXhrRemoveListener) {
+      restores.push(copyDescriptorRestore(xhrProto, "removeEventListener"));
+      xhrProto.removeEventListener = function removeEventListener(type, listener, options) {
+        var target = listener;
+        try {
+          if (typeof listener === "function") {
+            var mapped = xhrUserListeners.take(this, String(type || ""), listener, options);
+            if (mapped) {
+              target = mapped;
+            }
+          }
+        } catch (err) {
+          emitError("xhr.removeEventListener", err);
+          target = listener;
+        }
+        return origXhrRemoveListener.call(this, type, target, options);
+      };
+    }
+
+    for (var xp = 0; xp < XHR_PROP_EVENTS.length; xp++) {
+      (function (propName, evName) {
+        patchPropertyHandler(
+          xhrProto,
+          propName,
+          evName,
+          origXhrAddListener,
+          xhrMeta,
+          function (xhr) {
+            maybeCaptureXhrResponse(xhr, evName);
+          },
+          "xhr",
+          xhrPropDetachers
+        );
+      })(XHR_PROP_EVENTS[xp][0], XHR_PROP_EVENTS[xp][1]);
+    }
+
+    var origXhrCtorRec = copyDescriptorRestore(G, "XMLHttpRequest");
+    if (!origXhrCtorRec.desc || origXhrCtorRec.desc.configurable) {
+      restores.push(origXhrCtorRec);
+      var WrappedXHR = function XMLHttpRequest() {
+        var instance = hasReflectConstruct && new.target && new.target !== WrappedXHR
+          ? Reflect.construct(OrigXHR, arguments, new.target)
+          : new OrigXHR();
+        try {
+          liveXhrs.add(instance);
+        } catch (err) {
+          emitError("xhr.ctor", err);
+        }
+        return instance;
+      };
+      WrappedXHR.prototype = OrigXHR.prototype;
+      try {
+        Object.setPrototypeOf(WrappedXHR, OrigXHR);
+      } catch (_ignored) {
+        // Fallback when setPrototypeOf is unavailable.
+      }
+      var xhrConsts = ["UNSENT", "OPENED", "HEADERS_RECEIVED", "LOADING", "DONE"];
+      for (var xc = 0; xc < xhrConsts.length; xc++) {
+        var xName = xhrConsts[xc];
+        if (xName in OrigXHR) {
+          try {
+            Object.defineProperty(WrappedXHR, xName, {
+              value: OrigXHR[xName],
+              enumerable: true,
+              configurable: true,
+              writable: false
+            });
+          } catch (_ignored) {
+            // Ignore.
+          }
+        }
+      }
+      Object.defineProperty(G, "XMLHttpRequest", {
+        value: WrappedXHR,
+        writable: true,
+        enumerable: origXhrCtorRec.desc ? origXhrCtorRec.desc.enumerable : false,
+        configurable: true
+      });
+    }
+  }
+
+  // ---- WebSocket hook ----
+  var OrigWS = G.WebSocket;
+  if (typeof OrigWS === "function" && OrigWS.prototype) {
+    var wsProto = OrigWS.prototype;
+    var origWsSend = wsProto.send;
+    var origWsClose = wsProto.close;
+    var origWsAddListener = typeof wsProto.addEventListener === "function" ? wsProto.addEventListener : null;
+    var origWsRemoveListener = typeof wsProto.removeEventListener === "function" ? wsProto.removeEventListener : null;
+
+    function getOrCreateWsMeta(ws, url, protocols) {
+      var meta = wsMeta.get(ws);
+      if (!meta) {
+        state.wsCounter += 1;
+        var resolvedUrl = typeof url === "string" ? url : "";
+        if (!resolvedUrl) {
+          try {
+            if (typeof ws.url === "string") {
+              resolvedUrl = ws.url;
+            }
+          } catch (_ignored) {
+            resolvedUrl = "";
+          }
+        }
+        meta = {
+          connId: "ws_" + state.wsCounter,
+          url: resolvedUrl,
+          protocols: protocols,
+          openEmitted: false,
+          closeEmitted: false,
+          seenEvents: hasWeakSet ? new WeakSet() : null,
+          internalHandlers: null,
+          ensureInternal: ensureWsInternalListeners
+        };
+        wsMeta.set(ws, meta);
+      } else {
+        if (!meta.url && typeof url === "string") {
+          meta.url = url;
+        }
+        if (meta.protocols === undefined && protocols !== undefined) {
+          meta.protocols = protocols;
+        }
+      }
+      return meta;
+    }
+
+    function emitWsOpen(meta) {
+      if (!state.installed || meta.openEmitted) return;
+      meta.openEmitted = true;
+      var payload = {
+        kind: "ws_open",
+        connId: meta.connId,
+        url: meta.url
+      };
+      if (meta.protocols !== undefined) {
+        payload.protocols = meta.protocols;
+      }
+      emit(payload);
+    }
+
+    function handleWsEvent(ws, evName, evt) {
+      if (!state.installed) return;
+      try {
+        var meta = getOrCreateWsMeta(ws, undefined, undefined);
+        if (evName === "open") {
+          emitWsOpen(meta);
+          return;
+        }
+        if (evName === "message") {
+          if (isSameEventSeen(meta, evt)) return;
+          var data = evt && typeof evt === "object" && "data" in evt ? evt.data : evt;
+          if (typeof data === "string") {
+            emit({
+              kind: "ws_frame",
+              connId: meta.connId,
+              dir: "recv",
+              dataType: "text",
+              payload: data,
+              byteLength: utf8ByteLength(data)
+            });
+            return;
+          }
+          var bytes = toUint8View(data);
+          if (bytes !== null) {
+            emit({
+              kind: "ws_frame",
+              connId: meta.connId,
+              dir: "recv",
+              dataType: "binary",
+              payload: encodeBase64Chunked(bytes),
+              byteLength: bytes.byteLength
+            });
+            return;
+          }
+          emitError("ws.message", "Unsupported WebSocket recv payload type");
+          return;
+        }
+        if (evName === "close") {
+          if (meta.closeEmitted) return;
+          meta.closeEmitted = true;
+          liveWs.remove(ws);
+          var closePayload = {
+            kind: "ws_close",
+            connId: meta.connId
+          };
+          if (evt && typeof evt === "object") {
+            if (typeof evt.code === "number") closePayload.code = evt.code;
+            if (typeof evt.reason === "string") closePayload.reason = evt.reason;
+            if (typeof evt.wasClean === "boolean") closePayload.wasClean = evt.wasClean;
+          }
+          emit(closePayload);
+        }
+      } catch (err) {
+        emitError("ws." + evName, err);
+      }
+    }
+
+    function ensureWsInternalListeners(ws) {
+      if (!origWsAddListener) return;
+      var meta = getOrCreateWsMeta(ws, undefined, undefined);
+      if (meta.internalHandlers) return;
+      var handlers = [];
+      for (var i = 0; i < WS_EVENT_NAMES.length; i++) {
+        (function (evName) {
+          var handler = function (evt) {
+            handleWsEvent(ws, evName, evt);
+          };
+          handlers.push({ name: evName, handler: handler });
+          try {
+            origWsAddListener.call(ws, evName, handler);
+          } catch (err) {
+            emitError("ws.attach." + evName, err);
+          }
+        })(WS_EVENT_NAMES[i]);
+      }
+      meta.internalHandlers = handlers;
+      liveWs.add(ws);
+    }
+
+    wsInternalDetach = function (ws) {
+      var meta = wsMeta.get(ws);
+      if (!meta || !meta.internalHandlers || !origWsRemoveListener) return;
+      var handlers = meta.internalHandlers;
+      meta.internalHandlers = null;
+      for (var i = 0; i < handlers.length; i++) {
+        try {
+          origWsRemoveListener.call(ws, handlers[i].name, handlers[i].handler);
+        } catch (_ignored) {
+          // Best-effort detach.
+        }
+      }
+    };
+
+    if (typeof origWsSend === "function") {
+      restores.push(copyDescriptorRestore(wsProto, "send"));
+      wsProto.send = function send(data) {
+        try {
+          var meta = getOrCreateWsMeta(this, undefined, undefined);
+          ensureWsInternalListeners(this);
+          if (typeof data === "string") {
+            emit({
+              kind: "ws_frame",
+              connId: meta.connId,
+              dir: "send",
+              dataType: "text",
+              payload: data,
+              byteLength: utf8ByteLength(data)
+            });
+          } else {
+            var bytes = toUint8View(data);
+            if (bytes !== null) {
+              emit({
+                kind: "ws_frame",
+                connId: meta.connId,
+                dir: "send",
+                dataType: "binary",
+                payload: encodeBase64Chunked(bytes),
+                byteLength: bytes.byteLength
+              });
+            } else {
+              emitError("ws.send", "Unsupported WebSocket send payload type");
+            }
+          }
+        } catch (err) {
+          emitError("ws.send", err);
+        }
+        return origWsSend.apply(this, arguments);
+      };
+    }
+
+    if (typeof origWsClose === "function") {
+      restores.push(copyDescriptorRestore(wsProto, "close"));
+      wsProto.close = function close() {
+        try {
+          getOrCreateWsMeta(this, undefined, undefined);
+          ensureWsInternalListeners(this);
+        } catch (err) {
+          emitError("ws.close", err);
+        }
+        return origWsClose.apply(this, arguments);
+      };
+    }
+
+    if (origWsAddListener) {
+      restores.push(copyDescriptorRestore(wsProto, "addEventListener"));
+      wsProto.addEventListener = function addEventListener(type, listener, options) {
+        var wrapped = listener;
+        try {
+          if (typeof listener === "function") {
+            var evName = String(type || "");
+            if (WS_EVENT_NAMES.indexOf(evName) !== -1) {
+              ensureWsInternalListeners(this);
+              var userFn = listener;
+              wrapped = function (evt) {
+                if (state.installed) {
+                  handleWsEvent(this, evName, evt);
+                }
+                return userFn.apply(this, arguments);
+              };
+              wrapped = wsUserListeners.add(this, evName, userFn, options, wrapped);
+            }
+          }
+        } catch (err) {
+          emitError("ws.addEventListener", err);
+          wrapped = listener;
+        }
+        return origWsAddListener.call(this, type, wrapped, options);
+      };
+    }
+
+    if (origWsRemoveListener) {
+      restores.push(copyDescriptorRestore(wsProto, "removeEventListener"));
+      wsProto.removeEventListener = function removeEventListener(type, listener, options) {
+        var target = listener;
+        try {
+          if (typeof listener === "function") {
+            var mapped = wsUserListeners.take(this, String(type || ""), listener, options);
+            if (mapped) {
+              target = mapped;
+            }
+          }
+        } catch (err) {
+          emitError("ws.removeEventListener", err);
+          target = listener;
+        }
+        return origWsRemoveListener.call(this, type, target, options);
+      };
+    }
+
+    for (var wp = 0; wp < WS_PROP_EVENTS.length; wp++) {
+      (function (propName, evName) {
+        patchPropertyHandler(
+          wsProto,
+          propName,
+          evName,
+          origWsAddListener,
+          wsMeta,
+          function (ws, evt) {
+            handleWsEvent(ws, evName, evt);
+          },
+          "ws",
+          wsPropDetachers
+        );
+      })(WS_PROP_EVENTS[wp][0], WS_PROP_EVENTS[wp][1]);
+    }
+
+    var origWsCtorRec = copyDescriptorRestore(G, "WebSocket");
+    if (!origWsCtorRec.desc || origWsCtorRec.desc.configurable) {
+      restores.push(origWsCtorRec);
+      var WrappedWebSocket = function WebSocket(url, protocols) {
+        var instance;
+        if (hasReflectConstruct && new.target && new.target !== WrappedWebSocket) {
+          instance = Reflect.construct(OrigWS, arguments, new.target);
+        } else if (arguments.length >= 2) {
+          instance = new OrigWS(url, protocols);
+        } else {
+          instance = new OrigWS(url);
+        }
+        try {
+          var meta = getOrCreateWsMeta(instance, String(url || ""), arguments.length >= 2 ? protocols : undefined);
+          ensureWsInternalListeners(instance);
+          liveWs.add(instance);
+          emitWsOpen(meta);
+        } catch (err) {
+          emitError("ws.ctor", err);
+        }
+        return instance;
+      };
+      WrappedWebSocket.prototype = OrigWS.prototype;
+      try {
+        Object.setPrototypeOf(WrappedWebSocket, OrigWS);
+      } catch (_ignored) {
+        // Fallback when setPrototypeOf is unavailable.
+      }
+      var wsConsts = ["CONNECTING", "OPEN", "CLOSING", "CLOSED"];
+      for (var wc = 0; wc < wsConsts.length; wc++) {
+        var wName = wsConsts[wc];
+        if (wName in OrigWS) {
+          try {
+            Object.defineProperty(WrappedWebSocket, wName, {
+              value: OrigWS[wName],
+              enumerable: true,
+              configurable: true,
+              writable: false
+            });
+          } catch (_ignored) {
+            // Ignore.
+          }
+        }
+      }
+      Object.defineProperty(G, "WebSocket", {
+        value: WrappedWebSocket,
+        writable: true,
+        enumerable: origWsCtorRec.desc ? origWsCtorRec.desc.enumerable : false,
+        configurable: true
+      });
+    }
+  }
+
+  function updateConfig(nextCfg) {
+    if (!nextCfg || typeof nextCfg !== "object") return;
+    if (typeof nextCfg.bindingName === "string" && nextCfg.bindingName.length > 0) {
+      state.bindingName = nextCfg.bindingName;
+    }
+    if (typeof nextCfg.httpMaxBody === "number" && isFinite(nextCfg.httpMaxBody) && nextCfg.httpMaxBody >= 0) {
+      state.httpMaxBody = Math.floor(nextCfg.httpMaxBody);
+    }
+    if (Array.isArray(nextCfg.httpWhitelist)) {
+      state.whitelist = compileWhitelist(nextCfg.httpWhitelist);
+    }
+    if (nextCfg.contextTag !== undefined) {
+      state.contextTag = nextCfg.contextTag;
+    }
+  }
+
+  function uninstall() {
+    if (!state.installed) {
+      return { uninstalled: false, already: true };
+    }
+    state.installed = false;
+
+    try {
+      liveXhrs.forEach(function (xhr) {
+        if (xhrInternalDetach) xhrInternalDetach(xhr);
+        for (var i = 0; i < xhrPropDetachers.length; i++) {
+          xhrPropDetachers[i](xhr);
+        }
+        xhrUserListeners.clearObj(xhr);
+      });
+      liveWs.forEach(function (ws) {
+        if (wsInternalDetach) wsInternalDetach(ws);
+        for (var i = 0; i < wsPropDetachers.length; i++) {
+          wsPropDetachers[i](ws);
+        }
+        wsUserListeners.clearObj(ws);
+      });
+    } catch (_ignored) {
+      // Best-effort listener cleanup.
+    }
+
+    restoreAll();
+
+    liveXhrs.clear();
+    liveWs.clear();
+    xhrPropDetachers.length = 0;
+    wsPropDetachers.length = 0;
+    xhrMeta = new WeakMap();
+    wsMeta = new WeakMap();
+
+    try {
+      delete G[sym];
+    } catch (_ignored) {
+      G[sym] = undefined;
+    }
+
+    return { uninstalled: true };
+  }
+
+  G[sym] = {
+    installed: true,
+    version: state.version,
+    updateConfig: updateConfig,
+    uninstall: uninstall
+  };
+
+  emit({
+    kind: "lifecycle",
+    event: "hook_installed",
+    detail: state.contextTag ? String(state.contextTag) : undefined
+  });
+
+  return { installed: true, reused: false, contextTag: state.contextTag };
+})();`;
+}
+function buildUninstallHookScript(symbolKey = HOOK_SYMBOL_KEY) {
+  const keyJson = serializeForInlineScript(symbolKey);
+  return `(function () {
+  var G = typeof globalThis !== "undefined"
+    ? globalThis
+    : (typeof self !== "undefined" ? self : Function("return this")());
+  if (!G) {
+    return { uninstalled: false, reason: "no_global" };
+  }
+  var sym = Symbol.for(${keyJson});
+  var existing = G[sym];
+  if (!existing || typeof existing.uninstall !== "function") {
+    return { uninstalled: false, reason: "not_installed" };
+  }
+  try {
+    return existing.uninstall();
+  } catch (err) {
+    try {
+      delete G[sym];
+    } catch (_ignored) {
+      G[sym] = undefined;
+    }
+    return { uninstalled: false, reason: err && err.message ? err.message : String(err) };
+  }
+})();`;
+}
+
+// src/v8-capture/sidecar-framer.ts
+var HBB_HEADER_SIZE = 4;
+var III_HEADER_SIZE = 12;
+var MAX_III_BODY_BYTES = 16 * 1024 * 1024;
+var MAX_AUTO_BUFFER_BYTES = 128 * 1024;
+function concatBytes(left, right) {
+  if (left.byteLength === 0) {
+    const copy = new Uint8Array(right.byteLength);
+    copy.set(right);
+    return copy;
+  }
+  if (right.byteLength === 0) {
+    return left;
+  }
+  const merged = new Uint8Array(left.byteLength + right.byteLength);
+  merged.set(left, 0);
+  merged.set(right, left.byteLength);
+  return merged;
+}
+function readHbbHeader(buf, offset) {
+  const view = new DataView(buf.buffer, buf.byteOffset + offset, HBB_HEADER_SIZE);
+  return {
+    f0: view.getUint16(0, true),
+    f1: view.getUint8(2),
+    f2: view.getUint8(3)
+  };
+}
+function readIiiHeader(buf, offset) {
+  const view = new DataView(buf.buffer, buf.byteOffset + offset, III_HEADER_SIZE);
+  return {
+    f0: view.getInt32(0, true),
+    f1: view.getInt32(4, true),
+    f2: view.getInt32(8, true)
+  };
+}
+function isExactChainIii(buf) {
+  if (buf.byteLength < III_HEADER_SIZE) return false;
+  let offset = 0;
+  let count = 0;
+  while (offset < buf.byteLength) {
+    if (buf.byteLength - offset < III_HEADER_SIZE) return false;
+    const hdr = readIiiHeader(buf, offset);
+    if (hdr.f0 < 0 || hdr.f0 > MAX_III_BODY_BYTES) return false;
+    const total = III_HEADER_SIZE + hdr.f0;
+    if (offset + total > buf.byteLength) return false;
+    offset += total;
+    count += 1;
+  }
+  return count > 0 && offset === buf.byteLength;
+}
+function isExactChainHbb(buf) {
+  if (buf.byteLength < HBB_HEADER_SIZE) return false;
+  let offset = 0;
+  let count = 0;
+  while (offset < buf.byteLength) {
+    if (buf.byteLength - offset < HBB_HEADER_SIZE) return false;
+    const hdr = readHbbHeader(buf, offset);
+    const total = HBB_HEADER_SIZE + hdr.f0;
+    if (offset + total > buf.byteLength) return false;
+    offset += total;
+    count += 1;
+  }
+  return count > 0 && offset === buf.byteLength;
+}
+function decodeHbb(state) {
+  let offset = 0;
+  let framesDecoded = 0;
+  let lastHeader;
+  while (state.pending.byteLength - offset >= HBB_HEADER_SIZE) {
+    const hdr = readHbbHeader(state.pending, offset);
+    const frameLen = HBB_HEADER_SIZE + hdr.f0;
+    if (state.pending.byteLength - offset < frameLen) {
+      break;
+    }
+    offset += frameLen;
+    framesDecoded += 1;
+    lastHeader = hdr;
+  }
+  if (offset > 0) {
+    const remaining = state.pending.byteLength - offset;
+    if (remaining === 0) {
+      state.pending = new Uint8Array(0);
+    } else {
+      const next = new Uint8Array(remaining);
+      next.set(state.pending.subarray(offset));
+      state.pending = next;
+    }
+  }
+  const pendingBytes = state.pending.byteLength;
+  const hint = {
+    format: "hbb",
+    framesDecoded,
+    pendingBytes,
+    truncatedWarning: pendingBytes > 0
+  };
+  if (lastHeader !== void 0) {
+    hint.lastHeader = lastHeader;
+  }
+  return hint;
+}
+function decodeIii(state) {
+  let offset = 0;
+  let framesDecoded = 0;
+  let lastHeader;
+  let invalidHeader = false;
+  while (state.pending.byteLength - offset >= III_HEADER_SIZE) {
+    const hdr = readIiiHeader(state.pending, offset);
+    if (hdr.f0 < 0 || hdr.f0 > MAX_III_BODY_BYTES) {
+      invalidHeader = true;
+      break;
+    }
+    const frameLen = III_HEADER_SIZE + hdr.f0;
+    if (state.pending.byteLength - offset < frameLen) {
+      break;
+    }
+    offset += frameLen;
+    framesDecoded += 1;
+    lastHeader = hdr;
+  }
+  if (offset > 0) {
+    const remaining = state.pending.byteLength - offset;
+    if (remaining === 0) {
+      state.pending = new Uint8Array(0);
+    } else {
+      const next = new Uint8Array(remaining);
+      next.set(state.pending.subarray(offset));
+      state.pending = next;
+    }
+  }
+  const pendingBytes = state.pending.byteLength;
+  const hint = {
+    format: "iii",
+    framesDecoded,
+    pendingBytes,
+    truncatedWarning: invalidHeader || pendingBytes > 0
+  };
+  if (lastHeader !== void 0) {
+    hint.lastHeader = lastHeader;
+  }
+  return hint;
+}
+var SidecarFramer = class {
+  mode;
+  streams;
+  constructor(mode = "auto") {
+    this.mode = mode;
+    this.streams = /* @__PURE__ */ new Map();
+  }
+  streamKey(connId, dir) {
+    return `${connId}\0${dir}`;
+  }
+  getOrCreate(connId, dir) {
+    const key = this.streamKey(connId, dir);
+    let existing = this.streams.get(key);
+    if (!existing) {
+      existing = {
+        pending: new Uint8Array(0),
+        format: this.mode === "hbb" || this.mode === "iii" ? this.mode : null
+      };
+      this.streams.set(key, existing);
+    }
+    return existing;
+  }
+  ingest(connId, dir, data) {
+    if (this.mode === "off") {
+      return {
+        format: "raw",
+        framesDecoded: 0,
+        pendingBytes: 0,
+        truncatedWarning: false
+      };
+    }
+    const state = this.getOrCreate(connId, dir);
+    if (state.format === "raw") {
+      return {
+        format: "raw",
+        framesDecoded: 0,
+        pendingBytes: 0,
+        truncatedWarning: false
+      };
+    }
+    if (data.byteLength > 0) {
+      state.pending = concatBytes(state.pending, data);
+    }
+    if (state.format === "hbb") {
+      return decodeHbb(state);
+    }
+    if (state.format === "iii") {
+      return decodeIii(state);
+    }
+    if (isExactChainIii(state.pending)) {
+      state.format = "iii";
+      return decodeIii(state);
+    }
+    if (isExactChainHbb(state.pending)) {
+      state.format = "hbb";
+      return decodeHbb(state);
+    }
+    if (state.pending.byteLength > MAX_AUTO_BUFFER_BYTES) {
+      state.format = "raw";
+      state.pending = new Uint8Array(0);
+    }
+    return {
+      format: "raw",
+      framesDecoded: 0,
+      pendingBytes: state.pending.byteLength,
+      truncatedWarning: false
+    };
+  }
+  closeConn(connId) {
+    const warnings = [];
+    const dirs = ["send", "recv"];
+    for (const dir of dirs) {
+      const key = this.streamKey(connId, dir);
+      const state = this.streams.get(key);
+      if (!state) continue;
+      this.streams.delete(key);
+      const framingActive = this.mode === "hbb" || this.mode === "iii" || state.format === "hbb" || state.format === "iii";
+      if (framingActive && state.pending.byteLength > 0) {
+        warnings.push({ dir, pendingBytes: state.pending.byteLength });
+      }
+    }
+    return {
+      hadResidue: warnings.length > 0,
+      warnings
+    };
+  }
+  reset() {
+    this.streams.clear();
+  }
+};
+
+// src/v8-capture/session.ts
+var MAX_SUMMARY_PREVIEW_CHARS = 4096;
+var MAX_BINARY_PREVIEW_BASE64_CHARS = 128;
+function sanitizePathToken(value) {
+  return value.replace(/[^a-zA-Z0-9._-]/g, "_");
+}
+function formatDirTimestamp(date) {
+  const y = String(date.getFullYear());
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  const hh = String(date.getHours()).padStart(2, "0");
+  const mm = String(date.getMinutes()).padStart(2, "0");
+  const ss = String(date.getSeconds()).padStart(2, "0");
+  return `${y}-${m}-${d}_${hh}-${mm}-${ss}`;
+}
+function truncatePreview(text) {
+  if (typeof text !== "string" || text.length === 0) {
+    return void 0;
+  }
+  if (text.length <= MAX_SUMMARY_PREVIEW_CHARS) {
+    return text;
+  }
+  return `${text.slice(0, MAX_SUMMARY_PREVIEW_CHARS - 3)}...`;
+}
+function isRecord3(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function normalizeHeaders(raw) {
+  if (!isRecord3(raw)) {
+    return {};
+  }
+  const out = {};
+  for (const [k, v] of Object.entries(raw)) {
+    out[k] = typeof v === "string" ? v : String(v ?? "");
+  }
+  return out;
+}
+function buildBinaryPreview(label, byteLength, payload) {
+  const prefix = payload.slice(0, MAX_BINARY_PREVIEW_BASE64_CHARS);
+  const ellipsis = payload.length > MAX_BINARY_PREVIEW_BASE64_CHARS ? "..." : "";
+  return truncatePreview(`[${label} ${byteLength}B] ${prefix}${ellipsis}`) ?? `[${label} ${byteLength}B]`;
+}
+var V8CaptureSession = class extends EventEmitter3 {
+  rawOptions;
+  normalized;
+  deps;
+  forwarder = null;
+  writer = null;
+  cdp = null;
+  framer;
+  status = "idle";
+  localPort = null;
+  forwardedLocalPort = null;
+  epoch = 1;
+  activeContexts = 0;
+  outFilePath = null;
+  totalEvents = 0;
+  httpReqCount = 0;
+  httpResCount = 0;
+  wsOpenCount = 0;
+  wsFrameCount = 0;
+  activeWsConns = /* @__PURE__ */ new Set();
+  xhrMethodByReqId = /* @__PURE__ */ new Map();
+  whitelistHits = {};
+  halfPacketWarnings = 0;
+  lastError = null;
+  started = false;
+  stopped = false;
+  startPromise = null;
+  stopPromise = null;
+  writeChain = Promise.resolve();
+  constructor(options, deps = {}) {
+    super();
+    this.rawOptions = { ...options };
+    this.deps = deps;
+    const now = deps.now ?? (() => /* @__PURE__ */ new Date());
+    const serial = options.serial.trim();
+    const defaultBaseDir = deps.defaultOutBaseDir ?? path5.join(resolveRootDir(), "logs", "v8-capture");
+    const defaultOutDir = path5.join(
+      defaultBaseDir,
+      `${formatDirTimestamp(now())}_${sanitizePathToken(serial || "unknown")}`
+    );
+    const whitelist = options.httpWhitelist && options.httpWhitelist.length > 0 ? options.httpWhitelist.map((s) => s.trim()).filter(Boolean) : [...DEFAULT_HTTP_WHITELIST];
+    this.normalized = {
+      serial,
+      remotePort: options.remotePort ?? DEFAULT_REMOTE_PORT,
+      localPort: options.localPort ?? 0,
+      packageName: options.packageName?.trim() || void 0,
+      coldStart: Boolean(options.coldStart),
+      outDir: options.outDir ? path5.resolve(options.outDir) : defaultOutDir,
+      pollIntervalMs: options.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS2,
+      httpMaxBody: options.httpMaxBody ?? DEFAULT_HTTP_MAX_BODY,
+      httpWhitelist: whitelist,
+      wsFraming: options.wsFraming ?? "auto",
+      connectMode: options.connectMode ?? "auto",
+      maxFileSizeMB: options.maxFileSizeMB ?? 0
+    };
+    for (const key of this.normalized.httpWhitelist) {
+      this.whitelistHits[key] = 0;
+    }
+    this.framer = new SidecarFramer(this.normalized.wsFraming);
+  }
+  /**
+   * 获取当前会话状态快照（浅拷贝防止外部意外篡改内部状态）。
+   */
+  getSnapshot() {
+    return {
+      status: this.status,
+      capturing: this.status === "capturing",
+      serial: this.normalized.serial,
+      remotePort: this.normalized.remotePort,
+      localPort: this.localPort,
+      epoch: this.epoch,
+      activeContexts: this.activeContexts,
+      outFilePath: this.outFilePath,
+      totalEvents: this.totalEvents,
+      httpReqCount: this.httpReqCount,
+      httpResCount: this.httpResCount,
+      wsOpenCount: this.wsOpenCount,
+      wsFrameCount: this.wsFrameCount,
+      wsActiveConns: this.activeWsConns.size,
+      whitelistHits: { ...this.whitelistHits },
+      halfPacketWarnings: this.halfPacketWarnings,
+      lastError: this.lastError,
+      options: {
+        ...this.rawOptions,
+        serial: this.normalized.serial,
+        remotePort: this.normalized.remotePort,
+        localPort: this.normalized.localPort,
+        packageName: this.normalized.packageName,
+        coldStart: this.normalized.coldStart,
+        outDir: this.normalized.outDir,
+        pollIntervalMs: this.normalized.pollIntervalMs,
+        httpMaxBody: this.normalized.httpMaxBody,
+        httpWhitelist: [...this.normalized.httpWhitelist],
+        wsFraming: this.normalized.wsFraming,
+        connectMode: this.normalized.connectMode,
+        maxFileSizeMB: this.normalized.maxFileSizeMB
+      }
+    };
+  }
+  /**
+   * 启动 V8 抓包会话（幂等）：
+   * 先行转发 -> 打开 JSONL 写入器 -> 启动 50ms CDP 轮询 -> 可选强杀冷启动目标应用。
+   */
+  async start() {
+    if (this.startPromise) {
+      return this.startPromise;
+    }
+    if (this.stopped) {
+      throw new Error("V8CaptureSession \u5DF2\u505C\u6B62\uFF0C\u8BF7\u521B\u5EFA\u65B0\u4F1A\u8BDD\u5B9E\u4F8B\u91CD\u65B0\u542F\u52A8\u3002");
+    }
+    this.started = true;
+    this.startPromise = this.performStart();
+    return this.startPromise;
+  }
+  /**
+   * 停止抓包并有序清理（幂等）：
+   * `cdp.stop()` -> `adb forward --remove` -> 写 `uninstall_done` / `session_end` -> `flush()` + `close()`。
+   */
+  async stop() {
+    if (this.stopPromise) {
+      return this.stopPromise;
+    }
+    this.stopPromise = this.performStop();
+    return this.stopPromise;
+  }
+  /**
+   * 向原始事件流与 UI 事件流插入阶段书签（保持严格 `hostSeq` 顺序）。
+   */
+  async insertMark(label, syncedLogcat = false) {
+    if (!this.writer || this.stopped) {
+      throw new Error("V8 \u6293\u5305\u4F1A\u8BDD\u5C1A\u672A\u542F\u52A8\u6216\u5DF2\u505C\u6B62\uFF0C\u65E0\u6CD5\u63D2\u5165\u4E66\u7B7E\u3002");
+    }
+    const trimmed = label.trim() || "mark";
+    const epoch = this.cdp?.getEpoch() ?? this.epoch;
+    return this.enqueueWriteAndEmit({
+      kind: "stage_mark",
+      epoch,
+      ts: Date.now(),
+      label: trimmed,
+      syncedLogcat
+    });
+  }
+  /**
+   * 实际执行启动编排。
+   */
+  async performStart() {
+    if (!this.normalized.serial) {
+      this.setError("\u7F3A\u5C11\u76EE\u6807\u8BBE\u5907\u5E8F\u5217\u53F7 serial\u3002");
+      throw new Error(this.lastError);
+    }
+    try {
+      this.forwarder = this.resolveForwarder();
+      this.setStatus("forwarding");
+      const fwd = await this.forwarder.setupForward(
+        this.normalized.serial,
+        this.normalized.remotePort,
+        this.normalized.localPort
+      );
+      this.localPort = fwd.localPort;
+      this.forwardedLocalPort = fwd.localPort;
+      this.emitState();
+      this.writer = new V8EventWriter({
+        outDir: this.normalized.outDir,
+        serial: this.normalized.serial,
+        maxFileSizeMB: this.normalized.maxFileSizeMB
+      });
+      this.outFilePath = await this.writer.open();
+      await this.enqueueWriteAndEmit({
+        kind: "lifecycle",
+        epoch: this.epoch,
+        ts: Date.now(),
+        event: "session_start",
+        detail: JSON.stringify({
+          serial: this.normalized.serial,
+          remotePort: this.normalized.remotePort,
+          localPort: fwd.localPort,
+          wsFraming: this.normalized.wsFraming,
+          coldStart: this.normalized.coldStart,
+          packageName: this.normalized.packageName ?? null
+        })
+      });
+      const installScript = buildInstallHookScript({
+        bindingName: CDP_BINDING_NAME,
+        httpMaxBody: this.normalized.httpMaxBody,
+        httpWhitelist: this.normalized.httpWhitelist
+      });
+      const uninstallScript = buildUninstallHookScript();
+      this.cdp = new CdpClient({
+        localPort: fwd.localPort,
+        bindingName: CDP_BINDING_NAME,
+        installScript,
+        uninstallScript,
+        pollIntervalMs: this.normalized.pollIntervalMs,
+        connectMode: this.normalized.connectMode,
+        fetchImpl: this.deps.fetchImpl,
+        connectTimeoutMs: this.deps.connectTimeoutMs,
+        rpcTimeoutMs: this.deps.rpcTimeoutMs,
+        uninstallTimeoutMs: this.deps.uninstallTimeoutMs
+      });
+      this.bindCdpEvents(this.cdp);
+      this.setStatus("waiting_target");
+      await this.cdp.start();
+      if (this.normalized.coldStart && this.normalized.packageName && !this.stopped) {
+        await this.enqueueWriteAndEmit({
+          kind: "lifecycle",
+          epoch: this.epoch,
+          ts: Date.now(),
+          event: "cold_start",
+          detail: this.normalized.packageName
+        });
+        await this.forwarder.coldStartApp(
+          this.normalized.serial,
+          this.normalized.packageName
+        );
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.lastError = message;
+      await this.cleanupAfterStartFailure();
+      this.setStatus("error");
+      throw error;
+    }
+  }
+  /**
+   * 启动阶段失败时的回滚清理（避免遗留端口转发或未关闭文件句柄）。
+   */
+  async cleanupAfterStartFailure() {
+    this.stopped = true;
+    if (this.cdp) {
+      try {
+        await this.cdp.stop();
+      } catch {
+      }
+      this.cdp = null;
+    }
+    if (this.forwarder && this.forwardedLocalPort !== null) {
+      try {
+        await this.forwarder.removeForward(this.normalized.serial, this.forwardedLocalPort);
+      } catch {
+      }
+      this.forwardedLocalPort = null;
+    }
+    if (this.writer) {
+      try {
+        await this.writeChain;
+        await this.writer.flush();
+        await this.writer.close();
+      } catch {
+      }
+      this.writer = null;
+    }
+  }
+  /**
+   * 实际执行有序停机清理。
+   */
+  async performStop() {
+    if (!this.started) {
+      this.stopped = true;
+      this.setStatus("idle");
+      return;
+    }
+    if (this.stopped && !this.cdp && !this.writer && this.forwardedLocalPort === null) {
+      return;
+    }
+    this.stopped = true;
+    this.setStatus("stopping");
+    let uninstallDetail = "ok";
+    if (this.cdp) {
+      try {
+        await this.cdp.stop();
+      } catch (error) {
+        uninstallDetail = `error: ${error instanceof Error ? error.message : String(error)}`;
+      }
+      this.cdp = null;
+    }
+    await this.writeChain.catch(() => {
+    });
+    if (this.activeWsConns.size > 0) {
+      for (const connId of [...this.activeWsConns]) {
+        const residue = this.framer.closeConn(connId);
+        if (residue.hadResidue) {
+          this.halfPacketWarnings += residue.warnings.length;
+        }
+      }
+      this.activeWsConns.clear();
+    }
+    this.framer.reset();
+    let forwardDetail = "removed";
+    if (this.forwarder && this.forwardedLocalPort !== null) {
+      try {
+        await this.forwarder.removeForward(this.normalized.serial, this.forwardedLocalPort);
+      } catch (error) {
+        forwardDetail = `remove_failed: ${error instanceof Error ? error.message : String(error)}`;
+      }
+      this.forwardedLocalPort = null;
+    }
+    if (this.writer) {
+      try {
+        await this.enqueueWriteAndEmit({
+          kind: "lifecycle",
+          epoch: this.epoch,
+          ts: Date.now(),
+          event: "uninstall_done",
+          detail: `${uninstallDetail}; forward=${forwardDetail}`
+        });
+        await this.enqueueWriteAndEmit({
+          kind: "lifecycle",
+          epoch: this.epoch,
+          ts: Date.now(),
+          event: "session_end",
+          detail: `totalEvents=${this.totalEvents}`
+        });
+        await this.writeChain.catch(() => {
+        });
+        await this.writer.flush();
+      } finally {
+        await this.writer.close().catch(() => {
+        });
+        this.writer = null;
+      }
+    }
+    this.activeContexts = 0;
+    this.localPort = null;
+    this.xhrMethodByReqId.clear();
+    this.setStatus("idle");
+  }
+  /**
+   * 解析 ADB 转发器实例（优先使用注入替身，其次复用注入的 `AdbServerManager`）。
+   */
+  resolveForwarder() {
+    if (this.deps.forwarder) {
+      return this.deps.forwarder;
+    }
+    const serverManager = this.deps.serverManager ?? new AdbServerManager(loadConfig().adb);
+    return new AdbForwardManager(serverManager);
+  }
+  /**
+   * 绑定 CDP 客户端事件监听器。
+   */
+  bindCdpEvents(client) {
+    client.on("state", (evt) => {
+      if (this.stopped) {
+        return;
+      }
+      this.epoch = evt.epoch;
+      this.activeContexts = evt.activeContexts;
+      if (evt.state === "waiting_target" || evt.state === "capturing" || evt.state === "reconnecting" || evt.state === "stopping") {
+        this.status = evt.state;
+      }
+      this.emitState();
+    });
+    client.on("lifecycle", (evt) => {
+      if (this.stopped || !this.writer) {
+        return;
+      }
+      this.epoch = Math.max(this.epoch, evt.epoch);
+      void this.enqueueWriteAndEmit({
+        kind: "lifecycle",
+        epoch: evt.epoch,
+        contextId: evt.contextId,
+        ts: Date.now(),
+        event: evt.event,
+        detail: evt.detail
+      }).catch(() => {
+      });
+    });
+    client.on("disconnect", (evt) => {
+      if (this.stopped) {
+        return;
+      }
+      for (const connId of [...this.activeWsConns]) {
+        const closeInfo = this.framer.closeConn(connId);
+        if (closeInfo.hadResidue) {
+          this.halfPacketWarnings += closeInfo.warnings.length;
+        }
+      }
+      this.activeWsConns.clear();
+      this.framer.reset();
+      this.epoch = evt.nextEpoch;
+      this.emitState();
+    });
+    client.on("binding", (evt) => {
+      this.handleBindingEvent(evt);
+    });
+    client.on("error", (err) => {
+      this.lastError = err.message;
+      if (!this.stopped && this.writer) {
+        void this.enqueueWriteAndEmit({
+          kind: "hook_error",
+          epoch: this.epoch,
+          ts: Date.now(),
+          source: "cdp_client",
+          message: err.message
+        }).catch(() => {
+        });
+      }
+      this.emitState();
+    });
+  }
+  /**
+   * 处理 `Runtime.bindingCalled` 回传的原始 JSON payload。
+   */
+  handleBindingEvent(evt) {
+    if (!this.writer) {
+      return;
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(evt.payload);
+    } catch (error) {
+      void this.enqueueWriteAndEmit({
+        kind: "hook_error",
+        epoch: evt.epoch,
+        contextId: evt.contextId,
+        ts: Date.now(),
+        source: "host_binding_parse",
+        message: error instanceof Error ? error.message : String(error)
+      }).catch(() => {
+      });
+      return;
+    }
+    if (!isRecord3(parsed) || typeof parsed.kind !== "string") {
+      void this.enqueueWriteAndEmit({
+        kind: "hook_error",
+        epoch: evt.epoch,
+        contextId: evt.contextId,
+        ts: Date.now(),
+        source: "host_binding_schema",
+        message: "\u6536\u5230\u683C\u5F0F\u975E\u6CD5\u7684 hook \u539F\u59CB\u4E8B\u4EF6\u8F7D\u8377"
+      }).catch(() => {
+      });
+      return;
+    }
+    const input = {
+      ...parsed,
+      epoch: evt.epoch,
+      contextId: evt.contextId ?? (typeof parsed.contextId === "number" ? parsed.contextId : void 0)
+    };
+    void this.enqueueWriteAndEmit(input).catch(() => {
+    });
+  }
+  /**
+   * 串行执行：统计/只读分帧提示 -> 无损写入 JSONL -> 发射 UI 安全摘要与最新状态。
+   */
+  enqueueWriteAndEmit(eventInput) {
+    const task = this.writeChain.then(async () => {
+      if (!this.writer) {
+        throw new Error("V8EventWriter \u4E0D\u53EF\u7528");
+      }
+      const frameHint = this.updateStatsAndComputeFrameHint(eventInput);
+      const stamped = await this.writer.writeEvent(eventInput);
+      this.totalEvents += 1;
+      const summary = this.buildEventSummary(stamped, frameHint);
+      this.emit("event", summary);
+      this.emitState();
+      return summary;
+    });
+    this.writeChain = task.then(
+      () => void 0,
+      () => void 0
+    );
+    return task;
+  }
+  /**
+   * 更新统计计数器并执行只读 Sidecar 分帧解析（绝不修改 `eventInput` 原始数据）。
+   */
+  updateStatsAndComputeFrameHint(event) {
+    switch (event.kind) {
+      case "xhr_req": {
+        this.httpReqCount += 1;
+        this.trackWhitelistHits(event.url);
+        return void 0;
+      }
+      case "xhr_res": {
+        this.httpResCount += 1;
+        this.trackWhitelistHits(event.url);
+        return void 0;
+      }
+      case "ws_open": {
+        this.wsOpenCount += 1;
+        if (event.connId) {
+          this.activeWsConns.add(event.connId);
+        }
+        return void 0;
+      }
+      case "ws_frame": {
+        this.wsFrameCount += 1;
+        if (event.connId) {
+          this.activeWsConns.add(event.connId);
+        }
+        if (event.dataType === "binary" && typeof event.payload === "string") {
+          const decoded = Buffer.from(event.payload, "base64");
+          const hint = this.framer.ingest(event.connId, event.dir, decoded);
+          if (hint.truncatedWarning) {
+            this.halfPacketWarnings += 1;
+          }
+          return hint;
+        }
+        return void 0;
+      }
+      case "ws_close": {
+        if (event.connId) {
+          this.activeWsConns.delete(event.connId);
+          const closeInfo = this.framer.closeConn(event.connId);
+          if (closeInfo.hadResidue) {
+            this.halfPacketWarnings += closeInfo.warnings.length;
+            const totalPending = closeInfo.warnings.reduce(
+              (acc, item) => acc + item.pendingBytes,
+              0
+            );
+            return {
+              format: this.normalized.wsFraming === "hbb" || this.normalized.wsFraming === "iii" ? this.normalized.wsFraming : "raw",
+              framesDecoded: 0,
+              pendingBytes: totalPending,
+              truncatedWarning: true
+            };
+          }
+        }
+        return void 0;
+      }
+      case "hook_error": {
+        this.lastError = event.message;
+        return void 0;
+      }
+      default:
+        return void 0;
+    }
+  }
+  /**
+   * 按大小写不敏感子串规则记录白名单关键字命中次数。
+   */
+  trackWhitelistHits(url) {
+    if (typeof url !== "string" || !url) {
+      return;
+    }
+    const lowerUrl = url.toLowerCase();
+    for (const keyword of this.normalized.httpWhitelist) {
+      if (keyword && lowerUrl.includes(keyword.toLowerCase())) {
+        this.whitelistHits[keyword] = (this.whitelistHits[keyword] ?? 0) + 1;
+      }
+    }
+  }
+  /**
+   * 构建适合通过 SSE/UI 实时推送的轻量化 {@link V8EventSummary}。
+   */
+  buildEventSummary(event, frameHint) {
+    const base = {
+      hostSeq: event.hostSeq,
+      hostTs: event.hostTs,
+      epoch: event.epoch,
+      seq: event.seq,
+      kind: event.kind,
+      title: event.kind,
+      summary: ""
+    };
+    switch (event.kind) {
+      case "lifecycle": {
+        base.title = `lifecycle:${event.event}`;
+        base.summary = event.detail ? `${event.event} \u2014 ${event.detail}` : event.event;
+        base.preview = truncatePreview(event.detail);
+        break;
+      }
+      case "xhr_req": {
+        const upperMethod = (event.method || "GET").toUpperCase();
+        if (this.xhrMethodByReqId.size >= 2e3) {
+          const oldestKey = this.xhrMethodByReqId.keys().next().value;
+          if (oldestKey !== void 0) {
+            this.xhrMethodByReqId.delete(oldestKey);
+          }
+        }
+        this.xhrMethodByReqId.set(event.reqId, upperMethod);
+        base.reqId = event.reqId;
+        base.method = event.method;
+        base.url = event.url;
+        base.whitelisted = event.whitelisted;
+        base.byteLength = event.byteLength;
+        base.truncated = event.truncated;
+        base.headers = normalizeHeaders(event.headers);
+        base.title = `${event.method} ${event.url}`;
+        base.summary = `${event.byteLength}B${event.whitelisted ? " [\u767D\u540D\u5355\u5168\u91CF]" : ""}${event.truncated ? " [\u5DF2\u622A\u65AD]" : ""}`;
+        base.preview = event.bodyEncoding === "base64" && event.body ? buildBinaryPreview("base64", event.byteLength, event.body) : truncatePreview(event.body);
+        break;
+      }
+      case "xhr_res": {
+        const matchedMethod = this.xhrMethodByReqId.get(event.reqId);
+        if (matchedMethod !== void 0) {
+          base.method = matchedMethod;
+          this.xhrMethodByReqId.delete(event.reqId);
+        }
+        base.reqId = event.reqId;
+        base.url = event.url;
+        base.status = event.status;
+        base.whitelisted = event.whitelisted;
+        base.byteLength = event.byteLength;
+        base.truncated = event.truncated;
+        base.headers = normalizeHeaders(event.headers);
+        base.title = `${event.status} ${event.url}`;
+        base.summary = `${event.status} ${event.statusText || ""} \xB7 ${event.byteLength}B \xB7 ${event.durationMs}ms${event.whitelisted ? " [\u767D\u540D\u5355\u5168\u91CF]" : ""}${event.truncated ? " [\u5DF2\u622A\u65AD]" : ""}`.trim();
+        base.preview = event.bodyEncoding === "base64" && event.body ? buildBinaryPreview("base64", event.byteLength, event.body) : truncatePreview(event.body);
+        break;
+      }
+      case "ws_open": {
+        base.connId = event.connId;
+        base.url = event.url;
+        base.title = `WS OPEN ${event.connId}`;
+        base.summary = event.url;
+        break;
+      }
+      case "ws_frame": {
+        base.connId = event.connId;
+        base.dir = event.dir;
+        base.byteLength = event.byteLength;
+        base.frameHint = frameHint;
+        const dirLabel = event.dir === "send" ? "SEND" : "RECV";
+        base.title = `WS ${dirLabel} ${event.connId}`;
+        const hintLabel = frameHint ? ` \xB7 ${frameHint.format}(${frameHint.framesDecoded}\u5E27, \u5F85\u62FC${frameHint.pendingBytes}B${frameHint.truncatedWarning ? ", \u534A\u5305\u8B66\u544A" : ""})` : "";
+        base.summary = `${event.dataType} \xB7 ${event.byteLength}B${hintLabel}`;
+        base.preview = event.dataType === "binary" ? buildBinaryPreview("binary", event.byteLength, event.payload) : truncatePreview(event.payload);
+        break;
+      }
+      case "ws_close": {
+        base.connId = event.connId;
+        base.frameHint = frameHint;
+        base.title = `WS CLOSE ${event.connId}`;
+        const residueText = frameHint?.truncatedWarning ? ` \xB7 \u6B8B\u7559\u534A\u5305\u8B66\u544A ${frameHint.pendingBytes}B` : "";
+        base.summary = `code=${event.code ?? "-"}${event.reason ? ` (${event.reason})` : ""}${residueText}`;
+        base.preview = frameHint?.truncatedWarning ? `\u8FDE\u63A5\u5173\u95ED\u65F6\u4ECD\u6709 ${frameHint.pendingBytes} \u5B57\u8282\u672A\u95ED\u5408\u6B8B\u7559` : void 0;
+        break;
+      }
+      case "stage_mark": {
+        base.label = event.label;
+        base.title = `\u4E66\u7B7E: ${event.label}`;
+        base.summary = event.syncedLogcat ? `${event.label}\uFF08\u5DF2\u540C\u6B65 Logcat\uFF09` : event.label;
+        break;
+      }
+      case "hook_error": {
+        base.title = `ERROR (${event.source})`;
+        base.summary = event.message;
+        base.preview = truncatePreview(event.message);
+        break;
+      }
+    }
+    return base;
+  }
+  setStatus(status) {
+    this.status = status;
+    this.emitState();
+  }
+  setError(message) {
+    this.lastError = message;
+    this.status = "error";
+    this.emitState();
+  }
+  emitState() {
+    this.emit("state", this.getSnapshot());
+  }
+};
+
 // src/panel/adb-toolbox.ts
 import { spawn as spawn2 } from "node:child_process";
 import { mkdirSync as mkdirSync3, writeFileSync as writeFileSync2 } from "node:fs";
-import path5 from "node:path";
+import path6 from "node:path";
 var SAFE_PACKAGE_REGEX = /^[a-zA-Z0-9._:]+$/;
 var PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 var MAX_COMMAND_OUTPUT_BYTES = 512 * 1024;
@@ -13920,10 +17422,10 @@ async function captureScreenshot(adb, serial, outputDir) {
   if (png.length < 8 || !png.subarray(0, 8).equals(PNG_SIGNATURE)) {
     throw new Error("\u8BBE\u5907\u8FD4\u56DE\u7684\u622A\u5C4F\u6570\u636E\u4E0D\u662F\u6709\u6548\u7684 PNG \u56FE\u50CF\u3002");
   }
-  const screenshotsDir = path5.join(outputDir, "screenshots");
+  const screenshotsDir = path6.join(outputDir, "screenshots");
   mkdirSync3(screenshotsDir, { recursive: true });
   const fileName = `shot_${formatFileTimestamp(/* @__PURE__ */ new Date())}_${sanitizeFileToken2(serial)}.png`;
-  const savedPath = path5.join(screenshotsDir, fileName);
+  const savedPath = path6.join(screenshotsDir, fileName);
   writeFileSync2(savedPath, png);
   return { png, savedPath };
 }
@@ -14217,7 +17719,7 @@ async function executeConsoleCommand(options) {
 
 // src/panel/crash-fetcher.ts
 import { mkdirSync as mkdirSync4, writeFileSync as writeFileSync3 } from "node:fs";
-import path6 from "node:path";
+import path7 from "node:path";
 var DROPBOX_CRASH_TAGS = [
   "data_app_crash",
   "system_app_crash",
@@ -14502,7 +18004,7 @@ ${detail.trim()}`
 `;
   mkdirSync4(options.outputDir, { recursive: true });
   const fileName = `crash_${formatFileTimestamp2(fetchedDate)}_${sanitizeFileToken3(options.serial)}.log`;
-  const savedPath = path6.join(options.outputDir, fileName);
+  const savedPath = path7.join(options.outputDir, fileName);
   writeFileSync3(savedPath, rawReport, "utf8");
   return {
     serial: options.serial,
@@ -14518,7 +18020,43 @@ ${detail.trim()}`
 // src/panel/panel-controller.ts
 var VALID_LEVELS = ["V", "D", "I", "W", "E", "F"];
 var MAX_RING_BUFFER_ENTRIES = 3e3;
+var MAX_V8_RING_BUFFER_ENTRIES = 2e3;
 var LOG_FLUSH_BATCH_MS = 80;
+var VALID_WS_FRAMING = ["auto", "hbb", "iii", "off"];
+var VALID_CONNECT_MODES = ["auto", "direct-ws", "cdp-json"];
+function createDefaultV8Snapshot(serial = "", outputDir = "") {
+  return {
+    status: "idle",
+    capturing: false,
+    serial,
+    remotePort: DEFAULT_REMOTE_PORT,
+    localPort: null,
+    epoch: 0,
+    activeContexts: 0,
+    outFilePath: null,
+    totalEvents: 0,
+    httpReqCount: 0,
+    httpResCount: 0,
+    wsOpenCount: 0,
+    wsFrameCount: 0,
+    wsActiveConns: 0,
+    whitelistHits: {},
+    halfPacketWarnings: 0,
+    lastError: null,
+    options: {
+      serial,
+      remotePort: DEFAULT_REMOTE_PORT,
+      localPort: 0,
+      packageName: "",
+      coldStart: false,
+      outDir: outputDir,
+      httpMaxBody: DEFAULT_HTTP_MAX_BODY,
+      httpWhitelist: [...DEFAULT_HTTP_WHITELIST],
+      wsFraming: "auto",
+      connectMode: "auto"
+    }
+  };
+}
 function normalizeFilterPatch(current, patch) {
   const nextLevel = typeof patch.minLevel === "string" && VALID_LEVELS.includes(patch.minLevel.toUpperCase()) ? patch.minLevel.toUpperCase() : current.minLevel;
   const nextPids = Array.isArray(patch.pids) ? [
@@ -14560,7 +18098,7 @@ var PanelController = class {
   config;
   serverManager;
   adapterManager;
-  events = new EventEmitter2();
+  events = new EventEmitter4();
   adbServerStatus = "offline";
   adbServerError = "";
   devices = [];
@@ -14582,12 +18120,25 @@ var PanelController = class {
   activeCommandAbort = null;
   lastCrashReport = null;
   stopped = false;
+  v8SessionFactory;
+  activeV8Session = null;
+  activeV8Listeners = null;
+  v8Snapshot;
+  v8RingBuffer = [];
+  v8SeenSeqs = /* @__PURE__ */ new Set();
+  pendingSseV8Events = [];
+  v8LastOutFilePath = "";
   constructor(options) {
     this.appVersion = options.appVersion;
     this.config = options.config;
     this.serverManager = options.serverManager;
     this.adapterManager = options.adapterManager;
     this.selectedSerial = options.initialSerial?.trim() || options.config.device.serial;
+    this.v8SessionFactory = options.v8SessionFactory ?? ((opts) => new V8CaptureSession(opts, { serverManager: this.serverManager }));
+    this.v8Snapshot = createDefaultV8Snapshot(
+      this.selectedSerial,
+      this.config.output.dir
+    );
     this.filter = {
       packageName: options.config.filter.packageName,
       includeSubprocesses: options.config.filter.includeSubprocesses,
@@ -14649,15 +18200,173 @@ var PanelController = class {
     return this.lastCrashReport?.savedPath ?? "";
   }
   /**
+   * 获取当前 V8 协议抓包状态快照。
+   */
+  getV8Snapshot() {
+    return {
+      ...this.v8Snapshot,
+      whitelistHits: { ...this.v8Snapshot.whitelistHits },
+      options: {
+        ...this.v8Snapshot.options,
+        ...this.v8Snapshot.options.httpWhitelist ? { httpWhitelist: [...this.v8Snapshot.options.httpWhitelist] } : {}
+      }
+    };
+  }
+  /**
+   * 获取最近的 V8 事件摘要环形缓存（上限 2000 条）。
+   */
+  getV8Events() {
+    return [...this.v8RingBuffer];
+  }
+  /**
+   * 获取当前或最近一次 V8 抓包的 `raw_events.jsonl` 落盘路径。
+   */
+  getV8OutputFilePath() {
+    return this.v8Snapshot.outFilePath || this.v8LastOutFilePath;
+  }
+  /**
+   * 启动 V8 协议抓包会话（若已有活跃会话则先干净停止卸载）。
+   */
+  async startV8Capture(params = {}) {
+    const serial = (params.serial ?? this.selectedSerial).trim();
+    if (!serial) {
+      throw new Error("\u8BF7\u5148\u5728\u5DE6\u4FA7\u8BBE\u5907\u5217\u8868\u9009\u62E9\u4E00\u53F0\u5728\u7EBF Android \u8BBE\u5907\u3002");
+    }
+    const remotePort = params.remotePort !== void 0 ? Number(params.remotePort) : DEFAULT_REMOTE_PORT;
+    if (!Number.isInteger(remotePort) || remotePort < 1 || remotePort > 65535) {
+      throw new Error("V8 \u8FDC\u7AEF\u7AEF\u53E3\u5FC5\u987B\u662F 1~65535 \u4E4B\u95F4\u7684\u6574\u6570\u3002");
+    }
+    const localPort = params.localPort !== void 0 ? Number(params.localPort) : 0;
+    if (!Number.isInteger(localPort) || localPort < 0 || localPort > 65535) {
+      throw new Error("\u672C\u5730\u8F6C\u53D1\u7AEF\u53E3\u5FC5\u987B\u662F 0~65535 \u4E4B\u95F4\u7684\u6574\u6570\u3002");
+    }
+    const wsFraming = params.wsFraming && VALID_WS_FRAMING.includes(params.wsFraming) ? params.wsFraming : "auto";
+    const connectMode = params.connectMode && VALID_CONNECT_MODES.includes(params.connectMode) ? params.connectMode : "auto";
+    const httpMaxBody = params.httpMaxBody !== void 0 ? Number(params.httpMaxBody) : DEFAULT_HTTP_MAX_BODY;
+    if (!Number.isInteger(httpMaxBody) || httpMaxBody < 0) {
+      throw new Error("httpMaxBody \u5FC5\u987B\u662F\u975E\u8D1F\u6574\u6570\u3002");
+    }
+    const httpWhitelist = Array.isArray(params.httpWhitelist) ? [
+      ...new Set(
+        params.httpWhitelist.map((item) => String(item).trim()).filter((item) => item.length > 0)
+      )
+    ] : [...DEFAULT_HTTP_WHITELIST];
+    const normalizedOptions = {
+      serial,
+      remotePort,
+      localPort,
+      packageName: typeof params.packageName === "string" && params.packageName.trim() ? params.packageName.trim() : void 0,
+      coldStart: Boolean(params.coldStart),
+      outDir: params.outDir?.trim() || this.config.output.dir,
+      pollIntervalMs: params.pollIntervalMs,
+      httpMaxBody,
+      httpWhitelist: httpWhitelist.length > 0 ? httpWhitelist : [...DEFAULT_HTTP_WHITELIST],
+      wsFraming,
+      connectMode,
+      maxFileSizeMB: params.maxFileSizeMB
+    };
+    if (this.activeV8Session) {
+      await this.stopV8Capture();
+    }
+    this.clearV8Events();
+    this.ensureSseFlushTimer();
+    const session = this.v8SessionFactory(normalizedOptions);
+    const onState = (snapshot) => {
+      if (this.activeV8Session !== session) {
+        return;
+      }
+      this.applyV8Snapshot(snapshot);
+    };
+    const onEvent = (event) => {
+      if (this.activeV8Session !== session) {
+        return;
+      }
+      this.pushV8Event(event);
+    };
+    session.on("state", onState);
+    session.on("event", onEvent);
+    this.activeV8Session = session;
+    this.activeV8Listeners = { onState, onEvent };
+    this.applyV8Snapshot(session.getSnapshot());
+    try {
+      await session.start();
+      if (this.activeV8Session === session) {
+        this.applyV8Snapshot(session.getSnapshot());
+      }
+    } catch (error) {
+      if (this.activeV8Session === session) {
+        const message = error instanceof Error ? error.message : String(error);
+        this.detachV8Session(session);
+        this.applyV8Snapshot({
+          ...this.v8Snapshot,
+          status: "error",
+          capturing: false,
+          lastError: message
+        });
+      }
+      throw error;
+    }
+    return this.getV8Snapshot();
+  }
+  /**
+   * 停止当前 V8 协议抓包会话并卸载 Hook。
+   */
+  async stopV8Capture() {
+    const session = this.activeV8Session;
+    if (!session) {
+      return this.getV8Snapshot();
+    }
+    try {
+      await session.stop();
+      this.applyV8Snapshot(session.getSnapshot());
+    } finally {
+      this.flushSseV8Events();
+      this.detachV8Session(session);
+      if (this.v8Snapshot.capturing || this.v8Snapshot.status === "stopping") {
+        this.applyV8Snapshot({
+          ...this.v8Snapshot,
+          status: "idle",
+          capturing: false
+        });
+      }
+    }
+    return this.getV8Snapshot();
+  }
+  /**
+   * 向活跃 V8 抓包会话写入阶段书签，并在 Logcat 正在采集时同步写入 Logcat 书签。
+   */
+  async insertV8Mark(label, syncLogcat = true) {
+    const session = this.activeV8Session;
+    if (!session) {
+      throw new Error("\u5F53\u524D\u6CA1\u6709\u6D3B\u8DC3\u7684 V8 \u6293\u5305\u4F1A\u8BDD\uFF0C\u8BF7\u5148\u542F\u52A8\u6293\u5305\u540E\u518D\u6253\u6807\u3002");
+    }
+    const cleanLabel = label.trim() || "\u9636\u6BB5\u6807\u8BB0";
+    const willSyncLogcat = Boolean(syncLogcat && this.activeSession);
+    const event = await session.insertMark(cleanLabel, willSyncLogcat);
+    this.pushV8Event(event);
+    let syncedLogcat = false;
+    if (willSyncLogcat && this.activeSession) {
+      await this.insertBookmark(cleanLabel);
+      syncedLogcat = true;
+    }
+    return { event, syncedLogcat };
+  }
+  /**
+   * 清空服务端 V8 事件 UI 环形缓存（绝不删除磁盘 raw_events.jsonl）。
+   */
+  clearV8Events() {
+    this.v8RingBuffer = [];
+    this.v8SeenSeqs.clear();
+    this.pendingSseV8Events = [];
+    this.events.emit("v8_clear");
+  }
+  /**
    * 启动控制器：尝试确保 ADB Server 在线、启动热插拔监听，并在唯一在线设备或显式指定设备时自动连接采集。
    */
   async start(autoStartCapture = true) {
     this.stopped = false;
     await this.adapterManager.startPanels();
-    this.sseFlushTimer = setInterval(() => {
-      this.flushSseLogs();
-    }, LOG_FLUSH_BATCH_MS);
-    this.sseFlushTimer.unref();
+    this.ensureSseFlushTimer();
     await this.refreshDevices();
     if (autoStartCapture && this.selectedSerial) {
       const target = this.devices.find(
@@ -14683,6 +18392,7 @@ var PanelController = class {
       clearInterval(this.sseFlushTimer);
       this.sseFlushTimer = null;
     }
+    await this.stopV8Capture();
     await this.stopCapture();
     await this.stopDeviceWatcher();
     await this.adapterManager.stopPanels();
@@ -15194,6 +18904,67 @@ var PanelController = class {
       this.pendingSseLogs.push(item);
     }
   }
+  ensureSseFlushTimer() {
+    if (this.sseFlushTimer) {
+      return;
+    }
+    this.sseFlushTimer = setInterval(() => {
+      this.flushSseLogs();
+      this.flushSseV8Events();
+    }, LOG_FLUSH_BATCH_MS);
+    this.sseFlushTimer.unref();
+  }
+  detachV8Session(session) {
+    if (this.activeV8Session === session) {
+      if (this.activeV8Listeners) {
+        session.off("state", this.activeV8Listeners.onState);
+        session.off("event", this.activeV8Listeners.onEvent);
+        this.activeV8Listeners = null;
+      }
+      this.activeV8Session = null;
+    }
+  }
+  applyV8Snapshot(snapshot) {
+    this.v8Snapshot = {
+      ...snapshot,
+      whitelistHits: { ...snapshot.whitelistHits },
+      options: {
+        ...snapshot.options,
+        ...snapshot.options.httpWhitelist ? { httpWhitelist: [...snapshot.options.httpWhitelist] } : {}
+      }
+    };
+    if (snapshot.outFilePath) {
+      this.v8LastOutFilePath = snapshot.outFilePath;
+    }
+    this.events.emit("v8_state", this.getV8Snapshot());
+  }
+  pushV8Event(item) {
+    if (this.v8SeenSeqs.has(item.hostSeq)) {
+      return;
+    }
+    this.v8SeenSeqs.add(item.hostSeq);
+    this.v8RingBuffer.push(item);
+    if (this.v8RingBuffer.length > MAX_V8_RING_BUFFER_ENTRIES) {
+      const dropped = this.v8RingBuffer.splice(
+        0,
+        this.v8RingBuffer.length - MAX_V8_RING_BUFFER_ENTRIES
+      );
+      for (const old of dropped) {
+        this.v8SeenSeqs.delete(old.hostSeq);
+      }
+    }
+    if (this.pendingSseV8Events.length < 1500) {
+      this.pendingSseV8Events.push(item);
+    }
+  }
+  flushSseV8Events() {
+    if (this.pendingSseV8Events.length === 0) {
+      return;
+    }
+    const batch = this.pendingSseV8Events;
+    this.pendingSseV8Events = [];
+    this.events.emit("v8_events", batch);
+  }
   flushSseLogs() {
     if (this.pendingSseLogs.length === 0) {
       return;
@@ -15210,25 +18981,25 @@ var PanelController = class {
 // src/panel/web-server.ts
 import { createReadStream, existsSync as existsSync6, statSync as statSync2 } from "node:fs";
 import http from "node:http";
-import path7 from "node:path";
+import path8 from "node:path";
 
 // src/panel/assets.ts
 import { readFileSync as readFileSync2 } from "node:fs";
 function getPanelHtml() {
   if (true) {
-    return '<!doctype html>\r\n<html lang="zh-CN">\r\n  <head>\r\n    <meta charset="utf-8" />\r\n    <meta name="viewport" content="width=device-width, initial-scale=1" />\r\n    <title>Logcatapult \u63A7\u5236\u53F0 \u2014 Android Logcat \u4E0E ADB \u5DE5\u4F5C\u53F0</title>\r\n    <meta\r\n      name="description"\r\n      content="Logcatapult \u672C\u5730 Web \u53EF\u89C6\u5316\u63A7\u5236\u53F0\uFF1A\u5B9E\u65F6\u8BBE\u5907\u53D1\u73B0\u3001\u6D41\u5F0F Logcat \u8FC7\u6EE4\u91C7\u96C6\u3001\u4E00\u952E\u83B7\u53D6\u5D29\u6E83\u65E5\u5FD7\u3001\u5E38\u7528 ADB \u5DE5\u5177\u7BB1\u4E0E\u5E95\u90E8\u547D\u4EE4\u6267\u884C\u53F0\u3002"\r\n    />\r\n    <link rel="stylesheet" href="/assets/styles.css" />\r\n  </head>\r\n  <body>\r\n    <div class="app-shell">\r\n      <!-- \u9876\u90E8\u5168\u5C40\u63A7\u5236\u680F -->\r\n      <header class="topbar" id="topbar">\r\n        <div class="topbar-left">\r\n          <button\r\n            id="btn-toggle-sidebar"\r\n            class="btn btn-icon btn-ghost"\r\n            type="button"\r\n            title="\u5C55\u5F00/\u6536\u8D77\u8BBE\u5907\u4E0E ADB \u8FB9\u680F"\r\n            aria-label="\u5C55\u5F00\u6216\u6536\u8D77\u4FA7\u8FB9\u680F"\r\n          >\r\n            \u2630\r\n          </button>\r\n          <span class="brand-mark" aria-hidden="true">LC</span>\r\n          <h1 class="brand-title">Logcatapult</h1>\r\n          <span class="brand-version" id="app-version">v0.1.0</span>\r\n          <span class="status-badge offline" id="adb-status-badge">ADB \u672A\u5C31\u7EEA</span>\r\n          <span class="status-badge" id="capture-status-badge">\u5F85\u673A</span>\r\n        </div>\r\n\r\n        <div class="topbar-center">\r\n          <div class="active-device-pill" id="active-device-pill">\r\n            <strong>\u672A\u9009\u62E9\u8BBE\u5907</strong>\r\n            <span class="mono">\u8BF7\u5728\u5DE6\u4FA7\u8BBE\u5907\u5217\u8868\u8FDE\u63A5 Android \u8BBE\u5907</span>\r\n          </div>\r\n        </div>\r\n\r\n        <div class="topbar-right">\r\n          <div class="zoom-group" role="group" aria-label="\u754C\u9762\u663E\u793A\u6BD4\u4F8B">\r\n            <button id="btn-zoom-out" class="zoom-btn" type="button" title="\u7F29\u5C0F\u754C\u9762\u6BD4\u4F8B">A-</button>\r\n            <button id="btn-zoom-reset" class="zoom-value" type="button" title="\u70B9\u51FB\u6062\u590D 100% \u6807\u51C6\u5927\u5C0F">100%</button>\r\n            <button id="btn-zoom-in" class="zoom-btn" type="button" title="\u653E\u5927\u754C\u9762\u6BD4\u4F8B">A+</button>\r\n          </div>\r\n          <button\r\n            id="btn-wireless-modal"\r\n            class="btn"\r\n            type="button"\r\n            title="\u65E0\u7EBF\u8C03\u8BD5\u8FDE\u63A5\u6216\u914D\u5BF9"\r\n          >\r\n            \u65E0\u7EBF\u8FDE\u63A5\r\n          </button>\r\n          <button\r\n            id="btn-screenshot"\r\n            class="btn"\r\n            type="button"\r\n            title="\u6293\u53D6\u5F53\u524D\u8BBE\u5907\u5C4F\u5E55\u622A\u56FE"\r\n          >\r\n            \u622A\u5C4F\r\n          </button>\r\n          <button\r\n            id="btn-install-apk-modal"\r\n            class="btn"\r\n            type="button"\r\n            title="\u4E0A\u4F20\u5E76\u8986\u76D6\u5B89\u88C5 APK \u6587\u4EF6"\r\n          >\r\n            \u5B89\u88C5 APK\r\n          </button>\r\n          <button\r\n            id="btn-fetch-crash"\r\n            class="btn btn-crash"\r\n            type="button"\r\n            title="\u4E00\u952E\u91C7\u96C6 logcat crash \u4E0E DropBox \u4E2D\u7684 Java / Native \u5D29\u6E83\u53CA ANR \u65E5\u5FD7"\r\n          >\r\n            \u83B7\u53D6\u5D29\u6E83\u65E5\u5FD7\r\n          </button>\r\n          <button\r\n            id="btn-capture-toggle"\r\n            class="btn btn-primary"\r\n            type="button"\r\n          >\r\n            \u5F00\u59CB\u91C7\u96C6\r\n          </button>\r\n        </div>\r\n      </header>\r\n\r\n      <!-- \u4E2D\u90E8\u5DE5\u4F5C\u533A -->\r\n      <main class="workspace">\r\n        <div class="workspace-backdrop hidden" id="workspace-backdrop" aria-hidden="true"></div>\r\n        <!-- \u5DE6\u4FA7\u8BBE\u5907\u4E0E ADB \u5DE5\u5177\u8FB9\u680F -->\r\n        <aside class="sidebar" id="sidebar" aria-label="\u8BBE\u5907\u7BA1\u7406\u4E0E ADB \u5DE5\u5177\u7BB1">\r\n          <section class="panel-section">\r\n            <div class="section-header">\r\n              <h2 class="section-title">\u8BBE\u5907\u5217\u8868</h2>\r\n              <button id="btn-refresh-devices" class="btn btn-sm" type="button">\r\n                \u5237\u65B0\r\n              </button>\r\n            </div>\r\n            <div class="device-list" id="device-list">\r\n              <div class="empty-hint">\u6B63\u5728\u626B\u63CF\u5DF2\u8FDE\u63A5\u7684 Android \u8BBE\u5907...</div>\r\n            </div>\r\n          </section>\r\n\r\n          <section class="panel-section">\r\n            <div class="section-header">\r\n              <h2 class="section-title">\u8BBE\u5907\u6982\u51B5</h2>\r\n              <button id="btn-refresh-details" class="btn btn-sm" type="button">\r\n                \u8BFB\u53D6\r\n              </button>\r\n            </div>\r\n            <div class="info-grid" id="device-info-grid">\r\n              <div class="info-cell">\r\n                <div class="info-label">\u7535\u91CF</div>\r\n                <div class="info-value" id="info-battery">-</div>\r\n              </div>\r\n              <div class="info-cell">\r\n                <div class="info-label">\u5C4F\u5E55</div>\r\n                <div class="info-value" id="info-screen">-</div>\r\n              </div>\r\n              <div class="info-cell">\r\n                <div class="info-label">WLAN IP</div>\r\n                <div class="info-value" id="info-ip">-</div>\r\n              </div>\r\n              <div class="info-cell">\r\n                <div class="info-label">/data \u5B58\u50A8</div>\r\n                <div class="info-value" id="info-storage">-</div>\r\n              </div>\r\n              <div class="info-cell" style="grid-column: span 2;">\r\n                <div class="info-label">\u8FD0\u884C\u65F6\u957F / ABI</div>\r\n                <div class="info-value" id="info-uptime">-</div>\r\n              </div>\r\n            </div>\r\n          </section>\r\n\r\n          <section class="panel-section">\r\n            <div class="section-header">\r\n              <h2 class="section-title">\u5E94\u7528\u7BA1\u7406</h2>\r\n              <button id="btn-load-packages" class="btn btn-sm" type="button">\r\n                \u8BFB\u53D6\u5305\u540D\r\n              </button>\r\n            </div>\r\n            <div class="control-row">\r\n              <input\r\n                id="pkg-action-input"\r\n                class="input"\r\n                type="text"\r\n                list="device-packages-datalist"\r\n                placeholder="\u8F93\u5165\u6216\u9009\u62E9\u5E94\u7528\u5305\u540D"\r\n              />\r\n              <datalist id="device-packages-datalist"></datalist>\r\n              <button\r\n                id="btn-use-pkg-filter"\r\n                class="btn btn-sm"\r\n                type="button"\r\n                title="\u586B\u5165\u9876\u90E8 Logcat \u5305\u540D\u8FC7\u6EE4\u6846"\r\n              >\r\n                \u8FC7\u6EE4\r\n              </button>\r\n            </div>\r\n            <div class="btn-grid-2">\r\n              <button id="btn-pkg-start" class="btn btn-sm" type="button">\u542F\u52A8\u5E94\u7528</button>\r\n              <button id="btn-pkg-stop" class="btn btn-sm" type="button">\u5F3A\u884C\u505C\u6B62</button>\r\n              <button id="btn-pkg-clear" class="btn btn-sm" type="button">\u6E05\u9664\u6570\u636E</button>\r\n              <button id="btn-pkg-info" class="btn btn-sm" type="button">\u5E94\u7528\u8BE6\u60C5</button>\r\n            </div>\r\n          </section>\r\n\r\n          <section class="panel-section">\r\n            <h2 class="section-title">\u9065\u63A7\u4E0E\u6CE8\u5165</h2>\r\n            <div class="btn-grid-3">\r\n              <button id="btn-key-back" class="btn btn-sm" type="button" data-key="BACK">\u8FD4\u56DE</button>\r\n              <button id="btn-key-home" class="btn btn-sm" type="button" data-key="HOME">\u684C\u9762</button>\r\n              <button id="btn-key-recent" class="btn btn-sm" type="button" data-key="APP_SWITCH">\u6700\u8FD1\u4EFB\u52A1</button>\r\n              <button id="btn-key-power" class="btn btn-sm" type="button" data-key="POWER">\u7535\u6E90\u952E</button>\r\n              <button id="btn-key-voldown" class="btn btn-sm" type="button" data-key="VOLUME_DOWN">\u97F3\u91CF -</button>\r\n              <button id="btn-key-volup" class="btn btn-sm" type="button" data-key="VOLUME_UP">\u97F3\u91CF +</button>\r\n            </div>\r\n            <div class="control-row">\r\n              <input\r\n                id="input-inject-text"\r\n                class="input"\r\n                type="text"\r\n                placeholder="\u5411\u8BBE\u5907\u8F93\u5165\u6846\u53D1\u9001\u6587\u672C"\r\n              />\r\n              <button id="btn-inject-text" class="btn btn-sm" type="button">\u8F93\u5165</button>\r\n            </div>\r\n            <div class="control-row">\r\n              <input\r\n                id="input-deeplink"\r\n                class="input"\r\n                type="text"\r\n                placeholder="DeepLink / URL (https://...)"\r\n              />\r\n              <button id="btn-open-deeplink" class="btn btn-sm" type="button">\u6253\u5F00</button>\r\n            </div>\r\n          </section>\r\n\r\n          <section class="panel-section">\r\n            <h2 class="section-title">\u8BBE\u5907\u7EF4\u62A4</h2>\r\n            <div class="btn-grid-2">\r\n              <button id="btn-clear-device-logcat" class="btn btn-sm" type="button">\u6E05\u7A7A\u8BBE\u5907\u65E5\u5FD7</button>\r\n              <button id="btn-enable-tcpip" class="btn btn-sm" type="button">\u5F00\u542F TCP 5555</button>\r\n              <button id="btn-reboot" class="btn btn-sm" type="button">\u91CD\u542F\u8BBE\u5907</button>\r\n              <button id="btn-reboot-recovery" class="btn btn-sm" type="button">\u91CD\u542F Recovery</button>\r\n            </div>\r\n          </section>\r\n        </aside>\r\n        <div class="sidebar-resize-handle" id="sidebar-resize-handle" title="\u62D6\u62FD\u8C03\u6574\u5DE6\u4FA7\u5DE5\u5177\u680F\u5BBD\u5EA6"></div>\r\n\r\n        <!-- \u4E2D\u592E Logcat \u5B9E\u65F6\u6D41\u5DE5\u4F5C\u533A -->\r\n        <section class="logcat-pane" aria-label="\u5B9E\u65F6 Logcat \u65E5\u5FD7\u5DE5\u4F5C\u533A">\r\n          <div class="filter-toolbar">\r\n            <div class="filter-row">\r\n              <label class="field-inline" for="filter-package">\r\n                <span>\u5305\u540D</span>\r\n                <input\r\n                  id="filter-package"\r\n                  class="input filter-input-pkg"\r\n                  type="text"\r\n                  placeholder="\u7559\u7A7A\u91C7\u96C6\u6574\u673A"\r\n                />\r\n              </label>\r\n              <label class="check-chip" for="filter-subproc">\r\n                <input id="filter-subproc" type="checkbox" checked />\r\n                <span>\u542B\u5B50\u8FDB\u7A0B</span>\r\n              </label>\r\n              <label class="check-chip" for="filter-since-now">\r\n                <input id="filter-since-now" type="checkbox" />\r\n                <span>\u4EC5\u65B0\u65E5\u5FD7</span>\r\n              </label>\r\n              <label class="field-inline" for="filter-tags">\r\n                <span>Tag</span>\r\n                <input\r\n                  id="filter-tags"\r\n                  class="input filter-input-tag"\r\n                  type="text"\r\n                  placeholder="\u9017\u53F7\u5206\u9694"\r\n                />\r\n              </label>\r\n              <div class="level-group" id="level-group" role="group" aria-label="\u6700\u4F4E\u65E5\u5FD7\u7EA7\u522B">\r\n                <button type="button" class="level-btn active" data-level="V" id="lvl-btn-V">V</button>\r\n                <button type="button" class="level-btn" data-level="D" id="lvl-btn-D">D</button>\r\n                <button type="button" class="level-btn" data-level="I" id="lvl-btn-I">I</button>\r\n                <button type="button" class="level-btn" data-level="W" id="lvl-btn-W">W</button>\r\n                <button type="button" class="level-btn" data-level="E" id="lvl-btn-E">E</button>\r\n                <button type="button" class="level-btn" data-level="F" id="lvl-btn-F">F</button>\r\n              </div>\r\n              <label class="check-chip" for="buf-main">\r\n                <input id="buf-main" type="checkbox" value="main" checked />\r\n                <span>main</span>\r\n              </label>\r\n              <label class="check-chip" for="buf-crash">\r\n                <input id="buf-crash" type="checkbox" value="crash" checked />\r\n                <span>crash</span>\r\n              </label>\r\n              <label class="check-chip" for="buf-system">\r\n                <input id="buf-system" type="checkbox" value="system" />\r\n                <span>system</span>\r\n              </label>\r\n              <label class="check-chip" for="buf-events">\r\n                <input id="buf-events" type="checkbox" value="events" />\r\n                <span>events</span>\r\n              </label>\r\n              <button id="btn-apply-filter" class="btn btn-sm btn-primary" type="button">\r\n                \u5E94\u7528\u91C7\u96C6\u6761\u4EF6\r\n              </button>\r\n            </div>\r\n\r\n            <div class="filter-row">\r\n              <input\r\n                id="search-keyword"\r\n                class="input filter-input-search"\r\n                type="text"\r\n                placeholder="\u5B9E\u65F6\u7B5B\u9009\u5173\u952E\u5B57 / \u6B63\u5219..."\r\n              />\r\n              <label class="check-chip" for="search-regex">\r\n                <input id="search-regex" type="checkbox" />\r\n                <span>\u6B63\u5219</span>\r\n              </label>\r\n              <input\r\n                id="search-exclude"\r\n                class="input filter-input-exclude"\r\n                type="text"\r\n                placeholder="\u6392\u9664\u8BCD (a,b)"\r\n              />\r\n              <button id="btn-toggle-pause" class="btn btn-sm" type="button">\u6682\u505C\u6EDA\u52A8</button>\r\n              <button id="btn-insert-mark" class="btn btn-sm" type="button">\u63D2\u5165\u6807\u8BB0</button>\r\n              <button id="btn-clear-logs" class="btn btn-sm" type="button">\u6E05\u5C4F</button>\r\n              <button id="btn-export-view" class="btn btn-sm" type="button">\u5BFC\u51FA\u5F53\u524D</button>\r\n              <button id="btn-download-logfile" class="btn btn-sm" type="button">\u4E0B\u8F7D\u843D\u76D8\u6587\u4EF6</button>\r\n              <div class="log-stats" id="log-stats">\r\n                <span id="stat-pids">PID: -</span>\r\n                <span id="stat-lines">0 / 0 \u884C</span>\r\n              </div>\r\n            </div>\r\n          </div>\r\n\r\n          <div class="log-viewport" id="log-viewport">\r\n            <table class="log-table" id="log-table">\r\n              <thead>\r\n                <tr>\r\n                  <th class="col-time">\u65F6\u95F4</th>\r\n                  <th class="col-pid">PID / TID</th>\r\n                  <th class="col-lvl">\u7EA7</th>\r\n                  <th class="col-tag">Tag</th>\r\n                  <th class="col-msg">\u65E5\u5FD7\u5185\u5BB9</th>\r\n                </tr>\r\n              </thead>\r\n              <tbody id="log-tbody"></tbody>\r\n            </table>\r\n            <div class="log-empty-state" id="log-empty-state">\r\n              <p id="log-empty-text">\r\n                \u8FDE\u63A5 Android \u8BBE\u5907\u540E\u70B9\u51FB\u300C\u5F00\u59CB\u91C7\u96C6\u300D\uFF0C\u5373\u53EF\u5B9E\u65F6\u6D41\u5F0F\u67E5\u770B\u5E76\u843D\u76D8\u65E5\u5FD7\uFF1B\u4E5F\u53EF\u76F4\u63A5\u70B9\u51FB\u53F3\u4E0A\u89D2\u300C\u83B7\u53D6\u5D29\u6E83\u65E5\u5FD7\u300D\u6216\u5728\u5E95\u90E8\u547D\u4EE4\u6267\u884C\u53F0\u8FD0\u884C ADB / Shell \u6307\u4EE4\u3002\r\n              </p>\r\n            </div>\r\n          </div>\r\n\r\n          <button\r\n            id="btn-jump-latest"\r\n            class="btn btn-sm btn-primary jump-latest-btn hidden"\r\n            type="button"\r\n          >\r\n            \u8DF3\u81F3\u6700\u65B0\r\n          </button>\r\n        </section>\r\n\r\n        <!-- \u53F3\u4FA7\u65E5\u5FD7\u884C\u8BE6\u60C5\u62BD\u5C49 -->\r\n        <aside class="detail-drawer hidden" id="detail-drawer" aria-label="\u65E5\u5FD7\u884C\u8BE6\u60C5">\r\n          <div class="detail-header">\r\n            <strong class="detail-title">\u65E5\u5FD7\u8BE6\u60C5</strong>\r\n            <button id="btn-close-detail" class="btn btn-sm btn-ghost" type="button">\u5173\u95ED</button>\r\n          </div>\r\n          <div class="detail-body">\r\n            <div class="btn-grid-2">\r\n              <button id="btn-detail-copy" class="btn btn-sm" type="button">\u590D\u5236\u6574\u884C</button>\r\n              <button id="btn-detail-filter-tag" class="btn btn-sm" type="button">\u53EA\u770B\u6B64 Tag</button>\r\n            </div>\r\n            <div class="info-cell">\r\n              <div class="info-label">\u65F6\u95F4 / \u7EA7\u522B / \u8FDB\u7A0B\u7EBF\u7A0B</div>\r\n              <div class="info-value" id="detail-meta-line">-</div>\r\n            </div>\r\n            <div>\r\n              <div class="info-label" style="margin-bottom: 4px;">\u539F\u59CB\u6587\u672C</div>\r\n              <pre class="detail-pre" id="detail-raw"></pre>\r\n            </div>\r\n            <div id="detail-plugin-meta-wrap" class="hidden">\r\n              <div class="info-label" style="margin-bottom: 4px;">\u89E3\u6790\u63D2\u4EF6 Meta</div>\r\n              <pre class="detail-pre" id="detail-plugin-meta"></pre>\r\n            </div>\r\n          </div>\r\n        </aside>\r\n      </main>\r\n\r\n      <!-- \u5E95\u90E8\u547D\u4EE4\u6267\u884C\u53F0 -->\r\n      <section class="console-dock" id="command-console" aria-label="ADB \u4E0E\u8BBE\u5907 Shell \u547D\u4EE4\u6267\u884C\u53F0">\r\n        <div class="console-resize-handle" id="console-resize-handle" title="\u62D6\u62FD\u8C03\u6574\u547D\u4EE4\u6267\u884C\u53F0\u9AD8\u5EA6"></div>\r\n        <div class="console-bar">\r\n          <div class="mode-switch" role="group" aria-label="\u547D\u4EE4\u6267\u884C\u6A21\u5F0F">\r\n            <button id="btn-mode-shell" class="mode-btn active" type="button" data-mode="shell">\r\n              \u8BBE\u5907 Shell\r\n            </button>\r\n            <button id="btn-mode-adb" class="mode-btn" type="button" data-mode="adb">\r\n              \u5BBF\u4E3B\u673A ADB\r\n            </button>\r\n          </div>\r\n          <div class="preset-chips" id="console-presets">\r\n            <button class="chip-btn" type="button" data-mode="shell" data-cmd="dumpsys activity activities | grep -E \'ResumedActivity|mResumed\'">\u9876\u5C42 Activity</button>\r\n            <button class="chip-btn" type="button" data-mode="shell" data-cmd="dumpsys battery">\u7535\u6C60\u4FE1\u606F</button>\r\n            <button class="chip-btn" type="button" data-mode="shell" data-cmd="ip -f inet addr show wlan0">WLAN IP</button>\r\n            <button class="chip-btn" type="button" data-mode="shell" data-cmd="df -h /data">\u78C1\u76D8\u7A7A\u95F4</button>\r\n            <button class="chip-btn" type="button" data-mode="shell" data-cmd="pm list packages -3">\u7B2C\u4E09\u65B9\u5305\u540D</button>\r\n            <button class="chip-btn" type="button" data-mode="adb" data-cmd="version">ADB \u7248\u672C</button>\r\n            <button class="chip-btn" type="button" data-mode="adb" data-cmd="devices -l">devices -l</button>\r\n          </div>\r\n          <button id="btn-clear-console" class="btn btn-sm btn-ghost" type="button">\u6E05\u7A7A\u8F93\u51FA</button>\r\n          <button id="btn-toggle-console" class="btn btn-sm btn-ghost" type="button">\u6536\u8D77</button>\r\n        </div>\r\n\r\n        <div class="console-output" id="console-output">\r\n          <div class="console-entry-meta">\u5C31\u7EEA\uFF1A\u652F\u6301 \u2191 / \u2193 \u56DE\u6EAF\u5386\u53F2\u547D\u4EE4\uFF1B\u300C\u8BBE\u5907 Shell\u300D\u81EA\u52A8\u5B9A\u5411\u5230\u5F53\u524D\u9009\u4E2D\u624B\u673A\uFF0C\u300C\u5BBF\u4E3B\u673A ADB\u300D\u76F4\u63A5\u8C03\u7528\u5185\u7F6E\u6216\u7CFB\u7EDF adb\u3002</div>\r\n        </div>\r\n\r\n        <div class="console-input-row">\r\n          <span class="console-prompt-prefix" id="console-prompt-prefix">shell &gt;</span>\r\n          <input\r\n            id="command-input"\r\n            class="input console-input"\r\n            type="text"\r\n            placeholder="\u8F93\u5165\u8BBE\u5907 Shell \u547D\u4EE4\uFF08\u5982 getprop ro.product.model\uFF09\u6216\u5207\u6362\u81F3\u300C\u5BBF\u4E3B\u673A ADB\u300D\u8FD0\u884C version / devices -l"\r\n            autocomplete="off"\r\n          />\r\n          <button id="btn-run-command" class="btn btn-primary" type="button">\u6267\u884C</button>\r\n          <button id="btn-abort-command" class="btn btn-danger hidden" type="button">\u7EC8\u6B62</button>\r\n        </div>\r\n      </section>\r\n    </div>\r\n\r\n    <!-- \u5D29\u6E83\u65E5\u5FD7\u8BCA\u65AD\u5F39\u7A97 -->\r\n    <div class="modal-backdrop hidden" id="modal-crash" role="dialog" aria-modal="true" aria-labelledby="modal-crash-title">\r\n      <div class="modal-dialog modal-wide">\r\n        <div class="modal-header">\r\n          <h2 id="modal-crash-title">\u5D29\u6E83\u65E5\u5FD7\u8BCA\u65AD\u4E2D\u5FC3</h2>\r\n          <button id="btn-close-crash-modal" class="btn btn-sm btn-ghost" type="button">\u5173\u95ED</button>\r\n        </div>\r\n        <div class="modal-body">\r\n          <div class="crash-meta-bar">\r\n            <span id="crash-summary-text">\u5C1A\u672A\u91C7\u96C6</span>\r\n            <div style="display: flex; align-items: center; gap: 6px;">\r\n              <label class="check-chip" for="crash-filter-pkg-only">\r\n                <input id="crash-filter-pkg-only" type="checkbox" />\r\n                <span>\u4EC5\u770B\u5F53\u524D\u5305\u540D</span>\r\n              </label>\r\n              <button id="btn-refetch-crash" class="btn btn-sm btn-crash" type="button">\u91CD\u65B0\u83B7\u53D6</button>\r\n              <button id="btn-toggle-crash-raw" class="btn btn-sm" type="button">\u67E5\u770B\u539F\u59CB\u62A5\u544A</button>\r\n              <button id="btn-download-crash" class="btn btn-sm btn-primary" type="button">\u4E0B\u8F7D\u5B8C\u6574\u62A5\u544A</button>\r\n            </div>\r\n          </div>\r\n          <div id="crash-incidents-list" style="display: flex; flex-direction: column; gap: 8px;"></div>\r\n          <pre id="crash-raw-view" class="detail-pre hidden" style="max-height: 52vh;"></pre>\r\n        </div>\r\n      </div>\r\n    </div>\r\n\r\n    <!-- \u65E0\u7EBF\u8FDE\u63A5\u4E0E\u914D\u5BF9\u5F39\u7A97 -->\r\n    <div class="modal-backdrop hidden" id="modal-wireless" role="dialog" aria-modal="true" aria-labelledby="modal-wireless-title">\r\n      <div class="modal-dialog">\r\n        <div class="modal-header">\r\n          <h2 id="modal-wireless-title">\u65E0\u7EBF\u8C03\u8BD5\u8FDE\u63A5 / \u914D\u5BF9</h2>\r\n          <button id="btn-close-wireless-modal" class="btn btn-sm btn-ghost" type="button">\u5173\u95ED</button>\r\n        </div>\r\n        <div class="modal-body">\r\n          <div class="form-field">\r\n            <label for="wireless-address">\u8FDE\u63A5\u5730\u5740\uFF08IP:\u7AEF\u53E3\uFF09</label>\r\n            <input id="wireless-address" class="input" type="text" placeholder="\u4F8B\u5982 192.168.1.25:5555" />\r\n          </div>\r\n          <div class="control-row">\r\n            <button id="btn-wireless-connect" class="btn btn-primary" type="button" style="flex: 1;">\u65E0\u7EBF\u8FDE\u63A5 (connect)</button>\r\n            <button id="btn-wireless-disconnect" class="btn" type="button">\u65AD\u5F00 (disconnect)</button>\r\n          </div>\r\n          <hr style="border: none; border-top: 1px solid var(--border-subtle); width: 100%;" />\r\n          <div class="form-field">\r\n            <label for="wireless-pair-address">Android 11+ \u914D\u5BF9\u5730\u5740\uFF08IP:\u914D\u5BF9\u7AEF\u53E3\uFF09</label>\r\n            <input id="wireless-pair-address" class="input" type="text" placeholder="\u4F8B\u5982 192.168.1.25:37123" />\r\n          </div>\r\n          <div class="form-field">\r\n            <label for="wireless-pair-code">6 \u4F4D\u914D\u5BF9\u7801</label>\r\n            <input id="wireless-pair-code" class="input" type="text" maxlength="6" placeholder="\u4F8B\u5982 123456" />\r\n          </div>\r\n          <button id="btn-wireless-pair" class="btn" type="button">\u6267\u884C\u65E0\u7EBF\u914D\u5BF9 (pair)</button>\r\n        </div>\r\n      </div>\r\n    </div>\r\n\r\n    <!-- \u622A\u5C4F\u9884\u89C8\u5F39\u7A97 -->\r\n    <div class="modal-backdrop hidden" id="modal-screenshot" role="dialog" aria-modal="true" aria-labelledby="modal-screenshot-title">\r\n      <div class="modal-dialog modal-wide">\r\n        <div class="modal-header">\r\n          <h2 id="modal-screenshot-title">\u8BBE\u5907\u5B9E\u65F6\u622A\u5C4F\u9884\u89C8</h2>\r\n          <button id="btn-close-screenshot-modal" class="btn btn-sm btn-ghost" type="button">\u5173\u95ED</button>\r\n        </div>\r\n        <div class="modal-body" style="align-items: center;">\r\n          <img id="screenshot-preview-img" class="screenshot-img" alt="\u8BBE\u5907\u622A\u5C4F\u9884\u89C8" />\r\n          <div id="screenshot-saved-path" class="console-entry-meta"></div>\r\n        </div>\r\n        <div class="modal-footer">\r\n          <button id="btn-screenshot-refresh" class="btn" type="button">\u91CD\u65B0\u622A\u5C4F</button>\r\n          <a id="btn-screenshot-download" class="btn btn-primary" download="screenshot.png">\u4E0B\u8F7D PNG</a>\r\n        </div>\r\n      </div>\r\n    </div>\r\n\r\n    <!-- APK \u4E0A\u4F20\u5B89\u88C5\u5F39\u7A97 -->\r\n    <div class="modal-backdrop hidden" id="modal-apk" role="dialog" aria-modal="true" aria-labelledby="modal-apk-title">\r\n      <div class="modal-dialog">\r\n        <div class="modal-header">\r\n          <h2 id="modal-apk-title">\u4E0A\u4F20\u5E76\u5B89\u88C5 APK</h2>\r\n          <button id="btn-close-apk-modal" class="btn btn-sm btn-ghost" type="button">\u5173\u95ED</button>\r\n        </div>\r\n        <div class="modal-body">\r\n          <div class="dropzone" id="apk-dropzone" tabindex="0">\r\n            <div style="font-weight: 600; margin-bottom: 4px;">\u70B9\u51FB\u9009\u62E9\u6216\u62D6\u62FD `.apk` \u6587\u4EF6\u5230\u6B64\u5904</div>\r\n            <div class="dropzone-hint" id="apk-selected-file">\u901A\u8FC7 ADB sync \u7EAF\u534F\u8BAE\u63A8\u9001\u5E76\u8986\u76D6\u5B89\u88C5\uFF08pm install -r\uFF09</div>\r\n          </div>\r\n          <input id="apk-file-input" type="file" accept=".apk" class="hidden" />\r\n        </div>\r\n        <div class="modal-footer">\r\n          <button id="btn-apk-install-submit" class="btn btn-primary" type="button" disabled>\u5F00\u59CB\u5B89\u88C5</button>\r\n        </div>\r\n      </div>\r\n    </div>\r\n\r\n    <!-- \u5371\u9669\u64CD\u4F5C\u4E8C\u6B21\u786E\u8BA4\u5F39\u7A97 -->\r\n    <div class="modal-backdrop hidden" id="modal-confirm" role="dialog" aria-modal="true" aria-labelledby="modal-confirm-title">\r\n      <div class="modal-dialog modal-confirm-dialog">\r\n        <div class="modal-header">\r\n          <h2 id="modal-confirm-title">\u786E\u8BA4\u64CD\u4F5C</h2>\r\n          <button id="btn-confirm-cancel-x" class="btn btn-sm btn-ghost" type="button">\u5173\u95ED</button>\r\n        </div>\r\n        <div class="modal-body">\r\n          <p id="modal-confirm-message" style="margin: 0; line-height: 1.6;"></p>\r\n        </div>\r\n        <div class="modal-footer">\r\n          <button id="btn-confirm-cancel" class="btn" type="button">\u53D6\u6D88</button>\r\n          <button id="btn-confirm-ok" class="btn btn-danger" type="button">\u786E\u8BA4\u6267\u884C</button>\r\n        </div>\r\n      </div>\r\n    </div>\r\n\r\n    <!-- \u53F3\u4E0A\u89D2 Toast \u901A\u77E5\u5BB9\u5668 -->\r\n    <div class="toast-container" id="toast-container" aria-live="polite"></div>\r\n\r\n    <script src="/assets/app.js"></script>\r\n  </body>\r\n</html>\r\n';
+    return '<!doctype html>\n<html lang="zh-CN">\n  <head>\n    <meta charset="utf-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1" />\n    <title>Logcatapult \u63A7\u5236\u53F0 \u2014 Android Logcat \u4E0E ADB \u5DE5\u4F5C\u53F0</title>\n    <meta\n      name="description"\n      content="Logcatapult \u672C\u5730 Web \u53EF\u89C6\u5316\u63A7\u5236\u53F0\uFF1A\u5B9E\u65F6\u8BBE\u5907\u53D1\u73B0\u3001\u6D41\u5F0F Logcat \u8FC7\u6EE4\u91C7\u96C6\u3001\u4E00\u952E\u83B7\u53D6\u5D29\u6E83\u65E5\u5FD7\u3001\u5E38\u7528 ADB \u5DE5\u5177\u7BB1\u4E0E\u5E95\u90E8\u547D\u4EE4\u6267\u884C\u53F0\u3002"\n    />\n    <link rel="stylesheet" href="/assets/styles.css" />\n  </head>\n  <body>\n    <div class="app-shell">\n      <!-- \u9876\u90E8\u5168\u5C40\u63A7\u5236\u680F -->\n      <header class="topbar" id="topbar">\n        <div class="topbar-left">\n          <button\n            id="btn-toggle-sidebar"\n            class="btn btn-icon btn-ghost"\n            type="button"\n            title="\u5C55\u5F00/\u6536\u8D77\u8BBE\u5907\u4E0E ADB \u8FB9\u680F"\n            aria-label="\u5C55\u5F00\u6216\u6536\u8D77\u4FA7\u8FB9\u680F"\n          >\n            \u2630\n          </button>\n          <span class="brand-mark" aria-hidden="true">LC</span>\n          <h1 class="brand-title">Logcatapult</h1>\n          <span class="brand-version" id="app-version">v0.1.0</span>\n          <span class="status-badge offline" id="adb-status-badge">ADB \u672A\u5C31\u7EEA</span>\n          <span class="status-badge" id="capture-status-badge">\u5F85\u673A</span>\n        </div>\n\n        <div class="topbar-center">\n          <div class="active-device-pill" id="active-device-pill">\n            <strong>\u672A\u9009\u62E9\u8BBE\u5907</strong>\n            <span class="mono">\u8BF7\u5728\u5DE6\u4FA7\u8BBE\u5907\u5217\u8868\u8FDE\u63A5 Android \u8BBE\u5907</span>\n          </div>\n        </div>\n\n        <div class="topbar-right">\n          <div class="zoom-group" role="group" aria-label="\u754C\u9762\u663E\u793A\u6BD4\u4F8B">\n            <button id="btn-zoom-out" class="zoom-btn" type="button" title="\u7F29\u5C0F\u754C\u9762\u6BD4\u4F8B">A-</button>\n            <button id="btn-zoom-reset" class="zoom-value" type="button" title="\u70B9\u51FB\u6062\u590D 100% \u6807\u51C6\u5927\u5C0F">100%</button>\n            <button id="btn-zoom-in" class="zoom-btn" type="button" title="\u653E\u5927\u754C\u9762\u6BD4\u4F8B">A+</button>\n          </div>\n          <button\n            id="btn-wireless-modal"\n            class="btn"\n            type="button"\n            title="\u65E0\u7EBF\u8C03\u8BD5\u8FDE\u63A5\u6216\u914D\u5BF9"\n          >\n            \u65E0\u7EBF\u8FDE\u63A5\n          </button>\n          <button\n            id="btn-screenshot"\n            class="btn"\n            type="button"\n            title="\u6293\u53D6\u5F53\u524D\u8BBE\u5907\u5C4F\u5E55\u622A\u56FE"\n          >\n            \u622A\u5C4F\n          </button>\n          <button\n            id="btn-install-apk-modal"\n            class="btn"\n            type="button"\n            title="\u4E0A\u4F20\u5E76\u8986\u76D6\u5B89\u88C5 APK \u6587\u4EF6"\n          >\n            \u5B89\u88C5 APK\n          </button>\n          <button\n            id="btn-fetch-crash"\n            class="btn btn-crash"\n            type="button"\n            title="\u4E00\u952E\u91C7\u96C6 logcat crash \u4E0E DropBox \u4E2D\u7684 Java / Native \u5D29\u6E83\u53CA ANR \u65E5\u5FD7"\n          >\n            \u83B7\u53D6\u5D29\u6E83\u65E5\u5FD7\n          </button>\n          <button\n            id="btn-capture-toggle"\n            class="btn btn-primary"\n            type="button"\n          >\n            \u5F00\u59CB\u91C7\u96C6\n          </button>\n        </div>\n      </header>\n\n      <!-- \u4E2D\u90E8\u5DE5\u4F5C\u533A -->\n      <main class="workspace">\n        <div class="workspace-backdrop hidden" id="workspace-backdrop" aria-hidden="true"></div>\n        <!-- \u5DE6\u4FA7\u8BBE\u5907\u4E0E ADB \u5DE5\u5177\u8FB9\u680F -->\n        <aside class="sidebar" id="sidebar" aria-label="\u8BBE\u5907\u7BA1\u7406\u4E0E ADB \u5DE5\u5177\u7BB1">\n          <section class="panel-section">\n            <div class="section-header">\n              <h2 class="section-title">\u8BBE\u5907\u5217\u8868</h2>\n              <button id="btn-refresh-devices" class="btn btn-sm" type="button">\n                \u5237\u65B0\n              </button>\n            </div>\n            <div class="device-list" id="device-list">\n              <div class="empty-hint">\u6B63\u5728\u626B\u63CF\u5DF2\u8FDE\u63A5\u7684 Android \u8BBE\u5907...</div>\n            </div>\n          </section>\n\n          <section class="panel-section">\n            <div class="section-header">\n              <h2 class="section-title">\u8BBE\u5907\u6982\u51B5</h2>\n              <button id="btn-refresh-details" class="btn btn-sm" type="button">\n                \u8BFB\u53D6\n              </button>\n            </div>\n            <div class="info-grid" id="device-info-grid">\n              <div class="info-cell">\n                <div class="info-label">\u7535\u91CF</div>\n                <div class="info-value" id="info-battery">-</div>\n              </div>\n              <div class="info-cell">\n                <div class="info-label">\u5C4F\u5E55</div>\n                <div class="info-value" id="info-screen">-</div>\n              </div>\n              <div class="info-cell">\n                <div class="info-label">WLAN IP</div>\n                <div class="info-value" id="info-ip">-</div>\n              </div>\n              <div class="info-cell">\n                <div class="info-label">/data \u5B58\u50A8</div>\n                <div class="info-value" id="info-storage">-</div>\n              </div>\n              <div class="info-cell" style="grid-column: span 2;">\n                <div class="info-label">\u8FD0\u884C\u65F6\u957F / ABI</div>\n                <div class="info-value" id="info-uptime">-</div>\n              </div>\n            </div>\n          </section>\n\n          <section class="panel-section">\n            <div class="section-header">\n              <h2 class="section-title">\u5E94\u7528\u7BA1\u7406</h2>\n              <button id="btn-load-packages" class="btn btn-sm" type="button">\n                \u8BFB\u53D6\u5305\u540D\n              </button>\n            </div>\n            <div class="control-row">\n              <input\n                id="pkg-action-input"\n                class="input"\n                type="text"\n                list="device-packages-datalist"\n                placeholder="\u8F93\u5165\u6216\u9009\u62E9\u5E94\u7528\u5305\u540D"\n              />\n              <datalist id="device-packages-datalist"></datalist>\n              <button\n                id="btn-use-pkg-filter"\n                class="btn btn-sm"\n                type="button"\n                title="\u586B\u5165\u9876\u90E8 Logcat \u5305\u540D\u8FC7\u6EE4\u6846"\n              >\n                \u8FC7\u6EE4\n              </button>\n            </div>\n            <div class="btn-grid-2">\n              <button id="btn-pkg-start" class="btn btn-sm" type="button">\u542F\u52A8\u5E94\u7528</button>\n              <button id="btn-pkg-stop" class="btn btn-sm" type="button">\u5F3A\u884C\u505C\u6B62</button>\n              <button id="btn-pkg-clear" class="btn btn-sm" type="button">\u6E05\u9664\u6570\u636E</button>\n              <button id="btn-pkg-info" class="btn btn-sm" type="button">\u5E94\u7528\u8BE6\u60C5</button>\n            </div>\n          </section>\n\n          <section class="panel-section">\n            <h2 class="section-title">\u9065\u63A7\u4E0E\u6CE8\u5165</h2>\n            <div class="btn-grid-3">\n              <button id="btn-key-back" class="btn btn-sm" type="button" data-key="BACK">\u8FD4\u56DE</button>\n              <button id="btn-key-home" class="btn btn-sm" type="button" data-key="HOME">\u684C\u9762</button>\n              <button id="btn-key-recent" class="btn btn-sm" type="button" data-key="APP_SWITCH">\u6700\u8FD1\u4EFB\u52A1</button>\n              <button id="btn-key-power" class="btn btn-sm" type="button" data-key="POWER">\u7535\u6E90\u952E</button>\n              <button id="btn-key-voldown" class="btn btn-sm" type="button" data-key="VOLUME_DOWN">\u97F3\u91CF -</button>\n              <button id="btn-key-volup" class="btn btn-sm" type="button" data-key="VOLUME_UP">\u97F3\u91CF +</button>\n            </div>\n            <div class="control-row">\n              <input\n                id="input-inject-text"\n                class="input"\n                type="text"\n                placeholder="\u5411\u8BBE\u5907\u8F93\u5165\u6846\u53D1\u9001\u6587\u672C"\n              />\n              <button id="btn-inject-text" class="btn btn-sm" type="button">\u8F93\u5165</button>\n            </div>\n            <div class="control-row">\n              <input\n                id="input-deeplink"\n                class="input"\n                type="text"\n                placeholder="DeepLink / URL (https://...)"\n              />\n              <button id="btn-open-deeplink" class="btn btn-sm" type="button">\u6253\u5F00</button>\n            </div>\n          </section>\n\n          <section class="panel-section">\n            <h2 class="section-title">\u8BBE\u5907\u7EF4\u62A4</h2>\n            <div class="btn-grid-2">\n              <button id="btn-clear-device-logcat" class="btn btn-sm" type="button">\u6E05\u7A7A\u8BBE\u5907\u65E5\u5FD7</button>\n              <button id="btn-enable-tcpip" class="btn btn-sm" type="button">\u5F00\u542F TCP 5555</button>\n              <button id="btn-reboot" class="btn btn-sm" type="button">\u91CD\u542F\u8BBE\u5907</button>\n              <button id="btn-reboot-recovery" class="btn btn-sm" type="button">\u91CD\u542F Recovery</button>\n            </div>\n          </section>\n        </aside>\n        <div class="sidebar-resize-handle" id="sidebar-resize-handle" title="\u62D6\u62FD\u8C03\u6574\u5DE6\u4FA7\u5DE5\u5177\u680F\u5BBD\u5EA6"></div>\n\n        <!-- \u4E2D\u592E\u53CC\u89C6\u56FE\u5DE5\u4F5C\u533A\uFF08Logcat / V8 \u534F\u8BAE\u6293\u5305\uFF09 -->\n        <div class="center-workspace">\n          <nav class="workspace-tabs" role="tablist" aria-label="\u5DE5\u4F5C\u533A\u89C6\u56FE\u5207\u6362">\n            <button\n              id="tab-logcat"\n              class="workspace-tab active"\n              type="button"\n              role="tab"\n              aria-selected="true"\n              aria-controls="panel-logcat"\n            >\n              <span>Logcat \u5B9E\u65F6\u6D41</span>\n            </button>\n            <button\n              id="tab-v8"\n              class="workspace-tab"\n              type="button"\n              role="tab"\n              aria-selected="false"\n              aria-controls="panel-v8"\n            >\n              <span>V8 \u534F\u8BAE\u6293\u5305</span>\n              <span class="tab-status-dot idle" id="v8-tab-dot" aria-hidden="true"></span>\n            </button>\n          </nav>\n\n          <div class="workspace-tab-panels">\n            <!-- \u4E2D\u592E Logcat \u5B9E\u65F6\u6D41\u5DE5\u4F5C\u533A -->\n            <section class="logcat-pane" id="panel-logcat" role="tabpanel" aria-labelledby="tab-logcat" aria-label="\u5B9E\u65F6 Logcat \u65E5\u5FD7\u5DE5\u4F5C\u533A">\n          <div class="filter-toolbar">\n            <div class="filter-row">\n              <label class="field-inline" for="filter-package">\n                <span>\u5305\u540D</span>\n                <input\n                  id="filter-package"\n                  class="input filter-input-pkg"\n                  type="text"\n                  placeholder="\u7559\u7A7A\u91C7\u96C6\u6574\u673A"\n                />\n              </label>\n              <label class="check-chip" for="filter-subproc">\n                <input id="filter-subproc" type="checkbox" checked />\n                <span>\u542B\u5B50\u8FDB\u7A0B</span>\n              </label>\n              <label class="check-chip" for="filter-since-now">\n                <input id="filter-since-now" type="checkbox" />\n                <span>\u4EC5\u65B0\u65E5\u5FD7</span>\n              </label>\n              <label class="field-inline" for="filter-tags">\n                <span>Tag</span>\n                <input\n                  id="filter-tags"\n                  class="input filter-input-tag"\n                  type="text"\n                  placeholder="\u9017\u53F7\u5206\u9694"\n                />\n              </label>\n              <div class="level-group" id="level-group" role="group" aria-label="\u6700\u4F4E\u65E5\u5FD7\u7EA7\u522B">\n                <button type="button" class="level-btn active" data-level="V" id="lvl-btn-V">V</button>\n                <button type="button" class="level-btn" data-level="D" id="lvl-btn-D">D</button>\n                <button type="button" class="level-btn" data-level="I" id="lvl-btn-I">I</button>\n                <button type="button" class="level-btn" data-level="W" id="lvl-btn-W">W</button>\n                <button type="button" class="level-btn" data-level="E" id="lvl-btn-E">E</button>\n                <button type="button" class="level-btn" data-level="F" id="lvl-btn-F">F</button>\n              </div>\n              <label class="check-chip" for="buf-main">\n                <input id="buf-main" type="checkbox" value="main" checked />\n                <span>main</span>\n              </label>\n              <label class="check-chip" for="buf-crash">\n                <input id="buf-crash" type="checkbox" value="crash" checked />\n                <span>crash</span>\n              </label>\n              <label class="check-chip" for="buf-system">\n                <input id="buf-system" type="checkbox" value="system" />\n                <span>system</span>\n              </label>\n              <label class="check-chip" for="buf-events">\n                <input id="buf-events" type="checkbox" value="events" />\n                <span>events</span>\n              </label>\n              <button id="btn-apply-filter" class="btn btn-sm btn-primary" type="button">\n                \u5E94\u7528\u91C7\u96C6\u6761\u4EF6\n              </button>\n            </div>\n\n            <div class="filter-row">\n              <input\n                id="search-keyword"\n                class="input filter-input-search"\n                type="text"\n                placeholder="\u5B9E\u65F6\u7B5B\u9009\u5173\u952E\u5B57 / \u6B63\u5219..."\n              />\n              <label class="check-chip" for="search-regex">\n                <input id="search-regex" type="checkbox" />\n                <span>\u6B63\u5219</span>\n              </label>\n              <input\n                id="search-exclude"\n                class="input filter-input-exclude"\n                type="text"\n                placeholder="\u6392\u9664\u8BCD (a,b)"\n              />\n              <button id="btn-toggle-pause" class="btn btn-sm" type="button">\u6682\u505C\u6EDA\u52A8</button>\n              <button id="btn-insert-mark" class="btn btn-sm" type="button">\u63D2\u5165\u6807\u8BB0</button>\n              <button id="btn-clear-logs" class="btn btn-sm" type="button">\u6E05\u5C4F</button>\n              <button id="btn-export-view" class="btn btn-sm" type="button">\u5BFC\u51FA\u5F53\u524D</button>\n              <button id="btn-download-logfile" class="btn btn-sm" type="button">\u4E0B\u8F7D\u843D\u76D8\u6587\u4EF6</button>\n              <div class="log-stats" id="log-stats">\n                <span id="stat-pids">PID: -</span>\n                <span id="stat-lines">0 / 0 \u884C</span>\n              </div>\n            </div>\n          </div>\n\n          <div class="log-viewport" id="log-viewport">\n            <table class="log-table" id="log-table">\n              <thead>\n                <tr>\n                  <th class="col-time">\u65F6\u95F4</th>\n                  <th class="col-pid">PID / TID</th>\n                  <th class="col-lvl">\u7EA7</th>\n                  <th class="col-tag">Tag</th>\n                  <th class="col-msg">\u65E5\u5FD7\u5185\u5BB9</th>\n                </tr>\n              </thead>\n              <tbody id="log-tbody"></tbody>\n            </table>\n            <div class="log-empty-state" id="log-empty-state">\n              <p id="log-empty-text">\n                \u8FDE\u63A5 Android \u8BBE\u5907\u540E\u70B9\u51FB\u300C\u5F00\u59CB\u91C7\u96C6\u300D\uFF0C\u5373\u53EF\u5B9E\u65F6\u6D41\u5F0F\u67E5\u770B\u5E76\u843D\u76D8\u65E5\u5FD7\uFF1B\u4E5F\u53EF\u76F4\u63A5\u70B9\u51FB\u53F3\u4E0A\u89D2\u300C\u83B7\u53D6\u5D29\u6E83\u65E5\u5FD7\u300D\u6216\u5728\u5E95\u90E8\u547D\u4EE4\u6267\u884C\u53F0\u8FD0\u884C ADB / Shell \u6307\u4EE4\u3002\n              </p>\n            </div>\n          </div>\n\n              <button\n                id="btn-jump-latest"\n                class="btn btn-sm btn-primary jump-latest-btn hidden"\n                type="button"\n              >\n                \u8DF3\u81F3\u6700\u65B0\n              </button>\n            </section>\n\n            <!-- \u4E2D\u592E V8 \u534F\u8BAE\u6293\u5305\u5DE5\u4F5C\u533A -->\n            <section class="v8-pane hidden" id="panel-v8" role="tabpanel" aria-labelledby="tab-v8" aria-label="V8 \u534F\u8BAE\u6293\u5305\u5DE5\u4F5C\u533A">\n              <!-- 1. \u63A7\u5236\u5DE5\u5177\u680F -->\n              <div class="v8-toolbar">\n                <div class="filter-row">\n                  <span class="status-badge" id="v8-status-badge">\u5F85\u673A</span>\n                  <label class="field-inline" for="v8-remote-port">\n                    <span>V8 \u7AEF\u53E3</span>\n                    <input\n                      id="v8-remote-port"\n                      class="input v8-input-port"\n                      type="number"\n                      min="1"\n                      max="65535"\n                      value="5959"\n                    />\n                  </label>\n                  <label class="field-inline" for="v8-package-name">\n                    <span>\u5305\u540D</span>\n                    <input\n                      id="v8-package-name"\n                      class="input filter-input-pkg"\n                      type="text"\n                      placeholder="\u51B7\u542F\u52A8\u76EE\u6807\u5305\u540D"\n                    />\n                  </label>\n                  <button\n                    id="btn-v8-sync-pkg"\n                    class="btn btn-sm"\n                    type="button"\n                    title="\u4ECE\u5DE6\u4FA7\u5E94\u7528\u7BA1\u7406\u6216 Logcat \u5305\u540D\u8FC7\u6EE4\u6846\u590D\u5236\u5305\u540D"\n                  >\n                    \u540C\u6B65\u5305\u540D\n                  </button>\n                  <label class="check-chip" for="v8-cold-start">\n                    <input id="v8-cold-start" type="checkbox" />\n                    <span>\u5F3A\u6740\u51B7\u542F\u52A8</span>\n                  </label>\n                  <label class="field-inline" for="v8-ws-framing">\n                    <span>\u62C6\u5305</span>\n                    <select id="v8-ws-framing" class="select v8-select-framing">\n                      <option value="auto" selected>auto \u81EA\u52A8</option>\n                      <option value="hbb">hbb &lt;HBB</option>\n                      <option value="iii">iii &lt;iii</option>\n                      <option value="off">off \u5173\u95ED</option>\n                    </select>\n                  </label>\n                  <label\n                    class="field-inline"\n                    for="v8-connect-mode"\n                    title="\u81EA\u52A8\u6A21\u5F0F\u4F1A\u5148\u67E5 /json\uFF0C\u65E0\u54CD\u5E94\u65F6\u81EA\u52A8\u56DE\u9000\u76F4\u8FDE WS \u5E76\u5206\u5757\u6CE8\u5165\uFF1BLayaBox \u5F15\u64CE\u53EF\u76F4\u63A5\u9009\u300CLayaBox \u76F4\u8FDE\u300D\u8DF3\u8FC7\u7B49\u5F85"\n                  >\n                    <span>\u8FDE\u63A5\u6A21\u5F0F</span>\n                    <select id="v8-connect-mode" class="select v8-select-mode">\n                      <option value="auto" selected>\u81EA\u52A8\uFF08\u6807\u51C6 /json + LayaBox\uFF09</option>\n                      <option value="direct-ws">LayaBox \u76F4\u8FDE WS\uFF08\u8DF3\u8FC7 /json\xB7\u5206\u5757\u6CE8\u5165\uFF09</option>\n                      <option value="cdp-json">\u6807\u51C6 CDP\uFF08\u4EC5 /json \u53D1\u73B0\uFF09</option>\n                    </select>\n                  </label>\n                  <button id="btn-v8-toggle" class="btn btn-sm btn-primary" type="button">\n                    \u5F00\u59CB V8 \u6293\u5305\n                  </button>\n                  <button id="btn-v8-download" class="btn btn-sm" type="button">\n                    \u4E0B\u8F7D raw_events.jsonl\n                  </button>\n                  <button id="btn-v8-clear" class="btn btn-sm" type="button">\n                    \u6E05\u5C4F\n                  </button>\n                </div>\n\n                <div class="filter-row">\n                  <label class="field-inline v8-whitelist-field" for="v8-whitelist">\n                    <span>\u767D\u540D\u5355</span>\n                    <input\n                      id="v8-whitelist"\n                      class="input v8-input-whitelist"\n                      type="text"\n                      value="packageVersion,servList,roleServList,serverInfo,notice,spVersion,decrpytKey"\n                      placeholder="\u9017\u53F7\u5206\u9694\uFF0C\u547D\u4E2D URL \u4E0D\u622A\u65AD"\n                    />\n                  </label>\n                </div>\n\n                <!-- 2. \u9636\u6BB5\u4E66\u7B7E\u680F -->\n                <div class="filter-row v8-mark-bar">\n                  <span class="v8-bar-label">\u9636\u6BB5\u4E66\u7B7E</span>\n                  <button class="chip-btn v8-quick-mark" type="button" data-v8-mark="\u51B7\u542F\u52A8">\u51B7\u542F\u52A8</button>\n                  <button class="chip-btn v8-quick-mark" type="button" data-v8-mark="\u767B\u5F55\u9274\u6743">\u767B\u5F55\u9274\u6743</button>\n                  <button class="chip-btn v8-quick-mark" type="button" data-v8-mark="\u521B\u89D2/\u8F7D\u89D2">\u521B\u89D2/\u8F7D\u89D2</button>\n                  <button class="chip-btn v8-quick-mark" type="button" data-v8-mark="\u8FDB\u4E3B\u57CE">\u8FDB\u4E3B\u57CE</button>\n                  <input\n                    id="v8-mark-input"\n                    class="input v8-input-mark"\n                    type="text"\n                    placeholder="\u81EA\u5B9A\u4E49\u4E66\u7B7E\u6807\u7B7E..."\n                  />\n                  <button id="btn-v8-mark" class="btn btn-sm" type="button">\u6253\u6807</button>\n                  <label class="check-chip" for="v8-sync-logcat">\n                    <input id="v8-sync-logcat" type="checkbox" checked />\n                    <span>\u540C\u6B65 Logcat \u4E66\u7B7E</span>\n                  </label>\n                </div>\n\n                <!-- 3. \u5B9E\u65F6\u72B6\u6001\u4E0E\u767D\u540D\u5355\u547D\u4E2D\u680F -->\n                <div class="v8-status-strip">\n                  <div class="v8-metrics">\n                    <span class="v8-metric" id="v8-stat-local-port">\u672C\u5730\u7AEF\u53E3: -</span>\n                    <span class="v8-metric" id="v8-stat-epoch">epoch: 0</span>\n                    <span class="v8-metric" id="v8-stat-http">HTTP: 0 req / 0 res</span>\n                    <span class="v8-metric" id="v8-stat-ws">WS: 0 \u6D3B\u8DC3 / 0 \u5E27</span>\n                    <span class="v8-metric" id="v8-stat-total">\u603B\u4E8B\u4EF6: 0</span>\n                    <span class="v8-metric v8-half-badge" id="v8-stat-half-packet">\u534A\u5305\u544A\u8B66: 0</span>\n                  </div>\n                  <div class="v8-whitelist-pills" id="v8-whitelist-pills" aria-label="HTTP \u767D\u540D\u5355\u547D\u4E2D\u72B6\u6001"></div>\n                </div>\n\n                <div class="v8-error-banner hidden" id="v8-error-banner" role="alert"></div>\n\n                <!-- 4a. \u4E8B\u4EF6\u6D41\u7B5B\u9009\u680F -->\n                <div class="filter-row v8-filter-bar">\n                  <div class="level-group v8-kind-group" id="v8-kind-group" role="group" aria-label="\u4E8B\u4EF6\u7C7B\u578B\u8FC7\u6EE4">\n                    <button type="button" class="v8-kind-btn active" data-kind="all">\u5168\u90E8</button>\n                    <button type="button" class="v8-kind-btn" data-kind="http">HTTP</button>\n                    <button type="button" class="v8-kind-btn" data-kind="ws">WS</button>\n                    <button type="button" class="v8-kind-btn" data-kind="lifecycle">\u751F\u547D\u5468\u671F</button>\n                    <button type="button" class="v8-kind-btn" data-kind="mark">\u9636\u6BB5\u4E66\u7B7E</button>\n                    <button type="button" class="v8-kind-btn" data-kind="error">\u5F02\u5E38</button>\n                  </div>\n                  <label class="check-chip" for="v8-hide-get" title="\u5728\u5217\u8868\u4E2D\u9690\u85CF\u6240\u6709 GET \u8BF7\u6C42\u4E0E\u54CD\u5E94\uFF08\u4E0D\u5F71\u54CD\u539F\u59CB raw_events.jsonl \u843D\u76D8\uFF09">\n                    <input id="v8-hide-get" type="checkbox" />\n                    <span>\u5C4F\u853D GET</span>\n                  </label>\n                  <label class="check-chip" for="v8-hide-post" title="\u5728\u5217\u8868\u4E2D\u9690\u85CF\u6240\u6709 POST \u8BF7\u6C42\u4E0E\u54CD\u5E94\uFF08\u4E0D\u5F71\u54CD\u539F\u59CB raw_events.jsonl \u843D\u76D8\uFF09">\n                    <input id="v8-hide-post" type="checkbox" />\n                    <span>\u5C4F\u853D POST</span>\n                  </label>\n                  <input\n                    id="v8-filter-conn"\n                    class="input v8-input-conn"\n                    type="text"\n                    placeholder="\u8FC7\u6EE4 connId (\u5982 ws_1)"\n                  />\n                  <input\n                    id="v8-filter-keyword"\n                    class="input filter-input-search"\n                    type="text"\n                    placeholder="\u641C\u7D22 URL / \u6807\u9898 / \u9884\u89C8..."\n                  />\n                  <button id="btn-v8-pause" class="btn btn-sm" type="button">\u6682\u505C\u6EDA\u52A8</button>\n                  <div class="log-stats">\n                    <span id="v8-stat-filtered">0 / 0 \u6761</span>\n                  </div>\n                </div>\n              </div>\n\n              <!-- 4b. \u4E8B\u4EF6\u6D41\u8868\u683C -->\n              <div class="log-viewport v8-viewport" id="v8-viewport">\n                <table class="log-table v8-table" id="v8-table">\n                  <thead>\n                    <tr>\n                      <th class="v8-col-seq">hostSeq</th>\n                      <th class="v8-col-time">\u65F6\u95F4</th>\n                      <th class="v8-col-kind">\u7C7B\u578B</th>\n                      <th class="v8-col-target">\u76EE\u6807 / URL / connId</th>\n                      <th class="v8-col-summary">\u72B6\u6001 / \u65B9\u5411 / \u5927\u5C0F / \u62C6\u5305</th>\n                      <th class="v8-col-preview">\u9884\u89C8</th>\n                    </tr>\n                  </thead>\n                  <tbody id="v8-tbody"></tbody>\n                </table>\n                <div class="log-empty-state" id="v8-empty-state">\n                  <p id="v8-empty-text">\n                    \u5728\u5DE6\u4FA7\u9009\u62E9\u4E00\u53F0\u5728\u7EBF Android \u8BBE\u5907\uFF0C\u786E\u8BA4 V8 Inspector \u7AEF\u53E3\uFF08\u9ED8\u8BA4 5959\uFF09\u540E\u70B9\u51FB\u300C\u5F00\u59CB V8 \u6293\u5305\u300D\u3002\u53EF\u52FE\u9009\u300C\u5F3A\u6740\u51B7\u542F\u52A8\u300D\u914D\u5408\u5305\u540D\u5148\u5EFA\u7ACB\u7AEF\u53E3\u8F6C\u53D1\u518D\u62C9\u8D77\u5E94\u7528\u3002\n                  </p>\n                </div>\n              </div>\n            </section>\n          </div>\n        </div>\n\n        <!-- \u53F3\u4FA7\u65E5\u5FD7\u884C\u8BE6\u60C5\u62BD\u5C49 -->\n        <aside class="detail-drawer hidden" id="detail-drawer" aria-label="\u65E5\u5FD7\u884C\u8BE6\u60C5">\n          <div class="detail-header">\n            <strong class="detail-title">\u65E5\u5FD7\u8BE6\u60C5</strong>\n            <button id="btn-close-detail" class="btn btn-sm btn-ghost" type="button">\u5173\u95ED</button>\n          </div>\n          <div class="detail-body">\n            <div class="btn-grid-2">\n              <button id="btn-detail-copy" class="btn btn-sm" type="button">\u590D\u5236\u6574\u884C</button>\n              <button id="btn-detail-filter-tag" class="btn btn-sm" type="button">\u53EA\u770B\u6B64 Tag</button>\n            </div>\n            <div class="info-cell">\n              <div class="info-label">\u65F6\u95F4 / \u7EA7\u522B / \u8FDB\u7A0B\u7EBF\u7A0B</div>\n              <div class="info-value" id="detail-meta-line">-</div>\n            </div>\n            <div>\n              <div class="info-label" style="margin-bottom: 4px;">\u539F\u59CB\u6587\u672C</div>\n              <pre class="detail-pre" id="detail-raw"></pre>\n            </div>\n            <div id="detail-plugin-meta-wrap" class="hidden">\n              <div class="info-label" style="margin-bottom: 4px;">\u89E3\u6790\u63D2\u4EF6 Meta</div>\n              <pre class="detail-pre" id="detail-plugin-meta"></pre>\n            </div>\n          </div>\n        </aside>\n        <!-- \u53F3\u4FA7 V8 \u4E8B\u4EF6\u8BE6\u60C5\u62BD\u5C49 -->\n        <aside class="detail-drawer hidden" id="v8-detail-drawer" aria-label="V8 \u4E8B\u4EF6\u8BE6\u60C5">\n          <div class="detail-header">\n            <strong class="detail-title">V8 \u4E8B\u4EF6\u8BE6\u60C5</strong>\n            <button id="btn-close-v8-detail" class="btn btn-sm btn-ghost" type="button">\u5173\u95ED</button>\n          </div>\n          <div class="detail-body">\n            <div class="btn-grid-2">\n              <button id="btn-v8-detail-copy-meta" class="btn btn-sm" type="button">\u590D\u5236\u6458\u8981 JSON</button>\n              <button id="btn-v8-detail-copy-preview" class="btn btn-sm" type="button">\u590D\u5236\u9884\u89C8\u6587\u672C</button>\n            </div>\n            <div class="v8-truncated-hint hidden" id="v8-detail-truncated-hint">\n              <span>\u5F53\u524D\u8F7D\u8377\u8FC7\u5927\u6216\u5DF2\u622A\u65AD\uFF08SSE \u4EC5\u63A8\u9001\u524D 4096 \u5B57\u7B26\u9884\u89C8\uFF09\u3002</span>\n              <button id="btn-v8-detail-download" class="btn btn-sm btn-primary" type="button">\u4E0B\u8F7D\u5B8C\u6574 JSONL</button>\n            </div>\n            <div>\n              <div class="info-label" style="margin-bottom: 4px;">\u5143\u6570\u636E</div>\n              <pre class="detail-pre" id="v8-detail-meta"></pre>\n            </div>\n            <div id="v8-detail-headers-wrap" class="hidden">\n              <div class="info-label" style="margin-bottom: 4px;">Headers JSON</div>\n              <pre class="detail-pre" id="v8-detail-headers"></pre>\n            </div>\n            <div id="v8-detail-framehint-wrap" class="hidden">\n              <div class="info-label" style="margin-bottom: 4px;">Sidecar FrameHint JSON</div>\n              <pre class="detail-pre" id="v8-detail-framehint"></pre>\n            </div>\n            <div id="v8-detail-preview-wrap" class="hidden">\n              <div class="info-label" style="margin-bottom: 4px;">\u8F7D\u8377\u9884\u89C8</div>\n              <pre class="detail-pre" id="v8-detail-preview"></pre>\n            </div>\n          </div>\n        </aside>\n      </main>\n\n      <!-- \u5E95\u90E8\u547D\u4EE4\u6267\u884C\u53F0 -->\n      <section class="console-dock" id="command-console" aria-label="ADB \u4E0E\u8BBE\u5907 Shell \u547D\u4EE4\u6267\u884C\u53F0">\n        <div class="console-resize-handle" id="console-resize-handle" title="\u62D6\u62FD\u8C03\u6574\u547D\u4EE4\u6267\u884C\u53F0\u9AD8\u5EA6"></div>\n        <div class="console-bar">\n          <div class="mode-switch" role="group" aria-label="\u547D\u4EE4\u6267\u884C\u6A21\u5F0F">\n            <button id="btn-mode-shell" class="mode-btn active" type="button" data-mode="shell">\n              \u8BBE\u5907 Shell\n            </button>\n            <button id="btn-mode-adb" class="mode-btn" type="button" data-mode="adb">\n              \u5BBF\u4E3B\u673A ADB\n            </button>\n          </div>\n          <div class="preset-chips" id="console-presets">\n            <button class="chip-btn" type="button" data-mode="shell" data-cmd="dumpsys activity activities | grep -E \'ResumedActivity|mResumed\'">\u9876\u5C42 Activity</button>\n            <button class="chip-btn" type="button" data-mode="shell" data-cmd="dumpsys battery">\u7535\u6C60\u4FE1\u606F</button>\n            <button class="chip-btn" type="button" data-mode="shell" data-cmd="ip -f inet addr show wlan0">WLAN IP</button>\n            <button class="chip-btn" type="button" data-mode="shell" data-cmd="df -h /data">\u78C1\u76D8\u7A7A\u95F4</button>\n            <button class="chip-btn" type="button" data-mode="shell" data-cmd="pm list packages -3">\u7B2C\u4E09\u65B9\u5305\u540D</button>\n            <button class="chip-btn" type="button" data-mode="adb" data-cmd="version">ADB \u7248\u672C</button>\n            <button class="chip-btn" type="button" data-mode="adb" data-cmd="devices -l">devices -l</button>\n          </div>\n          <button id="btn-clear-console" class="btn btn-sm btn-ghost" type="button">\u6E05\u7A7A\u8F93\u51FA</button>\n          <button id="btn-toggle-console" class="btn btn-sm btn-ghost" type="button">\u6536\u8D77</button>\n        </div>\n\n        <div class="console-output" id="console-output">\n          <div class="console-entry-meta">\u5C31\u7EEA\uFF1A\u652F\u6301 \u2191 / \u2193 \u56DE\u6EAF\u5386\u53F2\u547D\u4EE4\uFF1B\u300C\u8BBE\u5907 Shell\u300D\u81EA\u52A8\u5B9A\u5411\u5230\u5F53\u524D\u9009\u4E2D\u624B\u673A\uFF0C\u300C\u5BBF\u4E3B\u673A ADB\u300D\u76F4\u63A5\u8C03\u7528\u5185\u7F6E\u6216\u7CFB\u7EDF adb\u3002</div>\n        </div>\n\n        <div class="console-input-row">\n          <span class="console-prompt-prefix" id="console-prompt-prefix">shell &gt;</span>\n          <input\n            id="command-input"\n            class="input console-input"\n            type="text"\n            placeholder="\u8F93\u5165\u8BBE\u5907 Shell \u547D\u4EE4\uFF08\u5982 getprop ro.product.model\uFF09\u6216\u5207\u6362\u81F3\u300C\u5BBF\u4E3B\u673A ADB\u300D\u8FD0\u884C version / devices -l"\n            autocomplete="off"\n          />\n          <button id="btn-run-command" class="btn btn-primary" type="button">\u6267\u884C</button>\n          <button id="btn-abort-command" class="btn btn-danger hidden" type="button">\u7EC8\u6B62</button>\n        </div>\n      </section>\n    </div>\n\n    <!-- \u5D29\u6E83\u65E5\u5FD7\u8BCA\u65AD\u5F39\u7A97 -->\n    <div class="modal-backdrop hidden" id="modal-crash" role="dialog" aria-modal="true" aria-labelledby="modal-crash-title">\n      <div class="modal-dialog modal-wide">\n        <div class="modal-header">\n          <h2 id="modal-crash-title">\u5D29\u6E83\u65E5\u5FD7\u8BCA\u65AD\u4E2D\u5FC3</h2>\n          <button id="btn-close-crash-modal" class="btn btn-sm btn-ghost" type="button">\u5173\u95ED</button>\n        </div>\n        <div class="modal-body">\n          <div class="crash-meta-bar">\n            <span id="crash-summary-text">\u5C1A\u672A\u91C7\u96C6</span>\n            <div style="display: flex; align-items: center; gap: 6px;">\n              <label class="check-chip" for="crash-filter-pkg-only">\n                <input id="crash-filter-pkg-only" type="checkbox" />\n                <span>\u4EC5\u770B\u5F53\u524D\u5305\u540D</span>\n              </label>\n              <button id="btn-refetch-crash" class="btn btn-sm btn-crash" type="button">\u91CD\u65B0\u83B7\u53D6</button>\n              <button id="btn-toggle-crash-raw" class="btn btn-sm" type="button">\u67E5\u770B\u539F\u59CB\u62A5\u544A</button>\n              <button id="btn-download-crash" class="btn btn-sm btn-primary" type="button">\u4E0B\u8F7D\u5B8C\u6574\u62A5\u544A</button>\n            </div>\n          </div>\n          <div id="crash-incidents-list" style="display: flex; flex-direction: column; gap: 8px;"></div>\n          <pre id="crash-raw-view" class="detail-pre hidden" style="max-height: 52vh;"></pre>\n        </div>\n      </div>\n    </div>\n\n    <!-- \u65E0\u7EBF\u8FDE\u63A5\u4E0E\u914D\u5BF9\u5F39\u7A97 -->\n    <div class="modal-backdrop hidden" id="modal-wireless" role="dialog" aria-modal="true" aria-labelledby="modal-wireless-title">\n      <div class="modal-dialog">\n        <div class="modal-header">\n          <h2 id="modal-wireless-title">\u65E0\u7EBF\u8C03\u8BD5\u8FDE\u63A5 / \u914D\u5BF9</h2>\n          <button id="btn-close-wireless-modal" class="btn btn-sm btn-ghost" type="button">\u5173\u95ED</button>\n        </div>\n        <div class="modal-body">\n          <div class="form-field">\n            <label for="wireless-address">\u8FDE\u63A5\u5730\u5740\uFF08IP:\u7AEF\u53E3\uFF09</label>\n            <input id="wireless-address" class="input" type="text" placeholder="\u4F8B\u5982 192.168.1.25:5555" />\n          </div>\n          <div class="control-row">\n            <button id="btn-wireless-connect" class="btn btn-primary" type="button" style="flex: 1;">\u65E0\u7EBF\u8FDE\u63A5 (connect)</button>\n            <button id="btn-wireless-disconnect" class="btn" type="button">\u65AD\u5F00 (disconnect)</button>\n          </div>\n          <hr style="border: none; border-top: 1px solid var(--border-subtle); width: 100%;" />\n          <div class="form-field">\n            <label for="wireless-pair-address">Android 11+ \u914D\u5BF9\u5730\u5740\uFF08IP:\u914D\u5BF9\u7AEF\u53E3\uFF09</label>\n            <input id="wireless-pair-address" class="input" type="text" placeholder="\u4F8B\u5982 192.168.1.25:37123" />\n          </div>\n          <div class="form-field">\n            <label for="wireless-pair-code">6 \u4F4D\u914D\u5BF9\u7801</label>\n            <input id="wireless-pair-code" class="input" type="text" maxlength="6" placeholder="\u4F8B\u5982 123456" />\n          </div>\n          <button id="btn-wireless-pair" class="btn" type="button">\u6267\u884C\u65E0\u7EBF\u914D\u5BF9 (pair)</button>\n        </div>\n      </div>\n    </div>\n\n    <!-- \u622A\u5C4F\u9884\u89C8\u5F39\u7A97 -->\n    <div class="modal-backdrop hidden" id="modal-screenshot" role="dialog" aria-modal="true" aria-labelledby="modal-screenshot-title">\n      <div class="modal-dialog modal-wide">\n        <div class="modal-header">\n          <h2 id="modal-screenshot-title">\u8BBE\u5907\u5B9E\u65F6\u622A\u5C4F\u9884\u89C8</h2>\n          <button id="btn-close-screenshot-modal" class="btn btn-sm btn-ghost" type="button">\u5173\u95ED</button>\n        </div>\n        <div class="modal-body" style="align-items: center;">\n          <img id="screenshot-preview-img" class="screenshot-img" alt="\u8BBE\u5907\u622A\u5C4F\u9884\u89C8" />\n          <div id="screenshot-saved-path" class="console-entry-meta"></div>\n        </div>\n        <div class="modal-footer">\n          <button id="btn-screenshot-refresh" class="btn" type="button">\u91CD\u65B0\u622A\u5C4F</button>\n          <a id="btn-screenshot-download" class="btn btn-primary" download="screenshot.png">\u4E0B\u8F7D PNG</a>\n        </div>\n      </div>\n    </div>\n\n    <!-- APK \u4E0A\u4F20\u5B89\u88C5\u5F39\u7A97 -->\n    <div class="modal-backdrop hidden" id="modal-apk" role="dialog" aria-modal="true" aria-labelledby="modal-apk-title">\n      <div class="modal-dialog">\n        <div class="modal-header">\n          <h2 id="modal-apk-title">\u4E0A\u4F20\u5E76\u5B89\u88C5 APK</h2>\n          <button id="btn-close-apk-modal" class="btn btn-sm btn-ghost" type="button">\u5173\u95ED</button>\n        </div>\n        <div class="modal-body">\n          <div class="dropzone" id="apk-dropzone" tabindex="0">\n            <div style="font-weight: 600; margin-bottom: 4px;">\u70B9\u51FB\u9009\u62E9\u6216\u62D6\u62FD `.apk` \u6587\u4EF6\u5230\u6B64\u5904</div>\n            <div class="dropzone-hint" id="apk-selected-file">\u901A\u8FC7 ADB sync \u7EAF\u534F\u8BAE\u63A8\u9001\u5E76\u8986\u76D6\u5B89\u88C5\uFF08pm install -r\uFF09</div>\n          </div>\n          <input id="apk-file-input" type="file" accept=".apk" class="hidden" />\n        </div>\n        <div class="modal-footer">\n          <button id="btn-apk-install-submit" class="btn btn-primary" type="button" disabled>\u5F00\u59CB\u5B89\u88C5</button>\n        </div>\n      </div>\n    </div>\n\n    <!-- \u5371\u9669\u64CD\u4F5C\u4E8C\u6B21\u786E\u8BA4\u5F39\u7A97 -->\n    <div class="modal-backdrop hidden" id="modal-confirm" role="dialog" aria-modal="true" aria-labelledby="modal-confirm-title">\n      <div class="modal-dialog modal-confirm-dialog">\n        <div class="modal-header">\n          <h2 id="modal-confirm-title">\u786E\u8BA4\u64CD\u4F5C</h2>\n          <button id="btn-confirm-cancel-x" class="btn btn-sm btn-ghost" type="button">\u5173\u95ED</button>\n        </div>\n        <div class="modal-body">\n          <p id="modal-confirm-message" style="margin: 0; line-height: 1.6;"></p>\n        </div>\n        <div class="modal-footer">\n          <button id="btn-confirm-cancel" class="btn" type="button">\u53D6\u6D88</button>\n          <button id="btn-confirm-ok" class="btn btn-danger" type="button">\u786E\u8BA4\u6267\u884C</button>\n        </div>\n      </div>\n    </div>\n\n    <!-- \u53F3\u4E0A\u89D2 Toast \u901A\u77E5\u5BB9\u5668 -->\n    <div class="toast-container" id="toast-container" aria-live="polite"></div>\n\n    <script src="/assets/app.js"></script>\n  </body>\n</html>\n';
   }
   return readFileSync2(new URL("./ui/index.html", import.meta.url), "utf8");
 }
 function getPanelCss() {
   if (true) {
-    return '/* Logcatapult Web Console Design System - Deep Slate Carbon + Cyan-Teal (Desktop Comfort Scale) */\r\n\r\n:root {\r\n  --bg-app: hsl(218, 19%, 9%);\r\n  --bg-surface: hsl(218, 17%, 12%);\r\n  --bg-elevated: hsl(218, 15%, 16%);\r\n  --bg-input: hsl(218, 18%, 10%);\r\n  --bg-hover: hsl(218, 14%, 20%);\r\n  --bg-selected: hsla(188, 76%, 44%, 0.14);\r\n\r\n  --border-subtle: hsl(218, 14%, 19%);\r\n  --border-default: hsl(218, 13%, 24%);\r\n  --border-strong: hsl(218, 12%, 31%);\r\n\r\n  --text-primary: hsl(210, 22%, 93%);\r\n  --text-secondary: hsl(214, 13%, 72%);\r\n  --text-muted: hsl(214, 10%, 54%);\r\n\r\n  --accent: hsl(188, 76%, 44%);\r\n  --accent-hover: hsl(188, 80%, 51%);\r\n  --accent-soft: hsla(188, 76%, 44%, 0.15);\r\n  --accent-text: hsl(192, 85%, 72%);\r\n\r\n  --ok: hsl(156, 62%, 44%);\r\n  --ok-soft: hsla(156, 62%, 44%, 0.16);\r\n  --warn: hsl(38, 92%, 56%);\r\n  --warn-soft: hsla(38, 92%, 56%, 0.16);\r\n  --danger: hsl(4, 78%, 58%);\r\n  --danger-hover: hsl(4, 82%, 63%);\r\n  --danger-soft: hsla(4, 78%, 58%, 0.16);\r\n\r\n  --lvl-v: hsl(214, 14%, 62%);\r\n  --lvl-d: hsl(204, 82%, 66%);\r\n  --lvl-i: hsl(156, 60%, 56%);\r\n  --lvl-w: hsl(38, 92%, 62%);\r\n  --lvl-e: hsl(4, 84%, 66%);\r\n  --lvl-f: hsl(352, 92%, 96%);\r\n  --lvl-f-bg: hsl(352, 68%, 42%);\r\n\r\n  --font-sans: "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;\r\n  --font-mono: "JetBrains Mono", "SF Mono", "Cascadia Code", "Fira Code", ui-monospace, Menlo, Consolas, monospace;\r\n\r\n  --radius-xs: 5px;\r\n  --radius-sm: 7px;\r\n  --radius-md: 10px;\r\n  --radius-lg: 14px;\r\n\r\n  --shadow-sm: 0 2px 6px hsla(220, 40%, 3%, 0.38);\r\n  --shadow-lg: 0 20px 54px hsla(220, 45%, 2%, 0.68);\r\n\r\n  --topbar-height: 64px;\r\n  --sidebar-width: 360px;\r\n  --console-height: 260px;\r\n}\r\n\r\n*,\r\n*::before,\r\n*::after {\r\n  box-sizing: border-box;\r\n}\r\n\r\nhtml,\r\nbody {\r\n  height: 100%;\r\n  margin: 0;\r\n  padding: 0;\r\n  background-color: var(--bg-app);\r\n  color: var(--text-primary);\r\n  font-family: var(--font-sans);\r\n  font-size: 15px;\r\n  line-height: 1.5;\r\n  -webkit-font-smoothing: antialiased;\r\n  overflow: hidden;\r\n}\r\n\r\nbutton,\r\ninput,\r\nselect,\r\ntextarea {\r\n  font-family: inherit;\r\n  font-size: inherit;\r\n  color: inherit;\r\n}\r\n\r\n.hidden {\r\n  display: none !important;\r\n}\r\n\r\n/* Shell Layout - fixed inset:0 avoids 100vh overflow when CSS zoom is applied */\r\n.app-shell {\r\n  position: fixed;\r\n  inset: 0;\r\n  display: flex;\r\n  flex-direction: column;\r\n  overflow: hidden;\r\n}\r\n\r\n/* Topbar */\r\n.topbar {\r\n  height: var(--topbar-height);\r\n  min-height: var(--topbar-height);\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: space-between;\r\n  gap: 14px;\r\n  padding: 0 18px;\r\n  background: linear-gradient(180deg, hsl(218, 17%, 14%) 0%, hsl(218, 17%, 12%) 100%);\r\n  border-bottom: 1px solid var(--border-default);\r\n  z-index: 20;\r\n}\r\n\r\n.topbar-left,\r\n.topbar-center,\r\n.topbar-right {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 10px;\r\n  min-width: 0;\r\n}\r\n\r\n.topbar-center {\r\n  flex: 1;\r\n  justify-content: center;\r\n  overflow: hidden;\r\n}\r\n\r\n.brand-mark {\r\n  width: 34px;\r\n  height: 34px;\r\n  border-radius: var(--radius-sm);\r\n  background: var(--accent-soft);\r\n  border: 1px solid hsla(188, 76%, 44%, 0.35);\r\n  display: inline-flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  color: var(--accent-text);\r\n  font-family: var(--font-mono);\r\n  font-weight: 700;\r\n  font-size: 14px;\r\n  flex-shrink: 0;\r\n}\r\n\r\n.brand-title {\r\n  margin: 0;\r\n  font-size: 18px;\r\n  font-weight: 700;\r\n  letter-spacing: -0.02em;\r\n  color: var(--text-primary);\r\n  white-space: nowrap;\r\n}\r\n\r\n.brand-version {\r\n  font-size: 12.5px;\r\n  color: var(--text-muted);\r\n  font-family: var(--font-mono);\r\n}\r\n\r\n.status-badge {\r\n  display: inline-flex;\r\n  align-items: center;\r\n  gap: 7px;\r\n  padding: 5px 12px;\r\n  border-radius: var(--radius-xs);\r\n  font-size: 13px;\r\n  font-weight: 500;\r\n  white-space: nowrap;\r\n  border: 1px solid var(--border-subtle);\r\n  background: var(--bg-elevated);\r\n  color: var(--text-secondary);\r\n}\r\n\r\n.status-badge::before {\r\n  content: "";\r\n  width: 8px;\r\n  height: 8px;\r\n  border-radius: 50%;\r\n  background: var(--text-muted);\r\n}\r\n\r\n.status-badge.online {\r\n  color: hsl(156, 68%, 72%);\r\n  background: var(--ok-soft);\r\n  border-color: hsla(156, 62%, 44%, 0.3);\r\n}\r\n\r\n.status-badge.online::before {\r\n  background: var(--ok);\r\n}\r\n\r\n.status-badge.offline,\r\n.status-badge.error {\r\n  color: hsl(4, 84%, 76%);\r\n  background: var(--danger-soft);\r\n  border-color: hsla(4, 78%, 58%, 0.3);\r\n}\r\n\r\n.status-badge.offline::before,\r\n.status-badge.error::before {\r\n  background: var(--danger);\r\n}\r\n\r\n.status-badge.capturing {\r\n  color: var(--accent-text);\r\n  background: var(--accent-soft);\r\n  border-color: hsla(188, 76%, 44%, 0.35);\r\n}\r\n\r\n.status-badge.capturing::before {\r\n  background: var(--accent);\r\n}\r\n\r\n.active-device-pill {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 10px;\r\n  max-width: 100%;\r\n  padding: 7px 14px;\r\n  border-radius: var(--radius-sm);\r\n  background: var(--bg-input);\r\n  border: 1px solid var(--border-default);\r\n  font-size: 14px;\r\n  color: var(--text-secondary);\r\n  overflow: hidden;\r\n  text-overflow: ellipsis;\r\n  white-space: nowrap;\r\n}\r\n\r\n.active-device-pill strong {\r\n  color: var(--text-primary);\r\n  font-weight: 600;\r\n}\r\n\r\n.active-device-pill .mono {\r\n  font-family: var(--font-mono);\r\n  font-size: 13px;\r\n  color: var(--text-muted);\r\n}\r\n\r\n/* UI Zoom Control */\r\n.zoom-group {\r\n  display: inline-flex;\r\n  align-items: center;\r\n  height: 38px;\r\n  border: 1px solid var(--border-default);\r\n  border-radius: var(--radius-sm);\r\n  overflow: hidden;\r\n  background: var(--bg-input);\r\n  flex-shrink: 0;\r\n}\r\n\r\n.zoom-btn,\r\n.zoom-value {\r\n  height: 100%;\r\n  border: none;\r\n  background: transparent;\r\n  color: var(--text-secondary);\r\n  font-size: 13px;\r\n  font-weight: 600;\r\n  cursor: pointer;\r\n  padding: 0 9px;\r\n  transition: background-color 140ms ease, color 140ms ease;\r\n}\r\n\r\n.zoom-value {\r\n  font-family: var(--font-mono);\r\n  min-width: 52px;\r\n  border-left: 1px solid var(--border-subtle);\r\n  border-right: 1px solid var(--border-subtle);\r\n  color: var(--text-primary);\r\n}\r\n\r\n.zoom-btn:hover,\r\n.zoom-value:hover {\r\n  background: var(--bg-hover);\r\n  color: var(--text-primary);\r\n}\r\n\r\n/* Buttons */\r\n.btn {\r\n  display: inline-flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  gap: 7px;\r\n  height: 38px;\r\n  padding: 0 15px;\r\n  border-radius: var(--radius-sm);\r\n  border: 1px solid var(--border-default);\r\n  background: var(--bg-elevated);\r\n  color: var(--text-primary);\r\n  font-size: 14px;\r\n  font-weight: 500;\r\n  cursor: pointer;\r\n  white-space: nowrap;\r\n  transition: background-color 140ms ease, border-color 140ms ease, transform 80ms ease;\r\n}\r\n\r\n.btn:hover:not(:disabled) {\r\n  background: var(--bg-hover);\r\n  border-color: var(--border-strong);\r\n}\r\n\r\n.btn:active:not(:disabled) {\r\n  transform: translateY(1px);\r\n}\r\n\r\n.btn:disabled {\r\n  opacity: 0.45;\r\n  cursor: not-allowed;\r\n}\r\n\r\n.btn-sm {\r\n  height: 34px;\r\n  padding: 0 12px;\r\n  font-size: 13.5px;\r\n}\r\n\r\n.btn-icon {\r\n  width: 38px;\r\n  height: 38px;\r\n  padding: 0;\r\n  font-size: 18px;\r\n}\r\n\r\n.btn-primary {\r\n  background: var(--accent);\r\n  border-color: hsla(188, 76%, 55%, 0.45);\r\n  color: hsl(218, 30%, 8%);\r\n  font-weight: 600;\r\n}\r\n\r\n.btn-primary:hover:not(:disabled) {\r\n  background: var(--accent-hover);\r\n  border-color: hsla(188, 80%, 62%, 0.55);\r\n}\r\n\r\n.btn-danger {\r\n  background: var(--danger);\r\n  border-color: hsla(4, 78%, 68%, 0.45);\r\n  color: hsl(0, 0%, 100%);\r\n  font-weight: 600;\r\n}\r\n\r\n.btn-danger:hover:not(:disabled) {\r\n  background: var(--danger-hover);\r\n}\r\n\r\n.btn-crash {\r\n  background: hsla(4, 78%, 58%, 0.16);\r\n  border-color: hsla(4, 78%, 58%, 0.5);\r\n  color: hsl(4, 88%, 78%);\r\n  font-weight: 600;\r\n}\r\n\r\n.btn-crash:hover:not(:disabled) {\r\n  background: hsla(4, 78%, 58%, 0.28);\r\n  border-color: hsla(4, 78%, 62%, 0.72);\r\n  color: hsl(0, 0%, 98%);\r\n}\r\n\r\n.btn-ghost {\r\n  background: transparent;\r\n  border-color: transparent;\r\n  color: var(--text-secondary);\r\n}\r\n\r\n.btn-ghost:hover:not(:disabled) {\r\n  background: var(--bg-hover);\r\n  color: var(--text-primary);\r\n}\r\n\r\n.btn-active {\r\n  background: var(--accent-soft);\r\n  border-color: hsla(188, 76%, 44%, 0.55);\r\n  color: var(--accent-text);\r\n}\r\n\r\n/* Inputs */\r\n.input,\r\n.select,\r\n.textarea {\r\n  height: 36px;\r\n  padding: 0 12px;\r\n  border-radius: var(--radius-xs);\r\n  border: 1px solid var(--border-default);\r\n  background: var(--bg-input);\r\n  color: var(--text-primary);\r\n  font-size: 14px;\r\n  outline: none;\r\n  min-width: 0;\r\n  transition: border-color 140ms ease;\r\n}\r\n\r\n.input:focus,\r\n.select:focus,\r\n.textarea:focus {\r\n  border-color: var(--accent);\r\n}\r\n\r\n.input::placeholder,\r\n.textarea::placeholder {\r\n  color: var(--text-muted);\r\n}\r\n\r\n.textarea {\r\n  height: auto;\r\n  padding: 10px 12px;\r\n  resize: vertical;\r\n  font-family: var(--font-mono);\r\n  font-size: 13.5px;\r\n}\r\n\r\n/* Main Workspace */\r\n.workspace {\r\n  position: relative;\r\n  flex: 1;\r\n  min-height: 0;\r\n  display: flex;\r\n  overflow: hidden;\r\n}\r\n\r\n.workspace-backdrop {\r\n  position: absolute;\r\n  inset: 0;\r\n  background: hsla(220, 35%, 4%, 0.58);\r\n  backdrop-filter: blur(2px);\r\n  z-index: 25;\r\n}\r\n\r\n/* Left Sidebar */\r\n.sidebar {\r\n  width: var(--sidebar-width);\r\n  min-width: 280px;\r\n  max-width: 560px;\r\n  flex-shrink: 0;\r\n  background: var(--bg-surface);\r\n  border-right: 1px solid var(--border-default);\r\n  display: flex;\r\n  flex-direction: column;\r\n  overflow-y: auto;\r\n  padding: 15px;\r\n  gap: 16px;\r\n}\r\n\r\n.sidebar.collapsed {\r\n  display: none;\r\n}\r\n\r\n.sidebar-resize-handle {\r\n  width: 5px;\r\n  cursor: ew-resize;\r\n  touch-action: none;\r\n  background: transparent;\r\n  flex-shrink: 0;\r\n  transition: background-color 120ms ease;\r\n}\r\n\r\n.sidebar-resize-handle:hover {\r\n  background: hsla(188, 76%, 44%, 0.45);\r\n}\r\n\r\n.sidebar.collapsed + .sidebar-resize-handle {\r\n  display: none;\r\n}\r\n\r\n.panel-section {\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 10px;\r\n  padding-bottom: 16px;\r\n  border-bottom: 1px solid var(--border-subtle);\r\n}\r\n\r\n.panel-section:last-child {\r\n  border-bottom: none;\r\n  padding-bottom: 6px;\r\n}\r\n\r\n.section-header {\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: space-between;\r\n  gap: 8px;\r\n}\r\n\r\n.section-title {\r\n  margin: 0;\r\n  font-size: 13.5px;\r\n  font-weight: 650;\r\n  text-transform: uppercase;\r\n  letter-spacing: 0.04em;\r\n  color: var(--text-secondary);\r\n}\r\n\r\n/* Device Cards */\r\n.device-list {\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 8px;\r\n}\r\n\r\n.device-card {\r\n  width: 100%;\r\n  text-align: left;\r\n  padding: 11px 13px;\r\n  border-radius: var(--radius-sm);\r\n  border: 1px solid var(--border-subtle);\r\n  background: var(--bg-elevated);\r\n  cursor: pointer;\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 6px;\r\n  transition: background-color 140ms ease, border-color 140ms ease;\r\n}\r\n\r\n.device-card:hover {\r\n  background: var(--bg-hover);\r\n  border-color: var(--border-strong);\r\n}\r\n\r\n.device-card.selected {\r\n  background: var(--bg-selected);\r\n  border-color: hsla(188, 76%, 44%, 0.6);\r\n}\r\n\r\n.device-card-top {\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: space-between;\r\n  gap: 8px;\r\n}\r\n\r\n.device-card-name {\r\n  font-size: 14.5px;\r\n  font-weight: 600;\r\n  color: var(--text-primary);\r\n  overflow: hidden;\r\n  text-overflow: ellipsis;\r\n  white-space: nowrap;\r\n}\r\n\r\n.device-tag {\r\n  font-size: 12px;\r\n  font-family: var(--font-mono);\r\n  padding: 2px 8px;\r\n  border-radius: 4px;\r\n  background: var(--bg-input);\r\n  border: 1px solid var(--border-subtle);\r\n  color: var(--text-secondary);\r\n  flex-shrink: 0;\r\n}\r\n\r\n.device-tag.ready {\r\n  color: hsl(156, 65%, 68%);\r\n  border-color: hsla(156, 62%, 44%, 0.35);\r\n}\r\n\r\n.device-tag.warn {\r\n  color: hsl(38, 92%, 70%);\r\n  border-color: hsla(38, 92%, 56%, 0.35);\r\n}\r\n\r\n.device-card-meta {\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: space-between;\r\n  gap: 8px;\r\n  font-size: 12.5px;\r\n  color: var(--text-muted);\r\n  font-family: var(--font-mono);\r\n}\r\n\r\n.device-card-actions {\r\n  display: flex;\r\n  gap: 6px;\r\n  margin-top: 2px;\r\n}\r\n\r\n.empty-hint {\r\n  font-size: 13.5px;\r\n  color: var(--text-muted);\r\n  background: var(--bg-input);\r\n  border: 1px dashed var(--border-default);\r\n  border-radius: var(--radius-sm);\r\n  padding: 13px 14px;\r\n  line-height: 1.6;\r\n}\r\n\r\n/* Info Grid */\r\n.info-grid {\r\n  display: grid;\r\n  grid-template-columns: repeat(2, minmax(0, 1fr));\r\n  gap: 8px;\r\n}\r\n\r\n.info-cell {\r\n  background: var(--bg-input);\r\n  border: 1px solid var(--border-subtle);\r\n  border-radius: var(--radius-xs);\r\n  padding: 8px 11px;\r\n  min-width: 0;\r\n}\r\n\r\n.info-label {\r\n  font-size: 12px;\r\n  color: var(--text-muted);\r\n  margin-bottom: 3px;\r\n}\r\n\r\n.info-value {\r\n  font-size: 13.5px;\r\n  font-family: var(--font-mono);\r\n  color: var(--text-primary);\r\n  white-space: nowrap;\r\n  overflow: hidden;\r\n  text-overflow: ellipsis;\r\n}\r\n\r\n/* ADB Toolbox Controls */\r\n.control-row {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 7px;\r\n}\r\n\r\n.control-row .input,\r\n.control-row .select {\r\n  flex: 1;\r\n}\r\n\r\n.btn-grid-2 {\r\n  display: grid;\r\n  grid-template-columns: repeat(2, minmax(0, 1fr));\r\n  gap: 7px;\r\n}\r\n\r\n.btn-grid-3 {\r\n  display: grid;\r\n  grid-template-columns: repeat(3, minmax(0, 1fr));\r\n  gap: 7px;\r\n}\r\n\r\n/* Center Logcat Area */\r\n.logcat-pane {\r\n  flex: 1;\r\n  min-width: 0;\r\n  display: flex;\r\n  flex-direction: column;\r\n  background: var(--bg-app);\r\n  position: relative;\r\n  overflow: hidden;\r\n}\r\n\r\n.filter-toolbar {\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 9px;\r\n  padding: 11px 16px;\r\n  background: var(--bg-surface);\r\n  border-bottom: 1px solid var(--border-default);\r\n}\r\n\r\n.filter-row {\r\n  display: flex;\r\n  align-items: center;\r\n  flex-wrap: wrap;\r\n  gap: 8px;\r\n}\r\n\r\n.field-inline {\r\n  display: inline-flex;\r\n  align-items: center;\r\n  gap: 6px;\r\n  font-size: 13.5px;\r\n  color: var(--text-secondary);\r\n}\r\n\r\n.field-inline .input {\r\n  height: 34px;\r\n  font-size: 13.5px;\r\n}\r\n\r\n.filter-input-pkg {\r\n  width: 188px;\r\n}\r\n\r\n.filter-input-tag {\r\n  width: 136px;\r\n}\r\n\r\n.filter-input-search {\r\n  width: 250px;\r\n  height: 34px;\r\n  font-size: 13.5px;\r\n}\r\n\r\n.filter-input-exclude {\r\n  width: 165px;\r\n  height: 34px;\r\n  font-size: 13.5px;\r\n}\r\n\r\n.level-group {\r\n  display: inline-flex;\r\n  border-radius: var(--radius-xs);\r\n  overflow: hidden;\r\n  border: 1px solid var(--border-default);\r\n}\r\n\r\n.level-btn {\r\n  height: 34px;\r\n  min-width: 32px;\r\n  padding: 0 9px;\r\n  border: none;\r\n  border-right: 1px solid var(--border-subtle);\r\n  background: var(--bg-input);\r\n  color: var(--text-muted);\r\n  font-family: var(--font-mono);\r\n  font-size: 13px;\r\n  font-weight: 600;\r\n  cursor: pointer;\r\n}\r\n\r\n.level-btn:last-child {\r\n  border-right: none;\r\n}\r\n\r\n.level-btn:hover {\r\n  background: var(--bg-hover);\r\n  color: var(--text-primary);\r\n}\r\n\r\n.level-btn.active {\r\n  background: var(--accent-soft);\r\n  color: var(--accent-text);\r\n}\r\n\r\n.check-chip {\r\n  display: inline-flex;\r\n  align-items: center;\r\n  gap: 6px;\r\n  height: 34px;\r\n  padding: 0 11px;\r\n  border-radius: var(--radius-xs);\r\n  border: 1px solid var(--border-subtle);\r\n  background: var(--bg-input);\r\n  font-size: 13.5px;\r\n  color: var(--text-secondary);\r\n  cursor: pointer;\r\n  user-select: none;\r\n}\r\n\r\n.check-chip input {\r\n  width: 15px;\r\n  height: 15px;\r\n  margin: 0;\r\n  accent-color: var(--accent);\r\n}\r\n\r\n.log-stats {\r\n  margin-left: auto;\r\n  display: inline-flex;\r\n  align-items: center;\r\n  gap: 14px;\r\n  font-size: 13px;\r\n  font-family: var(--font-mono);\r\n  color: var(--text-muted);\r\n  white-space: nowrap;\r\n}\r\n\r\n/* Log Viewport */\r\n.log-viewport {\r\n  flex: 1;\r\n  min-height: 0;\r\n  overflow: auto;\r\n  font-family: var(--font-mono);\r\n  font-size: 14px;\r\n  line-height: 1.6;\r\n}\r\n\r\n.log-table {\r\n  width: 100%;\r\n  border-collapse: collapse;\r\n  table-layout: fixed;\r\n}\r\n\r\n.log-table thead th {\r\n  position: sticky;\r\n  top: 0;\r\n  z-index: 5;\r\n  text-align: left;\r\n  padding: 9px 12px;\r\n  background: hsl(218, 17%, 11%);\r\n  border-bottom: 1px solid var(--border-default);\r\n  font-size: 12.5px;\r\n  font-weight: 600;\r\n  letter-spacing: 0.04em;\r\n  color: var(--text-muted);\r\n  text-transform: uppercase;\r\n}\r\n\r\n.col-time { width: 168px; }\r\n.col-pid { width: 112px; }\r\n.col-lvl { width: 46px; text-align: center; }\r\n.col-tag { width: 210px; }\r\n.col-msg { width: auto; }\r\n\r\n.log-row {\r\n  height: 32px;\r\n  border-bottom: 1px solid hsla(218, 14%, 20%, 0.45);\r\n  cursor: pointer;\r\n}\r\n\r\n.log-row:hover {\r\n  background: hsla(218, 15%, 18%, 0.72);\r\n}\r\n\r\n.log-row.selected {\r\n  background: var(--bg-selected);\r\n}\r\n\r\n.log-row td {\r\n  padding: 0 12px;\r\n  height: 32px;\r\n  line-height: 32px;\r\n  vertical-align: middle;\r\n  white-space: nowrap;\r\n  overflow: hidden;\r\n  text-overflow: ellipsis;\r\n}\r\n\r\n.log-row .cell-msg {\r\n  white-space: nowrap;\r\n  overflow: hidden;\r\n  text-overflow: ellipsis;\r\n}\r\n\r\n.virtual-spacer,\r\n.virtual-spacer td {\r\n  padding: 0 !important;\r\n  border: none !important;\r\n  background: transparent !important;\r\n  pointer-events: none;\r\n}\r\n\r\n.log-row .cell-time,\r\n.log-row .cell-pid {\r\n  color: var(--text-muted);\r\n  font-size: 13px;\r\n}\r\n\r\n.log-row .cell-tag {\r\n  color: var(--text-secondary);\r\n}\r\n\r\n.log-row.lvl-V .cell-msg { color: var(--lvl-v); }\r\n.log-row.lvl-D .cell-msg { color: var(--lvl-d); }\r\n.log-row.lvl-I .cell-msg { color: var(--text-primary); }\r\n.log-row.lvl-W .cell-msg { color: var(--lvl-w); }\r\n.log-row.lvl-E .cell-msg { color: var(--lvl-e); }\r\n.log-row.lvl-F .cell-msg { color: hsl(352, 86%, 78%); font-weight: 600; }\r\n\r\n.log-row.is-mark {\r\n  background: hsla(188, 76%, 44%, 0.12);\r\n  border-top: 1px solid hsla(188, 76%, 44%, 0.35);\r\n  border-bottom: 1px solid hsla(188, 76%, 44%, 0.35);\r\n}\r\n\r\n.log-row.is-mark .cell-msg,\r\n.log-row.is-mark .cell-tag {\r\n  color: var(--accent-text);\r\n  font-weight: 600;\r\n}\r\n\r\n.lvl-badge {\r\n  display: inline-block;\r\n  width: 24px;\r\n  text-align: center;\r\n  border-radius: 4px;\r\n  font-size: 12px;\r\n  font-weight: 700;\r\n  line-height: 21px;\r\n}\r\n\r\n.lvl-badge.V { color: var(--lvl-v); }\r\n.lvl-badge.D { color: var(--lvl-d); background: hsla(204, 82%, 64%, 0.12); }\r\n.lvl-badge.I { color: var(--lvl-i); background: hsla(156, 60%, 54%, 0.12); }\r\n.lvl-badge.W { color: var(--lvl-w); background: hsla(38, 92%, 60%, 0.14); }\r\n.lvl-badge.E { color: var(--lvl-e); background: hsla(4, 84%, 65%, 0.16); }\r\n.lvl-badge.F { color: var(--lvl-f); background: var(--lvl-f-bg); }\r\n\r\n.meta-pill {\r\n  display: inline-block;\r\n  margin-left: 8px;\r\n  padding: 1px 7px;\r\n  border-radius: 4px;\r\n  font-size: 12px;\r\n  background: var(--accent-soft);\r\n  color: var(--accent-text);\r\n  border: 1px solid hsla(188, 76%, 44%, 0.3);\r\n}\r\n\r\n.log-empty-state {\r\n  display: flex;\r\n  flex-direction: column;\r\n  align-items: center;\r\n  justify-content: center;\r\n  height: 100%;\r\n  min-height: 220px;\r\n  gap: 10px;\r\n  color: var(--text-muted);\r\n  font-size: 15px;\r\n  padding: 32px;\r\n  text-align: center;\r\n}\r\n\r\n.log-empty-state p {\r\n  margin: 0;\r\n  max-width: 560px;\r\n  line-height: 1.7;\r\n}\r\n\r\n.jump-latest-btn {\r\n  position: absolute;\r\n  right: 22px;\r\n  bottom: 18px;\r\n  z-index: 8;\r\n  box-shadow: var(--shadow-sm);\r\n}\r\n\r\n/* Right Detail Drawer */\r\n.detail-drawer {\r\n  width: 420px;\r\n  min-width: 340px;\r\n  background: var(--bg-surface);\r\n  border-left: 1px solid var(--border-default);\r\n  display: flex;\r\n  flex-direction: column;\r\n  overflow: hidden;\r\n}\r\n\r\n.detail-header {\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: space-between;\r\n  padding: 11px 16px;\r\n  border-bottom: 1px solid var(--border-default);\r\n}\r\n\r\n.detail-title {\r\n  font-size: 14.5px;\r\n  font-weight: 600;\r\n}\r\n\r\n.detail-body {\r\n  flex: 1;\r\n  overflow-y: auto;\r\n  padding: 16px;\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 14px;\r\n}\r\n\r\n.detail-pre {\r\n  margin: 0;\r\n  padding: 11px 13px;\r\n  background: var(--bg-input);\r\n  border: 1px solid var(--border-subtle);\r\n  border-radius: var(--radius-xs);\r\n  font-family: var(--font-mono);\r\n  font-size: 13px;\r\n  line-height: 1.55;\r\n  white-space: pre-wrap;\r\n  word-break: break-all;\r\n  color: var(--text-primary);\r\n  max-height: 340px;\r\n  overflow: auto;\r\n}\r\n\r\n/* Bottom Command Console */\r\n.console-dock {\r\n  height: var(--console-height);\r\n  min-height: 46px;\r\n  display: flex;\r\n  flex-direction: column;\r\n  background: var(--bg-surface);\r\n  border-top: 1px solid var(--border-default);\r\n  z-index: 15;\r\n}\r\n\r\n.console-dock.collapsed {\r\n  height: 46px !important;\r\n}\r\n\r\n.console-resize-handle {\r\n  height: 5px;\r\n  cursor: ns-resize;\r\n  touch-action: none;\r\n  background: transparent;\r\n  transition: background-color 120ms ease;\r\n}\r\n\r\n.console-resize-handle:hover {\r\n  background: hsla(188, 76%, 44%, 0.45);\r\n}\r\n\r\n.console-bar {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 10px;\r\n  padding: 7px 16px;\r\n  border-bottom: 1px solid var(--border-subtle);\r\n  flex-shrink: 0;\r\n}\r\n\r\n.mode-switch {\r\n  display: inline-flex;\r\n  border-radius: var(--radius-xs);\r\n  overflow: hidden;\r\n  border: 1px solid var(--border-default);\r\n}\r\n\r\n.mode-btn {\r\n  height: 32px;\r\n  padding: 0 14px;\r\n  border: none;\r\n  background: var(--bg-input);\r\n  color: var(--text-secondary);\r\n  font-size: 13.5px;\r\n  font-weight: 500;\r\n  cursor: pointer;\r\n}\r\n\r\n.mode-btn.active {\r\n  background: var(--accent-soft);\r\n  color: var(--accent-text);\r\n  font-weight: 600;\r\n}\r\n\r\n.preset-chips {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 6px;\r\n  overflow-x: auto;\r\n  flex: 1;\r\n  scrollbar-width: none;\r\n}\r\n\r\n.preset-chips::-webkit-scrollbar {\r\n  display: none;\r\n}\r\n\r\n.chip-btn {\r\n  height: 30px;\r\n  padding: 0 12px;\r\n  border-radius: 999px;\r\n  border: 1px solid var(--border-subtle);\r\n  background: var(--bg-elevated);\r\n  color: var(--text-secondary);\r\n  font-size: 13px;\r\n  cursor: pointer;\r\n  white-space: nowrap;\r\n}\r\n\r\n.chip-btn:hover {\r\n  background: var(--bg-hover);\r\n  color: var(--text-primary);\r\n  border-color: var(--border-strong);\r\n}\r\n\r\n.console-output {\r\n  flex: 1;\r\n  min-height: 0;\r\n  overflow: auto;\r\n  padding: 11px 16px;\r\n  margin: 0;\r\n  background: hsl(218, 22%, 8%);\r\n  font-family: var(--font-mono);\r\n  font-size: 13.5px;\r\n  line-height: 1.58;\r\n  white-space: pre-wrap;\r\n  word-break: break-word;\r\n  color: var(--text-primary);\r\n}\r\n\r\n.console-entry {\r\n  margin-bottom: 12px;\r\n  padding-bottom: 10px;\r\n  border-bottom: 1px dashed var(--border-subtle);\r\n}\r\n\r\n.console-entry:last-child {\r\n  margin-bottom: 0;\r\n  border-bottom: none;\r\n}\r\n\r\n.console-entry-head {\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: space-between;\r\n  gap: 10px;\r\n  margin-bottom: 5px;\r\n  font-size: 13px;\r\n  color: var(--accent-text);\r\n}\r\n\r\n.console-entry-meta {\r\n  color: var(--text-muted);\r\n}\r\n\r\n.console-entry-body {\r\n  margin: 0;\r\n  white-space: pre-wrap;\r\n  word-break: break-word;\r\n  color: hsl(210, 18%, 88%);\r\n}\r\n\r\n.console-entry-body.is-error {\r\n  color: hsl(4, 84%, 74%);\r\n}\r\n\r\n.console-input-row {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 10px;\r\n  padding: 9px 16px;\r\n  background: var(--bg-surface);\r\n  border-top: 1px solid var(--border-subtle);\r\n  flex-shrink: 0;\r\n}\r\n\r\n.console-prompt-prefix {\r\n  font-family: var(--font-mono);\r\n  font-size: 13.5px;\r\n  color: var(--accent-text);\r\n  white-space: nowrap;\r\n}\r\n\r\n.console-input {\r\n  flex: 1;\r\n  height: 38px;\r\n  font-family: var(--font-mono);\r\n  font-size: 14px;\r\n}\r\n\r\n/* Modals */\r\n.modal-backdrop {\r\n  position: fixed;\r\n  inset: 0;\r\n  z-index: 100;\r\n  background: hsla(220, 35%, 4%, 0.72);\r\n  backdrop-filter: blur(4px);\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: center;\r\n  padding: 24px;\r\n}\r\n\r\n.modal-dialog {\r\n  width: 100%;\r\n  max-width: 580px;\r\n  max-height: 88vh;\r\n  display: flex;\r\n  flex-direction: column;\r\n  background: var(--bg-surface);\r\n  border: 1px solid var(--border-strong);\r\n  border-radius: var(--radius-lg);\r\n  box-shadow: var(--shadow-lg);\r\n  overflow: hidden;\r\n}\r\n\r\n.modal-dialog.modal-wide {\r\n  max-width: 1080px;\r\n}\r\n\r\n.modal-dialog.modal-confirm-dialog {\r\n  max-width: 480px;\r\n}\r\n\r\n.modal-header {\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: space-between;\r\n  padding: 15px 20px;\r\n  border-bottom: 1px solid var(--border-default);\r\n}\r\n\r\n.modal-header h2 {\r\n  margin: 0;\r\n  font-size: 16.5px;\r\n  font-weight: 600;\r\n}\r\n\r\n.modal-body {\r\n  padding: 18px 20px;\r\n  overflow-y: auto;\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 15px;\r\n}\r\n\r\n.modal-footer {\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: flex-end;\r\n  gap: 10px;\r\n  padding: 13px 20px;\r\n  border-top: 1px solid var(--border-default);\r\n  background: hsl(218, 17%, 11%);\r\n}\r\n\r\n/* Crash Report Modal */\r\n.crash-meta-bar {\r\n  display: flex;\r\n  align-items: center;\r\n  flex-wrap: wrap;\r\n  justify-content: space-between;\r\n  gap: 10px;\r\n  padding: 10px 14px;\r\n  border-radius: var(--radius-sm);\r\n  background: var(--bg-input);\r\n  border: 1px solid var(--border-subtle);\r\n  font-size: 13px;\r\n  color: var(--text-secondary);\r\n}\r\n\r\n.crash-card {\r\n  border: 1px solid var(--border-default);\r\n  border-radius: var(--radius-sm);\r\n  background: var(--bg-elevated);\r\n  overflow: hidden;\r\n}\r\n\r\n.crash-card-head {\r\n  display: flex;\r\n  align-items: center;\r\n  justify-content: space-between;\r\n  gap: 10px;\r\n  padding: 11px 14px;\r\n  cursor: pointer;\r\n}\r\n\r\n.crash-card-head:hover {\r\n  background: var(--bg-hover);\r\n}\r\n\r\n.crash-card-title {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 10px;\r\n  min-width: 0;\r\n  flex: 1;\r\n}\r\n\r\n.crash-kind {\r\n  font-size: 12px;\r\n  font-weight: 700;\r\n  font-family: var(--font-mono);\r\n  padding: 3px 8px;\r\n  border-radius: 4px;\r\n  text-transform: uppercase;\r\n  flex-shrink: 0;\r\n}\r\n\r\n.crash-kind.java {\r\n  background: var(--danger-soft);\r\n  color: hsl(4, 88%, 76%);\r\n}\r\n\r\n.crash-kind.native {\r\n  background: hsl(352, 68%, 40%);\r\n  color: hsl(0, 0%, 98%);\r\n}\r\n\r\n.crash-kind.anr {\r\n  background: var(--warn-soft);\r\n  color: hsl(38, 92%, 72%);\r\n}\r\n\r\n.crash-summary {\r\n  font-size: 14px;\r\n  color: var(--text-primary);\r\n  overflow: hidden;\r\n  text-overflow: ellipsis;\r\n  white-space: nowrap;\r\n}\r\n\r\n.crash-card-body {\r\n  border-top: 1px solid var(--border-subtle);\r\n  background: var(--bg-input);\r\n  padding: 11px 14px;\r\n}\r\n\r\n.crash-stack {\r\n  margin: 0;\r\n  font-family: var(--font-mono);\r\n  font-size: 13px;\r\n  line-height: 1.55;\r\n  white-space: pre-wrap;\r\n  word-break: break-all;\r\n  max-height: 340px;\r\n  overflow: auto;\r\n}\r\n\r\n/* Screenshot & Dropzone */\r\n.screenshot-img {\r\n  max-width: 100%;\r\n  max-height: 64vh;\r\n  object-fit: contain;\r\n  margin: 0 auto;\r\n  border-radius: var(--radius-sm);\r\n  border: 1px solid var(--border-default);\r\n  background: hsl(0, 0%, 4%);\r\n}\r\n\r\n.dropzone {\r\n  border: 2px dashed var(--border-strong);\r\n  border-radius: var(--radius-md);\r\n  padding: 32px 20px;\r\n  text-align: center;\r\n  color: var(--text-secondary);\r\n  background: var(--bg-input);\r\n  cursor: pointer;\r\n  transition: border-color 140ms ease, background-color 140ms ease;\r\n}\r\n\r\n.dropzone.dragover {\r\n  border-color: var(--accent);\r\n  background: var(--accent-soft);\r\n  color: var(--accent-text);\r\n}\r\n\r\n.dropzone-hint {\r\n  font-size: 13px;\r\n  color: var(--text-muted);\r\n}\r\n\r\n.form-field {\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 6px;\r\n}\r\n\r\n.form-field label {\r\n  font-size: 13.5px;\r\n  color: var(--text-secondary);\r\n}\r\n\r\n/* Toast Notifications */\r\n.toast-container {\r\n  position: fixed;\r\n  top: 76px;\r\n  right: 20px;\r\n  z-index: 200;\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 10px;\r\n  pointer-events: none;\r\n}\r\n\r\n.toast {\r\n  pointer-events: auto;\r\n  min-width: 280px;\r\n  max-width: 460px;\r\n  padding: 12px 16px;\r\n  border-radius: var(--radius-sm);\r\n  background: var(--bg-elevated);\r\n  border: 1px solid var(--border-strong);\r\n  box-shadow: var(--shadow-sm);\r\n  font-size: 14px;\r\n  color: var(--text-primary);\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 10px;\r\n  animation: toast-in 160ms ease-out;\r\n}\r\n\r\n.toast.ok {\r\n  border-color: hsla(156, 62%, 44%, 0.55);\r\n}\r\n\r\n.toast.error {\r\n  border-color: hsla(4, 78%, 58%, 0.65);\r\n  color: hsl(4, 88%, 82%);\r\n}\r\n\r\n.toast.warn {\r\n  border-color: hsla(38, 92%, 56%, 0.55);\r\n}\r\n\r\n@keyframes toast-in {\r\n  from {\r\n    opacity: 0;\r\n    transform: translateY(-6px);\r\n  }\r\n  to {\r\n    opacity: 1;\r\n    transform: translateY(0);\r\n  }\r\n}\r\n\r\n/* Responsive Adaptation (Zoom-aware html.bp-* + @media first-paint fallback) */\r\nhtml.bp-xl {\r\n  --topbar-height: 68px;\r\n  --sidebar-width: 400px;\r\n  --console-height: 290px;\r\n  font-size: 16px;\r\n}\r\n\r\nhtml.bp-xl body { font-size: 16px; }\r\nhtml.bp-xl .col-time { width: 184px; }\r\nhtml.bp-xl .col-pid { width: 124px; }\r\nhtml.bp-xl .col-tag { width: 256px; }\r\nhtml.bp-xl .filter-input-pkg { width: 220px; }\r\nhtml.bp-xl .filter-input-tag { width: 165px; }\r\nhtml.bp-xl .filter-input-search { width: 300px; }\r\n\r\n@media (min-width: 1920px) {\r\n  html:not(.bp-not-xl) {\r\n    --topbar-height: 68px;\r\n    --sidebar-width: 400px;\r\n    --console-height: 290px;\r\n    font-size: 16px;\r\n  }\r\n\r\n  html:not(.bp-not-xl) body { font-size: 16px; }\r\n  html:not(.bp-not-xl) .col-time { width: 184px; }\r\n  html:not(.bp-not-xl) .col-pid { width: 124px; }\r\n  html:not(.bp-not-xl) .col-tag { width: 256px; }\r\n  html:not(.bp-not-xl) .filter-input-pkg { width: 220px; }\r\n  html:not(.bp-not-xl) .filter-input-tag { width: 165px; }\r\n  html:not(.bp-not-xl) .filter-input-search { width: 300px; }\r\n}\r\n\r\nhtml.bp-short {\r\n  --console-height: 215px;\r\n}\r\n\r\n@media (max-height: 760px) {\r\n  :root {\r\n    --console-height: 215px;\r\n  }\r\n}\r\n\r\nhtml.bp-very-short {\r\n  --console-height: 175px;\r\n}\r\n\r\n@media (max-height: 560px) {\r\n  :root {\r\n    --console-height: 175px;\r\n  }\r\n}\r\n\r\nhtml.bp-1280 .topbar-center {\r\n  display: none;\r\n}\r\n\r\n@media (max-width: 1280px) {\r\n  .topbar-center {\r\n    display: none;\r\n  }\r\n}\r\n\r\nhtml.bp-1080 .topbar {\r\n  height: auto;\r\n  min-height: var(--topbar-height);\r\n  flex-wrap: wrap;\r\n  padding: 10px 14px;\r\n  gap: 8px 12px;\r\n}\r\n\r\nhtml.bp-1080 .topbar-right {\r\n  flex-wrap: wrap;\r\n  margin-left: auto;\r\n}\r\n\r\n@media (max-width: 1080px) {\r\n  .topbar {\r\n    height: auto;\r\n    min-height: var(--topbar-height);\r\n    flex-wrap: wrap;\r\n    padding: 10px 14px;\r\n    gap: 8px 12px;\r\n  }\r\n\r\n  .topbar-right {\r\n    flex-wrap: wrap;\r\n    margin-left: auto;\r\n  }\r\n}\r\n\r\nhtml.bp-980 .sidebar {\r\n  position: absolute;\r\n  left: 0;\r\n  top: 0;\r\n  bottom: 0;\r\n  width: var(--sidebar-width);\r\n  min-width: 0;\r\n  max-width: 88%;\r\n  z-index: 30;\r\n  box-shadow: var(--shadow-lg);\r\n}\r\n\r\nhtml.bp-980 .sidebar-resize-handle {\r\n  display: none;\r\n}\r\n\r\nhtml.bp-980 .detail-drawer {\r\n  position: absolute;\r\n  right: 0;\r\n  top: 0;\r\n  bottom: 0;\r\n  width: 420px;\r\n  min-width: 0;\r\n  max-width: 92%;\r\n  z-index: 30;\r\n  box-shadow: var(--shadow-lg);\r\n}\r\n\r\nhtml.bp-980 .col-tag {\r\n  width: 148px;\r\n}\r\n\r\n@media (max-width: 980px) {\r\n  .sidebar {\r\n    position: absolute;\r\n    left: 0;\r\n    top: 0;\r\n    bottom: 0;\r\n    width: var(--sidebar-width);\r\n    min-width: 0;\r\n    max-width: 88%;\r\n    z-index: 30;\r\n    box-shadow: var(--shadow-lg);\r\n  }\r\n\r\n  .sidebar-resize-handle {\r\n    display: none;\r\n  }\r\n\r\n  .detail-drawer {\r\n    position: absolute;\r\n    right: 0;\r\n    top: 0;\r\n    bottom: 0;\r\n    width: 420px;\r\n    min-width: 0;\r\n    max-width: 92%;\r\n    z-index: 30;\r\n    box-shadow: var(--shadow-lg);\r\n  }\r\n\r\n  .col-tag {\r\n    width: 148px;\r\n  }\r\n}\r\n\r\nhtml.bp-720 .filter-toolbar {\r\n  padding: 8px 10px;\r\n  gap: 7px;\r\n}\r\n\r\nhtml.bp-720 .filter-input-pkg,\r\nhtml.bp-720 .filter-input-tag,\r\nhtml.bp-720 .filter-input-search,\r\nhtml.bp-720 .filter-input-exclude {\r\n  flex: 1 1 135px;\r\n  width: auto;\r\n  min-width: 120px;\r\n}\r\n\r\nhtml.bp-720 .log-stats {\r\n  width: 100%;\r\n  margin-left: 0;\r\n  justify-content: space-between;\r\n}\r\n\r\nhtml.bp-720 .col-pid,\r\nhtml.bp-720 .log-row .cell-pid {\r\n  display: none;\r\n}\r\n\r\nhtml.bp-720 .col-time { width: 112px; }\r\nhtml.bp-720 .col-lvl { width: 36px; }\r\nhtml.bp-720 .col-tag { width: 104px; }\r\nhtml.bp-720 .console-dock { max-height: 45%; }\r\nhtml.bp-720 .modal-backdrop { padding: 10px; }\r\nhtml.bp-720 .modal-dialog { max-height: 92%; }\r\nhtml.bp-720 .toast-container { left: 12px; right: 12px; top: auto; bottom: 14px; }\r\nhtml.bp-720 .toast { min-width: 0; max-width: none; width: 100%; }\r\n\r\n@media (max-width: 720px) {\r\n  .filter-toolbar {\r\n    padding: 8px 10px;\r\n    gap: 7px;\r\n  }\r\n\r\n  .filter-input-pkg,\r\n  .filter-input-tag,\r\n  .filter-input-search,\r\n  .filter-input-exclude {\r\n    flex: 1 1 135px;\r\n    width: auto;\r\n    min-width: 120px;\r\n  }\r\n\r\n  .log-stats {\r\n    width: 100%;\r\n    margin-left: 0;\r\n    justify-content: space-between;\r\n  }\r\n\r\n  .col-pid,\r\n  .log-row .cell-pid {\r\n    display: none;\r\n  }\r\n\r\n  .col-time { width: 112px; }\r\n  .col-lvl { width: 36px; }\r\n  .col-tag { width: 104px; }\r\n\r\n  .console-dock {\r\n    max-height: 45%;\r\n  }\r\n\r\n  .modal-backdrop {\r\n    padding: 10px;\r\n  }\r\n\r\n  .modal-dialog {\r\n    max-height: 92%;\r\n  }\r\n\r\n  .toast-container {\r\n    left: 12px;\r\n    right: 12px;\r\n    top: auto;\r\n    bottom: 14px;\r\n  }\r\n\r\n  .toast {\r\n    min-width: 0;\r\n    max-width: none;\r\n    width: 100%;\r\n  }\r\n}\r\n\r\nhtml.bp-540 .brand-version {\r\n  display: none;\r\n}\r\n\r\nhtml.bp-540:not(.is-zoomed) .zoom-group {\r\n  display: none;\r\n}\r\n\r\nhtml.bp-540 .btn {\r\n  height: 34px;\r\n  padding: 0 11px;\r\n  font-size: 13px;\r\n}\r\n\r\n@media (max-width: 540px) {\r\n  .brand-version {\r\n    display: none;\r\n  }\r\n\r\n  html:not(.is-zoomed) .zoom-group {\r\n    display: none;\r\n  }\r\n\r\n  .btn {\r\n    height: 34px;\r\n    padding: 0 11px;\r\n    font-size: 13px;\r\n  }\r\n}\r\n';
+    return '/* Logcatapult Web Console Design System - Deep Slate Carbon + Cyan-Teal (Desktop Comfort Scale) */\n\n:root {\n  --bg-app: hsl(218, 19%, 9%);\n  --bg-surface: hsl(218, 17%, 12%);\n  --bg-elevated: hsl(218, 15%, 16%);\n  --bg-input: hsl(218, 18%, 10%);\n  --bg-hover: hsl(218, 14%, 20%);\n  --bg-selected: hsla(188, 76%, 44%, 0.14);\n\n  --border-subtle: hsl(218, 14%, 19%);\n  --border-default: hsl(218, 13%, 24%);\n  --border-strong: hsl(218, 12%, 31%);\n\n  --text-primary: hsl(210, 22%, 93%);\n  --text-secondary: hsl(214, 13%, 72%);\n  --text-muted: hsl(214, 10%, 54%);\n\n  --accent: hsl(188, 76%, 44%);\n  --accent-hover: hsl(188, 80%, 51%);\n  --accent-soft: hsla(188, 76%, 44%, 0.15);\n  --accent-text: hsl(192, 85%, 72%);\n\n  --ok: hsl(156, 62%, 44%);\n  --ok-soft: hsla(156, 62%, 44%, 0.16);\n  --warn: hsl(38, 92%, 56%);\n  --warn-soft: hsla(38, 92%, 56%, 0.16);\n  --danger: hsl(4, 78%, 58%);\n  --danger-hover: hsl(4, 82%, 63%);\n  --danger-soft: hsla(4, 78%, 58%, 0.16);\n\n  --lvl-v: hsl(214, 14%, 62%);\n  --lvl-d: hsl(204, 82%, 66%);\n  --lvl-i: hsl(156, 60%, 56%);\n  --lvl-w: hsl(38, 92%, 62%);\n  --lvl-e: hsl(4, 84%, 66%);\n  --lvl-f: hsl(352, 92%, 96%);\n  --lvl-f-bg: hsl(352, 68%, 42%);\n\n  --font-sans: "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;\n  --font-mono: "JetBrains Mono", "SF Mono", "Cascadia Code", "Fira Code", ui-monospace, Menlo, Consolas, monospace;\n\n  --radius-xs: 5px;\n  --radius-sm: 7px;\n  --radius-md: 10px;\n  --radius-lg: 14px;\n\n  --shadow-sm: 0 2px 6px hsla(220, 40%, 3%, 0.38);\n  --shadow-lg: 0 20px 54px hsla(220, 45%, 2%, 0.68);\n\n  --topbar-height: 64px;\n  --sidebar-width: 360px;\n  --console-height: 260px;\n}\n\n*,\n*::before,\n*::after {\n  box-sizing: border-box;\n}\n\nhtml,\nbody {\n  height: 100%;\n  margin: 0;\n  padding: 0;\n  background-color: var(--bg-app);\n  color: var(--text-primary);\n  font-family: var(--font-sans);\n  font-size: 15px;\n  line-height: 1.5;\n  -webkit-font-smoothing: antialiased;\n  overflow: hidden;\n}\n\nbutton,\ninput,\nselect,\ntextarea {\n  font-family: inherit;\n  font-size: inherit;\n  color: inherit;\n}\n\n.hidden {\n  display: none !important;\n}\n\n/* Shell Layout - fixed inset:0 avoids 100vh overflow when CSS zoom is applied */\n.app-shell {\n  position: fixed;\n  inset: 0;\n  display: flex;\n  flex-direction: column;\n  overflow: hidden;\n}\n\n/* Topbar */\n.topbar {\n  height: var(--topbar-height);\n  min-height: var(--topbar-height);\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 14px;\n  padding: 0 18px;\n  background: linear-gradient(180deg, hsl(218, 17%, 14%) 0%, hsl(218, 17%, 12%) 100%);\n  border-bottom: 1px solid var(--border-default);\n  z-index: 20;\n}\n\n.topbar-left,\n.topbar-center,\n.topbar-right {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  min-width: 0;\n}\n\n.topbar-center {\n  flex: 1;\n  justify-content: center;\n  overflow: hidden;\n}\n\n.brand-mark {\n  width: 34px;\n  height: 34px;\n  border-radius: var(--radius-sm);\n  background: var(--accent-soft);\n  border: 1px solid hsla(188, 76%, 44%, 0.35);\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  color: var(--accent-text);\n  font-family: var(--font-mono);\n  font-weight: 700;\n  font-size: 14px;\n  flex-shrink: 0;\n}\n\n.brand-title {\n  margin: 0;\n  font-size: 18px;\n  font-weight: 700;\n  letter-spacing: -0.02em;\n  color: var(--text-primary);\n  white-space: nowrap;\n}\n\n.brand-version {\n  font-size: 12.5px;\n  color: var(--text-muted);\n  font-family: var(--font-mono);\n}\n\n.status-badge {\n  display: inline-flex;\n  align-items: center;\n  gap: 7px;\n  padding: 5px 12px;\n  border-radius: var(--radius-xs);\n  font-size: 13px;\n  font-weight: 500;\n  white-space: nowrap;\n  border: 1px solid var(--border-subtle);\n  background: var(--bg-elevated);\n  color: var(--text-secondary);\n}\n\n.status-badge::before {\n  content: "";\n  width: 8px;\n  height: 8px;\n  border-radius: 50%;\n  background: var(--text-muted);\n}\n\n.status-badge.online {\n  color: hsl(156, 68%, 72%);\n  background: var(--ok-soft);\n  border-color: hsla(156, 62%, 44%, 0.3);\n}\n\n.status-badge.online::before {\n  background: var(--ok);\n}\n\n.status-badge.offline,\n.status-badge.error {\n  color: hsl(4, 84%, 76%);\n  background: var(--danger-soft);\n  border-color: hsla(4, 78%, 58%, 0.3);\n}\n\n.status-badge.offline::before,\n.status-badge.error::before {\n  background: var(--danger);\n}\n\n.status-badge.capturing {\n  color: var(--accent-text);\n  background: var(--accent-soft);\n  border-color: hsla(188, 76%, 44%, 0.35);\n}\n\n.status-badge.capturing::before {\n  background: var(--accent);\n}\n\n.active-device-pill {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  max-width: 100%;\n  padding: 7px 14px;\n  border-radius: var(--radius-sm);\n  background: var(--bg-input);\n  border: 1px solid var(--border-default);\n  font-size: 14px;\n  color: var(--text-secondary);\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.active-device-pill strong {\n  color: var(--text-primary);\n  font-weight: 600;\n}\n\n.active-device-pill .mono {\n  font-family: var(--font-mono);\n  font-size: 13px;\n  color: var(--text-muted);\n}\n\n/* UI Zoom Control */\n.zoom-group {\n  display: inline-flex;\n  align-items: center;\n  height: 38px;\n  border: 1px solid var(--border-default);\n  border-radius: var(--radius-sm);\n  overflow: hidden;\n  background: var(--bg-input);\n  flex-shrink: 0;\n}\n\n.zoom-btn,\n.zoom-value {\n  height: 100%;\n  border: none;\n  background: transparent;\n  color: var(--text-secondary);\n  font-size: 13px;\n  font-weight: 600;\n  cursor: pointer;\n  padding: 0 9px;\n  transition: background-color 140ms ease, color 140ms ease;\n}\n\n.zoom-value {\n  font-family: var(--font-mono);\n  min-width: 52px;\n  border-left: 1px solid var(--border-subtle);\n  border-right: 1px solid var(--border-subtle);\n  color: var(--text-primary);\n}\n\n.zoom-btn:hover,\n.zoom-value:hover {\n  background: var(--bg-hover);\n  color: var(--text-primary);\n}\n\n/* Buttons */\n.btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 7px;\n  height: 38px;\n  padding: 0 15px;\n  border-radius: var(--radius-sm);\n  border: 1px solid var(--border-default);\n  background: var(--bg-elevated);\n  color: var(--text-primary);\n  font-size: 14px;\n  font-weight: 500;\n  cursor: pointer;\n  white-space: nowrap;\n  transition: background-color 140ms ease, border-color 140ms ease, transform 80ms ease;\n}\n\n.btn:hover:not(:disabled) {\n  background: var(--bg-hover);\n  border-color: var(--border-strong);\n}\n\n.btn:active:not(:disabled) {\n  transform: translateY(1px);\n}\n\n.btn:disabled {\n  opacity: 0.45;\n  cursor: not-allowed;\n}\n\n.btn-sm {\n  height: 34px;\n  padding: 0 12px;\n  font-size: 13.5px;\n}\n\n.btn-icon {\n  width: 38px;\n  height: 38px;\n  padding: 0;\n  font-size: 18px;\n}\n\n.btn-primary {\n  background: var(--accent);\n  border-color: hsla(188, 76%, 55%, 0.45);\n  color: hsl(218, 30%, 8%);\n  font-weight: 600;\n}\n\n.btn-primary:hover:not(:disabled) {\n  background: var(--accent-hover);\n  border-color: hsla(188, 80%, 62%, 0.55);\n}\n\n.btn-danger {\n  background: var(--danger);\n  border-color: hsla(4, 78%, 68%, 0.45);\n  color: hsl(0, 0%, 100%);\n  font-weight: 600;\n}\n\n.btn-danger:hover:not(:disabled) {\n  background: var(--danger-hover);\n}\n\n.btn-crash {\n  background: hsla(4, 78%, 58%, 0.16);\n  border-color: hsla(4, 78%, 58%, 0.5);\n  color: hsl(4, 88%, 78%);\n  font-weight: 600;\n}\n\n.btn-crash:hover:not(:disabled) {\n  background: hsla(4, 78%, 58%, 0.28);\n  border-color: hsla(4, 78%, 62%, 0.72);\n  color: hsl(0, 0%, 98%);\n}\n\n.btn-ghost {\n  background: transparent;\n  border-color: transparent;\n  color: var(--text-secondary);\n}\n\n.btn-ghost:hover:not(:disabled) {\n  background: var(--bg-hover);\n  color: var(--text-primary);\n}\n\n.btn-active {\n  background: var(--accent-soft);\n  border-color: hsla(188, 76%, 44%, 0.55);\n  color: var(--accent-text);\n}\n\n/* Inputs */\n.input,\n.select,\n.textarea {\n  height: 36px;\n  padding: 0 12px;\n  border-radius: var(--radius-xs);\n  border: 1px solid var(--border-default);\n  background: var(--bg-input);\n  color: var(--text-primary);\n  font-size: 14px;\n  outline: none;\n  min-width: 0;\n  transition: border-color 140ms ease;\n}\n\n.input:focus,\n.select:focus,\n.textarea:focus {\n  border-color: var(--accent);\n}\n\n.input::placeholder,\n.textarea::placeholder {\n  color: var(--text-muted);\n}\n\n.textarea {\n  height: auto;\n  padding: 10px 12px;\n  resize: vertical;\n  font-family: var(--font-mono);\n  font-size: 13.5px;\n}\n\n/* Main Workspace */\n.workspace {\n  position: relative;\n  flex: 1;\n  min-height: 0;\n  display: flex;\n  overflow: hidden;\n}\n\n.workspace-backdrop {\n  position: absolute;\n  inset: 0;\n  background: hsla(220, 35%, 4%, 0.58);\n  backdrop-filter: blur(2px);\n  z-index: 25;\n}\n\n/* Left Sidebar */\n.sidebar {\n  width: var(--sidebar-width);\n  min-width: 280px;\n  max-width: 560px;\n  flex-shrink: 0;\n  background: var(--bg-surface);\n  border-right: 1px solid var(--border-default);\n  display: flex;\n  flex-direction: column;\n  overflow-y: auto;\n  padding: 15px;\n  gap: 16px;\n}\n\n.sidebar.collapsed {\n  display: none;\n}\n\n.sidebar-resize-handle {\n  width: 5px;\n  cursor: ew-resize;\n  touch-action: none;\n  background: transparent;\n  flex-shrink: 0;\n  transition: background-color 120ms ease;\n}\n\n.sidebar-resize-handle:hover {\n  background: hsla(188, 76%, 44%, 0.45);\n}\n\n.sidebar.collapsed + .sidebar-resize-handle {\n  display: none;\n}\n\n.panel-section {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding-bottom: 16px;\n  border-bottom: 1px solid var(--border-subtle);\n}\n\n.panel-section:last-child {\n  border-bottom: none;\n  padding-bottom: 6px;\n}\n\n.section-header {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n}\n\n.section-title {\n  margin: 0;\n  font-size: 13.5px;\n  font-weight: 650;\n  text-transform: uppercase;\n  letter-spacing: 0.04em;\n  color: var(--text-secondary);\n}\n\n/* Device Cards */\n.device-list {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n\n.device-card {\n  width: 100%;\n  text-align: left;\n  padding: 11px 13px;\n  border-radius: var(--radius-sm);\n  border: 1px solid var(--border-subtle);\n  background: var(--bg-elevated);\n  cursor: pointer;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  transition: background-color 140ms ease, border-color 140ms ease;\n}\n\n.device-card:hover {\n  background: var(--bg-hover);\n  border-color: var(--border-strong);\n}\n\n.device-card.selected {\n  background: var(--bg-selected);\n  border-color: hsla(188, 76%, 44%, 0.6);\n}\n\n.device-card-top {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n}\n\n.device-card-name {\n  font-size: 14.5px;\n  font-weight: 600;\n  color: var(--text-primary);\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.device-tag {\n  font-size: 12px;\n  font-family: var(--font-mono);\n  padding: 2px 8px;\n  border-radius: 4px;\n  background: var(--bg-input);\n  border: 1px solid var(--border-subtle);\n  color: var(--text-secondary);\n  flex-shrink: 0;\n}\n\n.device-tag.ready {\n  color: hsl(156, 65%, 68%);\n  border-color: hsla(156, 62%, 44%, 0.35);\n}\n\n.device-tag.warn {\n  color: hsl(38, 92%, 70%);\n  border-color: hsla(38, 92%, 56%, 0.35);\n}\n\n.device-card-meta {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  font-size: 12.5px;\n  color: var(--text-muted);\n  font-family: var(--font-mono);\n}\n\n.device-card-actions {\n  display: flex;\n  gap: 6px;\n  margin-top: 2px;\n}\n\n.empty-hint {\n  font-size: 13.5px;\n  color: var(--text-muted);\n  background: var(--bg-input);\n  border: 1px dashed var(--border-default);\n  border-radius: var(--radius-sm);\n  padding: 13px 14px;\n  line-height: 1.6;\n}\n\n/* Info Grid */\n.info-grid {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 8px;\n}\n\n.info-cell {\n  background: var(--bg-input);\n  border: 1px solid var(--border-subtle);\n  border-radius: var(--radius-xs);\n  padding: 8px 11px;\n  min-width: 0;\n}\n\n.info-label {\n  font-size: 12px;\n  color: var(--text-muted);\n  margin-bottom: 3px;\n}\n\n.info-value {\n  font-size: 13.5px;\n  font-family: var(--font-mono);\n  color: var(--text-primary);\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n/* ADB Toolbox Controls */\n.control-row {\n  display: flex;\n  align-items: center;\n  gap: 7px;\n}\n\n.control-row .input,\n.control-row .select {\n  flex: 1;\n}\n\n.btn-grid-2 {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 7px;\n}\n\n.btn-grid-3 {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 7px;\n}\n\n/* Center Workspace Tabs (Logcat / V8 Capture) */\n.center-workspace {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  overflow: hidden;\n  background: var(--bg-app);\n}\n\n.workspace-tabs {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  padding: 6px 14px 0;\n  background: hsl(218, 18%, 10%);\n  border-bottom: 1px solid var(--border-default);\n  flex-shrink: 0;\n}\n\n.workspace-tab {\n  position: relative;\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  height: 36px;\n  padding: 0 16px;\n  border: 1px solid transparent;\n  border-bottom: none;\n  border-radius: var(--radius-sm) var(--radius-sm) 0 0;\n  background: transparent;\n  color: var(--text-muted);\n  font-size: 13.5px;\n  font-weight: 500;\n  cursor: pointer;\n  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;\n}\n\n.workspace-tab:hover {\n  background: var(--bg-hover);\n  color: var(--text-primary);\n}\n\n.workspace-tab.active {\n  background: var(--bg-surface);\n  border-color: var(--border-default);\n  color: var(--accent-text);\n  font-weight: 600;\n}\n\n.workspace-tab.active::after {\n  content: "";\n  position: absolute;\n  left: 0;\n  right: 0;\n  bottom: -1px;\n  height: 2px;\n  background: var(--bg-surface);\n}\n\n.tab-status-dot {\n  width: 8px;\n  height: 8px;\n  border-radius: 50%;\n  background: var(--text-muted);\n  flex-shrink: 0;\n}\n\n.tab-status-dot.capturing {\n  background: var(--ok);\n  box-shadow: 0 0 6px hsla(156, 62%, 44%, 0.7);\n}\n\n.tab-status-dot.pending {\n  background: var(--warn);\n}\n\n.tab-status-dot.error {\n  background: var(--danger);\n}\n\n.workspace-tab-panels {\n  flex: 1;\n  min-height: 0;\n  display: flex;\n  overflow: hidden;\n}\n\n/* Center Logcat Area */\n.logcat-pane {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  background: var(--bg-app);\n  position: relative;\n  overflow: hidden;\n}\n\n/* Center V8 Capture Area */\n.v8-pane {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  background: var(--bg-app);\n  position: relative;\n  overflow: hidden;\n}\n\n.v8-toolbar {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding: 11px 16px;\n  background: var(--bg-surface);\n  border-bottom: 1px solid var(--border-default);\n}\n\n.v8-input-port {\n  width: 82px;\n  font-family: var(--font-mono);\n}\n\n.v8-select-framing {\n  height: 34px;\n  padding: 0 10px;\n  font-size: 13.5px;\n  font-family: var(--font-mono);\n}\n\n.v8-select-mode {\n  height: 34px;\n  padding: 0 10px;\n  font-size: 13px;\n  max-width: 260px;\n}\n\n.v8-whitelist-field {\n  flex: 1;\n  min-width: 240px;\n}\n\n.v8-input-whitelist {\n  flex: 1;\n  height: 34px;\n  font-family: var(--font-mono);\n  font-size: 13px;\n}\n\n.v8-mark-bar {\n  padding-top: 2px;\n}\n\n.v8-bar-label {\n  font-size: 12.5px;\n  font-weight: 600;\n  color: var(--text-muted);\n  white-space: nowrap;\n}\n\n.v8-input-mark {\n  width: 190px;\n  height: 34px;\n  font-size: 13.5px;\n}\n\n.v8-input-conn {\n  width: 150px;\n  height: 34px;\n  font-family: var(--font-mono);\n  font-size: 13px;\n}\n\n.v8-status-strip {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  justify-content: space-between;\n  gap: 8px 14px;\n  padding: 7px 11px;\n  border-radius: var(--radius-xs);\n  border: 1px solid var(--border-subtle);\n  background: var(--bg-input);\n}\n\n.v8-metrics {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 10px 14px;\n  font-family: var(--font-mono);\n  font-size: 12.5px;\n  color: var(--text-secondary);\n}\n\n.v8-metric {\n  white-space: nowrap;\n}\n\n.v8-half-badge.warn {\n  padding: 1px 8px;\n  border-radius: 4px;\n  color: hsl(38, 92%, 72%);\n  background: var(--warn-soft);\n  border: 1px solid hsla(38, 92%, 56%, 0.4);\n  font-weight: 600;\n}\n\n.v8-whitelist-pills {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 5px;\n}\n\n.v8-wl-pill {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  padding: 2px 8px;\n  border-radius: 999px;\n  font-family: var(--font-mono);\n  font-size: 11.5px;\n  border: 1px solid var(--border-subtle);\n  background: var(--bg-elevated);\n  color: var(--text-muted);\n}\n\n.v8-wl-pill::before {\n  content: "";\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  background: var(--text-muted);\n}\n\n.v8-wl-pill.hit {\n  color: hsl(156, 68%, 74%);\n  background: var(--ok-soft);\n  border-color: hsla(156, 62%, 44%, 0.45);\n  font-weight: 600;\n}\n\n.v8-wl-pill.hit::before {\n  background: var(--ok);\n}\n\n.v8-error-banner {\n  padding: 7px 12px;\n  border-radius: var(--radius-xs);\n  border: 1px solid hsla(4, 78%, 58%, 0.45);\n  background: var(--danger-soft);\n  color: hsl(4, 88%, 80%);\n  font-size: 13px;\n  font-family: var(--font-mono);\n  word-break: break-word;\n}\n\n.v8-kind-group .v8-kind-btn {\n  height: 34px;\n  padding: 0 11px;\n  border: none;\n  border-right: 1px solid var(--border-subtle);\n  background: var(--bg-input);\n  color: var(--text-muted);\n  font-size: 13px;\n  font-weight: 500;\n  cursor: pointer;\n  white-space: nowrap;\n}\n\n.v8-kind-group .v8-kind-btn:last-child {\n  border-right: none;\n}\n\n.v8-kind-group .v8-kind-btn:hover {\n  background: var(--bg-hover);\n  color: var(--text-primary);\n}\n\n.v8-kind-group .v8-kind-btn.active {\n  background: var(--accent-soft);\n  color: var(--accent-text);\n  font-weight: 600;\n}\n\n.status-badge.warn {\n  color: hsl(38, 92%, 72%);\n  background: var(--warn-soft);\n  border-color: hsla(38, 92%, 56%, 0.35);\n}\n\n.status-badge.warn::before {\n  background: var(--warn);\n}\n\n.v8-col-seq { width: 78px; }\n.v8-col-time { width: 118px; }\n.v8-col-kind { width: 108px; }\n.v8-col-target { width: 250px; }\n.v8-col-summary { width: 220px; }\n.v8-col-preview { width: auto; }\n\n.v8-row {\n  height: 34px;\n  border-bottom: 1px solid hsla(218, 14%, 20%, 0.45);\n  cursor: pointer;\n}\n\n.v8-row:hover {\n  background: hsla(218, 15%, 18%, 0.72);\n}\n\n.v8-row.selected {\n  background: var(--bg-selected);\n}\n\n.v8-row.is-mark {\n  background: hsla(188, 76%, 44%, 0.12);\n  border-top: 1px solid hsla(188, 76%, 44%, 0.35);\n  border-bottom: 1px solid hsla(188, 76%, 44%, 0.35);\n}\n\n.v8-row.is-error {\n  background: hsla(4, 78%, 58%, 0.09);\n}\n\n.v8-row td {\n  padding: 0 10px;\n  height: 34px;\n  line-height: 34px;\n  vertical-align: middle;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  font-size: 13px;\n}\n\n.v8-kind-badge {\n  display: inline-block;\n  padding: 1px 7px;\n  border-radius: 4px;\n  font-family: var(--font-mono);\n  font-size: 11.5px;\n  font-weight: 700;\n  line-height: 19px;\n  border: 1px solid var(--border-subtle);\n  background: var(--bg-elevated);\n  color: var(--text-secondary);\n}\n\n.v8-kind-badge.xhr_req,\n.v8-kind-badge.xhr_res {\n  color: hsl(204, 86%, 72%);\n  background: hsla(204, 82%, 64%, 0.14);\n  border-color: hsla(204, 82%, 64%, 0.3);\n}\n\n.v8-kind-badge.ws_open,\n.v8-kind-badge.ws_frame,\n.v8-kind-badge.ws_close {\n  color: hsl(156, 68%, 70%);\n  background: var(--ok-soft);\n  border-color: hsla(156, 62%, 44%, 0.3);\n}\n\n.v8-kind-badge.stage_mark {\n  color: var(--accent-text);\n  background: var(--accent-soft);\n  border-color: hsla(188, 76%, 44%, 0.38);\n}\n\n.v8-kind-badge.hook_error {\n  color: hsl(4, 88%, 78%);\n  background: var(--danger-soft);\n  border-color: hsla(4, 78%, 58%, 0.4);\n}\n\n.v8-kind-badge.lifecycle {\n  color: hsl(38, 92%, 72%);\n  background: var(--warn-soft);\n  border-color: hsla(38, 92%, 56%, 0.3);\n}\n\n.v8-wl-tag {\n  display: inline-block;\n  margin-left: 6px;\n  padding: 0 5px;\n  border-radius: 3px;\n  font-size: 10.5px;\n  line-height: 16px;\n  font-weight: 700;\n  color: hsl(156, 70%, 74%);\n  background: var(--ok-soft);\n  border: 1px solid hsla(156, 62%, 44%, 0.45);\n}\n\n.v8-truncated-hint {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding: 10px 12px;\n  border-radius: var(--radius-xs);\n  border: 1px solid hsla(38, 92%, 56%, 0.45);\n  background: var(--warn-soft);\n  color: hsl(38, 92%, 78%);\n  font-size: 12.5px;\n  line-height: 1.5;\n}\n\n.filter-toolbar {\n  display: flex;\n  flex-direction: column;\n  gap: 9px;\n  padding: 11px 16px;\n  background: var(--bg-surface);\n  border-bottom: 1px solid var(--border-default);\n}\n\n.filter-row {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n}\n\n.field-inline {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 13.5px;\n  color: var(--text-secondary);\n}\n\n.field-inline .input {\n  height: 34px;\n  font-size: 13.5px;\n}\n\n.filter-input-pkg {\n  width: 188px;\n}\n\n.filter-input-tag {\n  width: 136px;\n}\n\n.filter-input-search {\n  width: 250px;\n  height: 34px;\n  font-size: 13.5px;\n}\n\n.filter-input-exclude {\n  width: 165px;\n  height: 34px;\n  font-size: 13.5px;\n}\n\n.level-group {\n  display: inline-flex;\n  border-radius: var(--radius-xs);\n  overflow: hidden;\n  border: 1px solid var(--border-default);\n}\n\n.level-btn {\n  height: 34px;\n  min-width: 32px;\n  padding: 0 9px;\n  border: none;\n  border-right: 1px solid var(--border-subtle);\n  background: var(--bg-input);\n  color: var(--text-muted);\n  font-family: var(--font-mono);\n  font-size: 13px;\n  font-weight: 600;\n  cursor: pointer;\n}\n\n.level-btn:last-child {\n  border-right: none;\n}\n\n.level-btn:hover {\n  background: var(--bg-hover);\n  color: var(--text-primary);\n}\n\n.level-btn.active {\n  background: var(--accent-soft);\n  color: var(--accent-text);\n}\n\n.check-chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  height: 34px;\n  padding: 0 11px;\n  border-radius: var(--radius-xs);\n  border: 1px solid var(--border-subtle);\n  background: var(--bg-input);\n  font-size: 13.5px;\n  color: var(--text-secondary);\n  cursor: pointer;\n  user-select: none;\n}\n\n.check-chip input {\n  width: 15px;\n  height: 15px;\n  margin: 0;\n  accent-color: var(--accent);\n}\n\n.log-stats {\n  margin-left: auto;\n  display: inline-flex;\n  align-items: center;\n  gap: 14px;\n  font-size: 13px;\n  font-family: var(--font-mono);\n  color: var(--text-muted);\n  white-space: nowrap;\n}\n\n/* Log Viewport */\n.log-viewport {\n  flex: 1;\n  min-height: 0;\n  overflow: auto;\n  font-family: var(--font-mono);\n  font-size: 14px;\n  line-height: 1.6;\n}\n\n.log-table {\n  width: 100%;\n  border-collapse: collapse;\n  table-layout: fixed;\n}\n\n.log-table thead th {\n  position: sticky;\n  top: 0;\n  z-index: 5;\n  text-align: left;\n  padding: 9px 12px;\n  background: hsl(218, 17%, 11%);\n  border-bottom: 1px solid var(--border-default);\n  font-size: 12.5px;\n  font-weight: 600;\n  letter-spacing: 0.04em;\n  color: var(--text-muted);\n  text-transform: uppercase;\n}\n\n.col-time { width: 168px; }\n.col-pid { width: 112px; }\n.col-lvl { width: 46px; text-align: center; }\n.col-tag { width: 210px; }\n.col-msg { width: auto; }\n\n.log-row {\n  height: 32px;\n  border-bottom: 1px solid hsla(218, 14%, 20%, 0.45);\n  cursor: pointer;\n}\n\n.log-row:hover {\n  background: hsla(218, 15%, 18%, 0.72);\n}\n\n.log-row.selected {\n  background: var(--bg-selected);\n}\n\n.log-row td {\n  padding: 0 12px;\n  height: 32px;\n  line-height: 32px;\n  vertical-align: middle;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n.log-row .cell-msg {\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n.virtual-spacer,\n.virtual-spacer td {\n  padding: 0 !important;\n  border: none !important;\n  background: transparent !important;\n  pointer-events: none;\n}\n\n.log-row .cell-time,\n.log-row .cell-pid {\n  color: var(--text-muted);\n  font-size: 13px;\n}\n\n.log-row .cell-tag {\n  color: var(--text-secondary);\n}\n\n.log-row.lvl-V .cell-msg { color: var(--lvl-v); }\n.log-row.lvl-D .cell-msg { color: var(--lvl-d); }\n.log-row.lvl-I .cell-msg { color: var(--text-primary); }\n.log-row.lvl-W .cell-msg { color: var(--lvl-w); }\n.log-row.lvl-E .cell-msg { color: var(--lvl-e); }\n.log-row.lvl-F .cell-msg { color: hsl(352, 86%, 78%); font-weight: 600; }\n\n.log-row.is-mark {\n  background: hsla(188, 76%, 44%, 0.12);\n  border-top: 1px solid hsla(188, 76%, 44%, 0.35);\n  border-bottom: 1px solid hsla(188, 76%, 44%, 0.35);\n}\n\n.log-row.is-mark .cell-msg,\n.log-row.is-mark .cell-tag {\n  color: var(--accent-text);\n  font-weight: 600;\n}\n\n.lvl-badge {\n  display: inline-block;\n  width: 24px;\n  text-align: center;\n  border-radius: 4px;\n  font-size: 12px;\n  font-weight: 700;\n  line-height: 21px;\n}\n\n.lvl-badge.V { color: var(--lvl-v); }\n.lvl-badge.D { color: var(--lvl-d); background: hsla(204, 82%, 64%, 0.12); }\n.lvl-badge.I { color: var(--lvl-i); background: hsla(156, 60%, 54%, 0.12); }\n.lvl-badge.W { color: var(--lvl-w); background: hsla(38, 92%, 60%, 0.14); }\n.lvl-badge.E { color: var(--lvl-e); background: hsla(4, 84%, 65%, 0.16); }\n.lvl-badge.F { color: var(--lvl-f); background: var(--lvl-f-bg); }\n\n.meta-pill {\n  display: inline-block;\n  margin-left: 8px;\n  padding: 1px 7px;\n  border-radius: 4px;\n  font-size: 12px;\n  background: var(--accent-soft);\n  color: var(--accent-text);\n  border: 1px solid hsla(188, 76%, 44%, 0.3);\n}\n\n.log-empty-state {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: center;\n  height: 100%;\n  min-height: 220px;\n  gap: 10px;\n  color: var(--text-muted);\n  font-size: 15px;\n  padding: 32px;\n  text-align: center;\n}\n\n.log-empty-state p {\n  margin: 0;\n  max-width: 560px;\n  line-height: 1.7;\n}\n\n.jump-latest-btn {\n  position: absolute;\n  right: 22px;\n  bottom: 18px;\n  z-index: 8;\n  box-shadow: var(--shadow-sm);\n}\n\n/* Right Detail Drawer */\n.detail-drawer {\n  width: 420px;\n  min-width: 340px;\n  background: var(--bg-surface);\n  border-left: 1px solid var(--border-default);\n  display: flex;\n  flex-direction: column;\n  overflow: hidden;\n}\n\n.detail-header {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  padding: 11px 16px;\n  border-bottom: 1px solid var(--border-default);\n}\n\n.detail-title {\n  font-size: 14.5px;\n  font-weight: 600;\n}\n\n.detail-body {\n  flex: 1;\n  overflow-y: auto;\n  padding: 16px;\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n}\n\n.detail-pre {\n  margin: 0;\n  padding: 11px 13px;\n  background: var(--bg-input);\n  border: 1px solid var(--border-subtle);\n  border-radius: var(--radius-xs);\n  font-family: var(--font-mono);\n  font-size: 13px;\n  line-height: 1.55;\n  white-space: pre-wrap;\n  word-break: break-all;\n  color: var(--text-primary);\n  max-height: 340px;\n  overflow: auto;\n}\n\n/* Bottom Command Console */\n.console-dock {\n  height: var(--console-height);\n  min-height: 46px;\n  display: flex;\n  flex-direction: column;\n  background: var(--bg-surface);\n  border-top: 1px solid var(--border-default);\n  z-index: 15;\n}\n\n.console-dock.collapsed {\n  height: 46px !important;\n}\n\n.console-resize-handle {\n  height: 5px;\n  cursor: ns-resize;\n  touch-action: none;\n  background: transparent;\n  transition: background-color 120ms ease;\n}\n\n.console-resize-handle:hover {\n  background: hsla(188, 76%, 44%, 0.45);\n}\n\n.console-bar {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  padding: 7px 16px;\n  border-bottom: 1px solid var(--border-subtle);\n  flex-shrink: 0;\n}\n\n.mode-switch {\n  display: inline-flex;\n  border-radius: var(--radius-xs);\n  overflow: hidden;\n  border: 1px solid var(--border-default);\n}\n\n.mode-btn {\n  height: 32px;\n  padding: 0 14px;\n  border: none;\n  background: var(--bg-input);\n  color: var(--text-secondary);\n  font-size: 13.5px;\n  font-weight: 500;\n  cursor: pointer;\n}\n\n.mode-btn.active {\n  background: var(--accent-soft);\n  color: var(--accent-text);\n  font-weight: 600;\n}\n\n.preset-chips {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  overflow-x: auto;\n  flex: 1;\n  scrollbar-width: none;\n}\n\n.preset-chips::-webkit-scrollbar {\n  display: none;\n}\n\n.chip-btn {\n  height: 30px;\n  padding: 0 12px;\n  border-radius: 999px;\n  border: 1px solid var(--border-subtle);\n  background: var(--bg-elevated);\n  color: var(--text-secondary);\n  font-size: 13px;\n  cursor: pointer;\n  white-space: nowrap;\n}\n\n.chip-btn:hover {\n  background: var(--bg-hover);\n  color: var(--text-primary);\n  border-color: var(--border-strong);\n}\n\n.console-output {\n  flex: 1;\n  min-height: 0;\n  overflow: auto;\n  padding: 11px 16px;\n  margin: 0;\n  background: hsl(218, 22%, 8%);\n  font-family: var(--font-mono);\n  font-size: 13.5px;\n  line-height: 1.58;\n  white-space: pre-wrap;\n  word-break: break-word;\n  color: var(--text-primary);\n}\n\n.console-entry {\n  margin-bottom: 12px;\n  padding-bottom: 10px;\n  border-bottom: 1px dashed var(--border-subtle);\n}\n\n.console-entry:last-child {\n  margin-bottom: 0;\n  border-bottom: none;\n}\n\n.console-entry-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  margin-bottom: 5px;\n  font-size: 13px;\n  color: var(--accent-text);\n}\n\n.console-entry-meta {\n  color: var(--text-muted);\n}\n\n.console-entry-body {\n  margin: 0;\n  white-space: pre-wrap;\n  word-break: break-word;\n  color: hsl(210, 18%, 88%);\n}\n\n.console-entry-body.is-error {\n  color: hsl(4, 84%, 74%);\n}\n\n.console-input-row {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  padding: 9px 16px;\n  background: var(--bg-surface);\n  border-top: 1px solid var(--border-subtle);\n  flex-shrink: 0;\n}\n\n.console-prompt-prefix {\n  font-family: var(--font-mono);\n  font-size: 13.5px;\n  color: var(--accent-text);\n  white-space: nowrap;\n}\n\n.console-input {\n  flex: 1;\n  height: 38px;\n  font-family: var(--font-mono);\n  font-size: 14px;\n}\n\n/* Modals */\n.modal-backdrop {\n  position: fixed;\n  inset: 0;\n  z-index: 100;\n  background: hsla(220, 35%, 4%, 0.72);\n  backdrop-filter: blur(4px);\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding: 24px;\n}\n\n.modal-dialog {\n  width: 100%;\n  max-width: 580px;\n  max-height: 88vh;\n  display: flex;\n  flex-direction: column;\n  background: var(--bg-surface);\n  border: 1px solid var(--border-strong);\n  border-radius: var(--radius-lg);\n  box-shadow: var(--shadow-lg);\n  overflow: hidden;\n}\n\n.modal-dialog.modal-wide {\n  max-width: 1080px;\n}\n\n.modal-dialog.modal-confirm-dialog {\n  max-width: 480px;\n}\n\n.modal-header {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  padding: 15px 20px;\n  border-bottom: 1px solid var(--border-default);\n}\n\n.modal-header h2 {\n  margin: 0;\n  font-size: 16.5px;\n  font-weight: 600;\n}\n\n.modal-body {\n  padding: 18px 20px;\n  overflow-y: auto;\n  display: flex;\n  flex-direction: column;\n  gap: 15px;\n}\n\n.modal-footer {\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 10px;\n  padding: 13px 20px;\n  border-top: 1px solid var(--border-default);\n  background: hsl(218, 17%, 11%);\n}\n\n/* Crash Report Modal */\n.crash-meta-bar {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 10px 14px;\n  border-radius: var(--radius-sm);\n  background: var(--bg-input);\n  border: 1px solid var(--border-subtle);\n  font-size: 13px;\n  color: var(--text-secondary);\n}\n\n.crash-card {\n  border: 1px solid var(--border-default);\n  border-radius: var(--radius-sm);\n  background: var(--bg-elevated);\n  overflow: hidden;\n}\n\n.crash-card-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 11px 14px;\n  cursor: pointer;\n}\n\n.crash-card-head:hover {\n  background: var(--bg-hover);\n}\n\n.crash-card-title {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  min-width: 0;\n  flex: 1;\n}\n\n.crash-kind {\n  font-size: 12px;\n  font-weight: 700;\n  font-family: var(--font-mono);\n  padding: 3px 8px;\n  border-radius: 4px;\n  text-transform: uppercase;\n  flex-shrink: 0;\n}\n\n.crash-kind.java {\n  background: var(--danger-soft);\n  color: hsl(4, 88%, 76%);\n}\n\n.crash-kind.native {\n  background: hsl(352, 68%, 40%);\n  color: hsl(0, 0%, 98%);\n}\n\n.crash-kind.anr {\n  background: var(--warn-soft);\n  color: hsl(38, 92%, 72%);\n}\n\n.crash-summary {\n  font-size: 14px;\n  color: var(--text-primary);\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.crash-card-body {\n  border-top: 1px solid var(--border-subtle);\n  background: var(--bg-input);\n  padding: 11px 14px;\n}\n\n.crash-stack {\n  margin: 0;\n  font-family: var(--font-mono);\n  font-size: 13px;\n  line-height: 1.55;\n  white-space: pre-wrap;\n  word-break: break-all;\n  max-height: 340px;\n  overflow: auto;\n}\n\n/* Screenshot & Dropzone */\n.screenshot-img {\n  max-width: 100%;\n  max-height: 64vh;\n  object-fit: contain;\n  margin: 0 auto;\n  border-radius: var(--radius-sm);\n  border: 1px solid var(--border-default);\n  background: hsl(0, 0%, 4%);\n}\n\n.dropzone {\n  border: 2px dashed var(--border-strong);\n  border-radius: var(--radius-md);\n  padding: 32px 20px;\n  text-align: center;\n  color: var(--text-secondary);\n  background: var(--bg-input);\n  cursor: pointer;\n  transition: border-color 140ms ease, background-color 140ms ease;\n}\n\n.dropzone.dragover {\n  border-color: var(--accent);\n  background: var(--accent-soft);\n  color: var(--accent-text);\n}\n\n.dropzone-hint {\n  font-size: 13px;\n  color: var(--text-muted);\n}\n\n.form-field {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n\n.form-field label {\n  font-size: 13.5px;\n  color: var(--text-secondary);\n}\n\n/* Toast Notifications */\n.toast-container {\n  position: fixed;\n  top: 76px;\n  right: 20px;\n  z-index: 200;\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  pointer-events: none;\n}\n\n.toast {\n  pointer-events: auto;\n  min-width: 280px;\n  max-width: 460px;\n  padding: 12px 16px;\n  border-radius: var(--radius-sm);\n  background: var(--bg-elevated);\n  border: 1px solid var(--border-strong);\n  box-shadow: var(--shadow-sm);\n  font-size: 14px;\n  color: var(--text-primary);\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  animation: toast-in 160ms ease-out;\n}\n\n.toast.ok {\n  border-color: hsla(156, 62%, 44%, 0.55);\n}\n\n.toast.error {\n  border-color: hsla(4, 78%, 58%, 0.65);\n  color: hsl(4, 88%, 82%);\n}\n\n.toast.warn {\n  border-color: hsla(38, 92%, 56%, 0.55);\n}\n\n@keyframes toast-in {\n  from {\n    opacity: 0;\n    transform: translateY(-6px);\n  }\n  to {\n    opacity: 1;\n    transform: translateY(0);\n  }\n}\n\n/* Responsive Adaptation (Zoom-aware html.bp-* + @media first-paint fallback) */\nhtml.bp-xl {\n  --topbar-height: 68px;\n  --sidebar-width: 400px;\n  --console-height: 290px;\n  font-size: 16px;\n}\n\nhtml.bp-xl body { font-size: 16px; }\nhtml.bp-xl .col-time { width: 184px; }\nhtml.bp-xl .col-pid { width: 124px; }\nhtml.bp-xl .col-tag { width: 256px; }\nhtml.bp-xl .filter-input-pkg { width: 220px; }\nhtml.bp-xl .filter-input-tag { width: 165px; }\nhtml.bp-xl .filter-input-search { width: 300px; }\n\n@media (min-width: 1920px) {\n  html:not(.bp-not-xl) {\n    --topbar-height: 68px;\n    --sidebar-width: 400px;\n    --console-height: 290px;\n    font-size: 16px;\n  }\n\n  html:not(.bp-not-xl) body { font-size: 16px; }\n  html:not(.bp-not-xl) .col-time { width: 184px; }\n  html:not(.bp-not-xl) .col-pid { width: 124px; }\n  html:not(.bp-not-xl) .col-tag { width: 256px; }\n  html:not(.bp-not-xl) .filter-input-pkg { width: 220px; }\n  html:not(.bp-not-xl) .filter-input-tag { width: 165px; }\n  html:not(.bp-not-xl) .filter-input-search { width: 300px; }\n}\n\nhtml.bp-short {\n  --console-height: 215px;\n}\n\n@media (max-height: 760px) {\n  :root {\n    --console-height: 215px;\n  }\n}\n\nhtml.bp-very-short {\n  --console-height: 175px;\n}\n\n@media (max-height: 560px) {\n  :root {\n    --console-height: 175px;\n  }\n}\n\nhtml.bp-1280 .topbar-center {\n  display: none;\n}\n\n@media (max-width: 1280px) {\n  .topbar-center {\n    display: none;\n  }\n}\n\nhtml.bp-1080 .topbar {\n  height: auto;\n  min-height: var(--topbar-height);\n  flex-wrap: wrap;\n  padding: 10px 14px;\n  gap: 8px 12px;\n}\n\nhtml.bp-1080 .topbar-right {\n  flex-wrap: wrap;\n  margin-left: auto;\n}\n\n@media (max-width: 1080px) {\n  .topbar {\n    height: auto;\n    min-height: var(--topbar-height);\n    flex-wrap: wrap;\n    padding: 10px 14px;\n    gap: 8px 12px;\n  }\n\n  .topbar-right {\n    flex-wrap: wrap;\n    margin-left: auto;\n  }\n}\n\nhtml.bp-980 .sidebar {\n  position: absolute;\n  left: 0;\n  top: 0;\n  bottom: 0;\n  width: var(--sidebar-width);\n  min-width: 0;\n  max-width: 88%;\n  z-index: 30;\n  box-shadow: var(--shadow-lg);\n}\n\nhtml.bp-980 .sidebar-resize-handle {\n  display: none;\n}\n\nhtml.bp-980 .detail-drawer {\n  position: absolute;\n  right: 0;\n  top: 0;\n  bottom: 0;\n  width: 420px;\n  min-width: 0;\n  max-width: 92%;\n  z-index: 30;\n  box-shadow: var(--shadow-lg);\n}\n\nhtml.bp-980 .col-tag {\n  width: 148px;\n}\n\n@media (max-width: 980px) {\n  .sidebar {\n    position: absolute;\n    left: 0;\n    top: 0;\n    bottom: 0;\n    width: var(--sidebar-width);\n    min-width: 0;\n    max-width: 88%;\n    z-index: 30;\n    box-shadow: var(--shadow-lg);\n  }\n\n  .sidebar-resize-handle {\n    display: none;\n  }\n\n  .detail-drawer {\n    position: absolute;\n    right: 0;\n    top: 0;\n    bottom: 0;\n    width: 420px;\n    min-width: 0;\n    max-width: 92%;\n    z-index: 30;\n    box-shadow: var(--shadow-lg);\n  }\n\n  .col-tag {\n    width: 148px;\n  }\n}\n\nhtml.bp-720 .filter-toolbar {\n  padding: 8px 10px;\n  gap: 7px;\n}\n\nhtml.bp-720 .filter-input-pkg,\nhtml.bp-720 .filter-input-tag,\nhtml.bp-720 .filter-input-search,\nhtml.bp-720 .filter-input-exclude {\n  flex: 1 1 135px;\n  width: auto;\n  min-width: 120px;\n}\n\nhtml.bp-720 .log-stats {\n  width: 100%;\n  margin-left: 0;\n  justify-content: space-between;\n}\n\nhtml.bp-720 .col-pid,\nhtml.bp-720 .log-row .cell-pid {\n  display: none;\n}\n\nhtml.bp-720 .col-time { width: 112px; }\nhtml.bp-720 .col-lvl { width: 36px; }\nhtml.bp-720 .col-tag { width: 104px; }\nhtml.bp-720 .console-dock { max-height: 45%; }\nhtml.bp-720 .modal-backdrop { padding: 10px; }\nhtml.bp-720 .modal-dialog { max-height: 92%; }\nhtml.bp-720 .toast-container { left: 12px; right: 12px; top: auto; bottom: 14px; }\nhtml.bp-720 .toast { min-width: 0; max-width: none; width: 100%; }\n\n@media (max-width: 720px) {\n  .filter-toolbar {\n    padding: 8px 10px;\n    gap: 7px;\n  }\n\n  .filter-input-pkg,\n  .filter-input-tag,\n  .filter-input-search,\n  .filter-input-exclude {\n    flex: 1 1 135px;\n    width: auto;\n    min-width: 120px;\n  }\n\n  .log-stats {\n    width: 100%;\n    margin-left: 0;\n    justify-content: space-between;\n  }\n\n  .col-pid,\n  .log-row .cell-pid {\n    display: none;\n  }\n\n  .col-time { width: 112px; }\n  .col-lvl { width: 36px; }\n  .col-tag { width: 104px; }\n\n  .console-dock {\n    max-height: 45%;\n  }\n\n  .modal-backdrop {\n    padding: 10px;\n  }\n\n  .modal-dialog {\n    max-height: 92%;\n  }\n\n  .toast-container {\n    left: 12px;\n    right: 12px;\n    top: auto;\n    bottom: 14px;\n  }\n\n  .toast {\n    min-width: 0;\n    max-width: none;\n    width: 100%;\n  }\n}\n\nhtml.bp-540 .brand-version {\n  display: none;\n}\n\nhtml.bp-540:not(.is-zoomed) .zoom-group {\n  display: none;\n}\n\nhtml.bp-540 .btn {\n  height: 34px;\n  padding: 0 11px;\n  font-size: 13px;\n}\n\n@media (max-width: 540px) {\n  .brand-version {\n    display: none;\n  }\n\n  html:not(.is-zoomed) .zoom-group {\n    display: none;\n  }\n\n  .btn {\n    height: 34px;\n    padding: 0 11px;\n    font-size: 13px;\n  }\n}\n';
   }
   return readFileSync2(new URL("./ui/styles.css", import.meta.url), "utf8");
 }
 function getPanelJs() {
   if (true) {
-    return '(() => {\r\n  "use strict";\r\n\r\n  const MAX_LOGS_IN_MEMORY = 20000;\r\n  const VIRTUAL_ROW_HEIGHT = 32;\r\n  const VIRTUAL_OVERSCAN = 12;\r\n  const LEVEL_PRIORITY = { V: 0, D: 1, I: 2, W: 3, E: 4, F: 5 };\r\n\r\n  const state = {\r\n    snapshot: null,\r\n    logs: [],\r\n    logById: new Map(),\r\n    filteredLogs: [],\r\n    virtualStart: -1,\r\n    virtualEnd: -1,\r\n    virtualTotal: 0,\r\n    virtualRenderScheduled: false,\r\n    selectedLogId: null,\r\n    paused: false,\r\n    unseenWhilePaused: 0,\r\n    searchKeyword: "",\r\n    searchRegex: false,\r\n    searchExclude: "",\r\n    filterDraftLevel: "V",\r\n    commandMode: "shell",\r\n    commandHistory: [],\r\n    historyIndex: -1,\r\n    crashReport: null,\r\n    showCrashRaw: false,\r\n    pendingApkFile: null,\r\n    confirmCallback: null,\r\n    screenshotObjectUrl: null,\r\n    uiZoom: 100,\r\n    userCollapsedSidebarDesktop: false,\r\n  };\r\n\r\n  function getEffectiveViewport() {\r\n    const zoomFactor = (state.uiZoom || 100) / 100;\r\n    const shell = document.querySelector(".app-shell");\r\n    const width =\r\n      shell && shell.clientWidth > 0\r\n        ? shell.clientWidth\r\n        : Math.round(window.innerWidth / zoomFactor);\r\n    const height =\r\n      shell && shell.clientHeight > 0\r\n        ? shell.clientHeight\r\n        : Math.round(window.innerHeight / zoomFactor);\r\n    return { width, height };\r\n  }\r\n\r\n  function syncResponsiveClasses() {\r\n    const { width, height } = getEffectiveViewport();\r\n    const root = document.documentElement;\r\n    root.classList.toggle("is-zoomed", (state.uiZoom || 100) !== 100);\r\n    root.classList.toggle("bp-xl", width >= 1920);\r\n    root.classList.toggle("bp-not-xl", width < 1920);\r\n    root.classList.toggle("bp-short", height <= 760);\r\n    root.classList.toggle("bp-very-short", height <= 560);\r\n    root.classList.toggle("bp-1280", width <= 1280);\r\n    root.classList.toggle("bp-1080", width <= 1080);\r\n    root.classList.toggle("bp-980", width <= 980);\r\n    root.classList.toggle("bp-720", width <= 720);\r\n    root.classList.toggle("bp-540", width <= 540);\r\n    return width <= 980;\r\n  }\r\n\r\n  const isDrawerMode = () => document.documentElement.classList.contains("bp-980");\r\n  let lastWasDrawerMode = false;\r\n\r\n  const $ = (id) => document.getElementById(id);\r\n\r\n  function syncWorkspaceBackdrop() {\r\n    const backdrop = $("workspace-backdrop");\r\n    if (!backdrop) return;\r\n    const sidebarOpen = !$("sidebar").classList.contains("collapsed");\r\n    const detailOpen = !$("detail-drawer").classList.contains("hidden");\r\n    const shouldShow = isDrawerMode() && (sidebarOpen || detailOpen);\r\n    backdrop.classList.toggle("hidden", !shouldShow);\r\n  }\r\n\r\n  function applyResponsiveDrawerMode(forceInit = false) {\r\n    const drawerNow = syncResponsiveClasses();\r\n    if (forceInit) {\r\n      if (drawerNow) {\r\n        $("sidebar").classList.add("collapsed");\r\n      }\r\n      lastWasDrawerMode = drawerNow;\r\n      syncWorkspaceBackdrop();\r\n      return;\r\n    }\r\n    if (drawerNow && !lastWasDrawerMode) {\r\n      $("sidebar").classList.add("collapsed");\r\n    } else if (!drawerNow && lastWasDrawerMode && !state.userCollapsedSidebarDesktop) {\r\n      $("sidebar").classList.remove("collapsed");\r\n    }\r\n    lastWasDrawerMode = drawerNow;\r\n    syncWorkspaceBackdrop();\r\n  }\r\n\r\n  function showToast(message, kind = "ok", durationMs = 3400) {\r\n    const container = $("toast-container");\r\n    const toast = document.createElement("div");\r\n    toast.className = `toast ${kind}`;\r\n    toast.textContent = message;\r\n    container.appendChild(toast);\r\n    setTimeout(() => {\r\n      toast.remove();\r\n    }, durationMs);\r\n  }\r\n\r\n  async function apiJson(url, options = {}) {\r\n    const headers = { ...(options.headers || {}) };\r\n    if (options.body && typeof options.body === "string" && !headers["Content-Type"]) {\r\n      headers["Content-Type"] = "application/json";\r\n    }\r\n    const resp = await fetch(url, { ...options, headers });\r\n    const data = await resp.json().catch(() => ({}));\r\n    if (!resp.ok) {\r\n      throw new Error(data.error || `\u8BF7\u6C42\u5931\u8D25 (${resp.status})`);\r\n    }\r\n    return data;\r\n  }\r\n\r\n  function escapeHtml(text) {\r\n    return String(text)\r\n      .replaceAll("&", "&amp;")\r\n      .replaceAll("<", "&lt;")\r\n      .replaceAll(">", "&gt;")\r\n      .replaceAll(\'"\', "&quot;");\r\n  }\r\n\r\n  function openModal(id) {\r\n    $(id).classList.remove("hidden");\r\n  }\r\n\r\n  function closeModal(id) {\r\n    $(id).classList.add("hidden");\r\n  }\r\n\r\n  function askConfirm(title, message, onConfirm) {\r\n    $("modal-confirm-title").textContent = title;\r\n    $("modal-confirm-message").textContent = message;\r\n    state.confirmCallback = onConfirm;\r\n    openModal("modal-confirm");\r\n  }\r\n\r\n  function getSelectedDevice() {\r\n    if (!state.snapshot) return null;\r\n    return (\r\n      state.snapshot.devices.find((d) => d.serial === state.snapshot.selectedSerial) || null\r\n    );\r\n  }\r\n\r\n  function ensureDeviceConnectedForAction() {\r\n    const dev = getSelectedDevice();\r\n    if (!dev || dev.state !== "device") {\r\n      showToast("\u8BF7\u5148\u5728\u5DE6\u4FA7\u9009\u62E9\u4E00\u53F0\u5DF2\u6388\u6743\u7684\u5728\u7EBF Android \u8BBE\u5907\u3002", "warn");\r\n      return false;\r\n    }\r\n    return true;\r\n  }\r\n\r\n  // ---- \u72B6\u6001\u4E0E\u8BBE\u5907\u5217\u8868\u6E32\u67D3 ----\r\n\r\n  function applySnapshot(snapshot, syncFilterInputs = false) {\r\n    const prevSerial = state.snapshot?.selectedSerial;\r\n    state.snapshot = snapshot;\r\n\r\n    $("app-version").textContent = `v${snapshot.appVersion}`;\r\n\r\n    const adbBadge = $("adb-status-badge");\r\n    if (snapshot.adbServerStatus === "online") {\r\n      adbBadge.textContent = `ADB :${snapshot.adbPort}`;\r\n      adbBadge.className = "status-badge online";\r\n      adbBadge.title = `\u5DF2\u8FDE\u63A5 ${snapshot.adbHost}:${snapshot.adbPort}`;\r\n    } else {\r\n      adbBadge.textContent = "ADB \u672A\u5C31\u7EEA";\r\n      adbBadge.className = "status-badge offline";\r\n      adbBadge.title = snapshot.adbServerError || "\u70B9\u51FB\u5237\u65B0\u5C1D\u8BD5\u62C9\u8D77 ADB Server";\r\n    }\r\n\r\n    const capBadge = $("capture-status-badge");\r\n    if (snapshot.captureStatus === "capturing") {\r\n      capBadge.textContent = "\u91C7\u96C6\u4E2D";\r\n      capBadge.className = "status-badge capturing";\r\n    } else if (snapshot.captureStatus === "connecting") {\r\n      capBadge.textContent = "\u8FDE\u63A5\u4E2D";\r\n      capBadge.className = "status-badge capturing";\r\n    } else if (snapshot.captureStatus === "error") {\r\n      capBadge.textContent = "\u5DF2\u4E2D\u65AD";\r\n      capBadge.className = "status-badge error";\r\n      capBadge.title = snapshot.captureError || "";\r\n    } else {\r\n      capBadge.textContent = "\u5F85\u673A";\r\n      capBadge.className = "status-badge";\r\n    }\r\n\r\n    const capBtn = $("btn-capture-toggle");\r\n    if (snapshot.capturing) {\r\n      capBtn.textContent = "\u505C\u6B62\u91C7\u96C6";\r\n      capBtn.className = "btn btn-danger";\r\n    } else {\r\n      capBtn.textContent = "\u5F00\u59CB\u91C7\u96C6";\r\n      capBtn.className = "btn btn-primary";\r\n    }\r\n\r\n    const activeDevice = getSelectedDevice();\r\n    const pill = $("active-device-pill");\r\n    if (activeDevice) {\r\n      pill.innerHTML = `<strong>${escapeHtml(activeDevice.displayName)}</strong><span class="mono">${escapeHtml(activeDevice.serial)}</span><span>${escapeHtml(activeDevice.connectionType)}</span>`;\r\n    } else {\r\n      pill.innerHTML = `<strong>\u672A\u9009\u62E9\u8BBE\u5907</strong><span class="mono">\u8BF7\u5728\u5DE6\u4FA7\u8BBE\u5907\u5217\u8868\u8FDE\u63A5 Android \u8BBE\u5907</span>`;\r\n    }\r\n\r\n    const pidText =\r\n      snapshot.activePids.length > 0\r\n        ? snapshot.activePids.join(",")\r\n        : snapshot.filter?.packageName\r\n          ? `\u672A\u8FD0\u884C(${snapshot.filter.packageName})`\r\n          : "\u6574\u673A\u5168\u90E8";\r\n    $("stat-pids").textContent = `PID: ${pidText}`;\r\n    updateLogStats();\r\n\r\n    updateConsolePromptPrefix();\r\n    updateRunAbortButtons();\r\n    renderDeviceList(snapshot.devices, snapshot.selectedSerial);\r\n\r\n    if (syncFilterInputs) {\r\n      $("filter-package").value = snapshot.filter.packageName || "";\r\n      $("filter-subproc").checked = Boolean(snapshot.filter.includeSubprocesses);\r\n      $("filter-since-now").checked = Boolean(snapshot.filter.sinceNow);\r\n      $("filter-tags").value = (snapshot.filter.tags || []).join(",");\r\n      setDraftLevel(snapshot.filter.minLevel || "V");\r\n      ["main", "crash", "system", "events"].forEach((buf) => {\r\n        const el = $(`buf-${buf}`);\r\n        if (el) el.checked = snapshot.filter.buffers.includes(buf);\r\n      });\r\n    }\r\n\r\n    if (activeDevice && activeDevice.state === "device" && prevSerial !== activeDevice.serial) {\r\n      void loadDeviceDetails(true);\r\n    }\r\n  }\r\n\r\n  function renderDeviceList(devices, selectedSerial) {\r\n    const container = $("device-list");\r\n    if (!devices || devices.length === 0) {\r\n      container.innerHTML =\r\n        \'<div class="empty-hint">\u6682\u672A\u53D1\u73B0 Android \u8BBE\u5907\u3002<br/>\u8BF7\u5F00\u542F USB \u8C03\u8BD5\u5E76\u63D2\u7EBF\uFF0C\u6216\u70B9\u51FB\u53F3\u4E0A\u89D2\u300C\u65E0\u7EBF\u8FDE\u63A5\u300D\u3002</div>\';\r\n      return;\r\n    }\r\n\r\n    container.innerHTML = "";\r\n    for (const dev of devices) {\r\n      const card = document.createElement("div");\r\n      card.className = `device-card${dev.serial === selectedSerial ? " selected" : ""}`;\r\n      card.tabIndex = 0;\r\n\r\n      const isReady = dev.state === "device";\r\n      const tagClass = isReady ? "ready" : "warn";\r\n      const versionInfo = dev.androidVersion\r\n        ? `Android ${dev.androidVersion}`\r\n        : dev.state === "unauthorized"\r\n          ? "\u5F85\u624B\u673A\u6388\u6743"\r\n          : dev.state;\r\n\r\n      card.innerHTML = `\r\n        <div class="device-card-top">\r\n          <span class="device-card-name" title="${escapeHtml(dev.displayName)}">${escapeHtml(dev.displayName)}</span>\r\n          <span class="device-tag ${tagClass}">${escapeHtml(isReady ? dev.connectionType : dev.state)}</span>\r\n        </div>\r\n        <div class="device-card-meta">\r\n          <span title="${escapeHtml(dev.serial)}">${escapeHtml(dev.serial)}</span>\r\n          <span>${escapeHtml(versionInfo)}</span>\r\n        </div>\r\n      `;\r\n\r\n      card.addEventListener("click", async () => {\r\n        try {\r\n          const res = await apiJson("/api/devices/select", {\r\n            method: "POST",\r\n            body: JSON.stringify({ serial: dev.serial }),\r\n          });\r\n          applySnapshot(res.state);\r\n          showToast(`\u5DF2\u5207\u6362\u76EE\u6807\u8BBE\u5907\uFF1A${dev.displayName}`);\r\n          if (isDrawerMode()) {\r\n            $("sidebar").classList.add("collapsed");\r\n            syncWorkspaceBackdrop();\r\n          }\r\n        } catch (err) {\r\n          showToast(err.message, "error");\r\n        }\r\n      });\r\n\r\n      container.appendChild(card);\r\n    }\r\n  }\r\n\r\n  async function loadDeviceDetails(silent = false) {\r\n    const dev = getSelectedDevice();\r\n    if (!dev || dev.state !== "device") {\r\n      if (!silent) showToast("\u8BF7\u5148\u8FDE\u63A5\u5728\u7EBF\u8BBE\u5907\u3002", "warn");\r\n      return;\r\n    }\r\n    try {\r\n      const info = await apiJson("/api/devices/details");\r\n      $("info-battery").textContent =\r\n        info.batteryLevel !== null\r\n          ? `${info.batteryLevel}%${info.batteryCharging ? " (\u5145\u7535\u4E2D)" : ""}`\r\n          : "-";\r\n      $("info-screen").textContent = `${info.screenSize} / ${info.screenDensity}`;\r\n      $("info-ip").textContent = info.wlanIp || "-";\r\n      $("info-storage").textContent = info.dataStorage || "-";\r\n      $("info-uptime").textContent = `${info.abi} \xB7 ${info.uptime}`;\r\n      if (!silent) showToast("\u8BBE\u5907\u6982\u51B5\u5DF2\u5237\u65B0");\r\n    } catch (err) {\r\n      if (!silent) showToast(err.message, "error");\r\n    }\r\n  }\r\n\r\n  // ---- Logcat \u8FC7\u6EE4\u4E0E\u6E32\u67D3 ----\r\n\r\n  function setDraftLevel(level) {\r\n    state.filterDraftLevel = level;\r\n    document.querySelectorAll(".level-btn").forEach((btn) => {\r\n      btn.classList.toggle("active", btn.dataset.level === level);\r\n    });\r\n  }\r\n\r\n  function buildSearchMatcher() {\r\n    const keyword = state.searchKeyword.trim();\r\n    const excludes = state.searchExclude\r\n      .split(",")\r\n      .map((s) => s.trim().toLowerCase())\r\n      .filter(Boolean);\r\n    const minPri = LEVEL_PRIORITY[state.filterDraftLevel] ?? 0;\r\n\r\n    let regex = null;\r\n    if (keyword && state.searchRegex) {\r\n      try {\r\n        regex = new RegExp(keyword, "i");\r\n      } catch {\r\n        regex = null;\r\n      }\r\n    }\r\n    const lowerKeyword = keyword.toLowerCase();\r\n\r\n    return (item) => {\r\n      if (item.kind === "mark") return true;\r\n      if ((LEVEL_PRIORITY[item.level] ?? 0) < minPri) return false;\r\n      const hay = `${item.tag} ${item.message} ${item.pid}`;\r\n      const hayLower = hay.toLowerCase();\r\n\r\n      if (keyword) {\r\n        if (state.searchRegex) {\r\n          if (regex && !regex.test(hay)) return false;\r\n        } else if (!hayLower.includes(lowerKeyword)) {\r\n          return false;\r\n        }\r\n      }\r\n      for (const ex of excludes) {\r\n        if (hayLower.includes(ex)) return false;\r\n      }\r\n      return true;\r\n    };\r\n  }\r\n\r\n  function createLogRowElement(item) {\r\n    const tr = document.createElement("tr");\r\n    tr.dataset.id = String(item.id);\r\n    tr.className = `log-row lvl-${item.level}${item.kind === "mark" ? " is-mark" : ""}${state.selectedLogId === item.id ? " selected" : ""}`;\r\n\r\n    const metaBadge =\r\n      item.meta && Object.keys(item.meta).length > 0\r\n        ? `<span class="meta-pill">meta</span>`\r\n        : "";\r\n\r\n    tr.innerHTML = `\r\n      <td class="cell-time">${escapeHtml(item.timestamp)}</td>\r\n      <td class="cell-pid">${item.pid}/${item.tid}</td>\r\n      <td class="col-lvl"><span class="lvl-badge ${escapeHtml(item.level)}">${escapeHtml(item.level)}</span></td>\r\n      <td class="cell-tag" title="${escapeHtml(item.tag)}">${escapeHtml(item.tag)}</td>\r\n      <td class="cell-msg">${escapeHtml(item.message)}${metaBadge}</td>\r\n    `;\r\n\r\n    return tr;\r\n  }\r\n\r\n  function updateLogStats() {\r\n    $("stat-lines").textContent = `${state.filteredLogs.length} / ${state.logs.length} \u884C`;\r\n    const emptyEl = $("log-empty-state");\r\n    const emptyTextEl = $("log-empty-text");\r\n    emptyEl.classList.toggle("hidden", state.filteredLogs.length > 0);\r\n    if (!emptyTextEl || state.filteredLogs.length > 0) return;\r\n\r\n    const snap = state.snapshot;\r\n    if (snap?.captureStatus === "error") {\r\n      const reason = snap.captureError ? `\uFF08${snap.captureError}\uFF09` : "";\r\n      emptyTextEl.textContent = `\u91C7\u96C6\u5DF2\u4E2D\u65AD${reason}\u3002\u8BF7\u70B9\u51FB\u53F3\u4E0A\u89D2\u300C\u5F00\u59CB\u91C7\u96C6\u300D\u6216\u300C\u5E94\u7528\u91C7\u96C6\u6761\u4EF6\u300D\u91CD\u65B0\u8FDE\u63A5\u3002`;\r\n    } else if (\r\n      snap?.capturing &&\r\n      snap.filter?.packageName &&\r\n      snap.activePids.length === 0\r\n    ) {\r\n      emptyTextEl.textContent = `\u6B63\u5728\u7B49\u5F85\u5305\u540D ${snap.filter.packageName} \u542F\u52A8... \u82E5\u8981\u67E5\u770B\u6574\u673A\u65E5\u5FD7\uFF0C\u8BF7\u6E05\u7A7A\u4E0A\u65B9\u300C\u5305\u540D\u300D\u540E\u70B9\u51FB\u300C\u5E94\u7528\u91C7\u96C6\u6761\u4EF6\u300D\u3002`;\r\n    } else if (state.logs.length > 0 && state.filteredLogs.length === 0) {\r\n      emptyTextEl.textContent = `\u5DF2\u91C7\u96C6 ${state.logs.length} \u6761\u65E5\u5FD7\uFF0C\u4F46\u5747\u88AB\u5F53\u524D\u5173\u952E\u5B57 / \u7EA7\u522B / \u6392\u9664\u8BCD\u7B5B\u9009\u9690\u85CF\u3002`;\r\n    } else {\r\n      emptyTextEl.textContent =\r\n        "\u8FDE\u63A5 Android \u8BBE\u5907\u540E\u70B9\u51FB\u300C\u5F00\u59CB\u91C7\u96C6\u300D\uFF0C\u5373\u53EF\u5B9E\u65F6\u6D41\u5F0F\u67E5\u770B\u5E76\u843D\u76D8\u65E5\u5FD7\uFF1B\u4E5F\u53EF\u76F4\u63A5\u70B9\u51FB\u53F3\u4E0A\u89D2\u300C\u83B7\u53D6\u5D29\u6E83\u65E5\u5FD7\u300D\u6216\u5728\u5E95\u90E8\u547D\u4EE4\u6267\u884C\u53F0\u8FD0\u884C ADB / Shell \u6307\u4EE4\u3002";\r\n    }\r\n  }\r\n\r\n  function renderVirtualWindow(force = false) {\r\n    const vp = $("log-viewport");\r\n    const tbody = $("log-tbody");\r\n    const total = state.filteredLogs.length;\r\n\r\n    if (total === 0) {\r\n      if (state.virtualTotal !== 0 || tbody.childElementCount > 0) {\r\n        tbody.replaceChildren();\r\n      }\r\n      state.virtualStart = -1;\r\n      state.virtualEnd = -1;\r\n      state.virtualTotal = 0;\r\n      return;\r\n    }\r\n\r\n    const headerHeight = 36;\r\n    const viewHeight = Math.max(vp.clientHeight - headerHeight, VIRTUAL_ROW_HEIGHT * 10);\r\n    const scrollTop = Math.max(0, vp.scrollTop);\r\n    const start = Math.max(0, Math.floor(scrollTop / VIRTUAL_ROW_HEIGHT) - VIRTUAL_OVERSCAN);\r\n    const visibleCount = Math.ceil(viewHeight / VIRTUAL_ROW_HEIGHT) + VIRTUAL_OVERSCAN * 2;\r\n    const end = Math.min(total, start + visibleCount);\r\n\r\n    if (\r\n      !force &&\r\n      start === state.virtualStart &&\r\n      end === state.virtualEnd &&\r\n      total === state.virtualTotal\r\n    ) {\r\n      return;\r\n    }\r\n\r\n    state.virtualStart = start;\r\n    state.virtualEnd = end;\r\n    state.virtualTotal = total;\r\n\r\n    const frag = document.createDocumentFragment();\r\n    if (start > 0) {\r\n      const topSpacer = document.createElement("tr");\r\n      topSpacer.className = "virtual-spacer";\r\n      topSpacer.style.height = `${start * VIRTUAL_ROW_HEIGHT}px`;\r\n      topSpacer.innerHTML = \'<td colspan="5"></td>\';\r\n      frag.appendChild(topSpacer);\r\n    }\r\n\r\n    for (let i = start; i < end; i++) {\r\n      frag.appendChild(createLogRowElement(state.filteredLogs[i]));\r\n    }\r\n\r\n    if (end < total) {\r\n      const bottomSpacer = document.createElement("tr");\r\n      bottomSpacer.className = "virtual-spacer";\r\n      bottomSpacer.style.height = `${(total - end) * VIRTUAL_ROW_HEIGHT}px`;\r\n      bottomSpacer.innerHTML = \'<td colspan="5"></td>\';\r\n      frag.appendChild(bottomSpacer);\r\n    }\r\n\r\n    tbody.replaceChildren(frag);\r\n  }\r\n\r\n  function scheduleVirtualRender(force = false) {\r\n    if (state.virtualRenderScheduled && !force) {\r\n      return;\r\n    }\r\n    state.virtualRenderScheduled = true;\r\n    requestAnimationFrame(() => {\r\n      state.virtualRenderScheduled = false;\r\n      renderVirtualWindow(force);\r\n    });\r\n  }\r\n\r\n  function rerenderAllLogs() {\r\n    const matcher = buildSearchMatcher();\r\n    state.filteredLogs = state.logs.filter(matcher);\r\n    updateLogStats();\r\n\r\n    if (!state.paused) {\r\n      scrollLogsToBottom();\r\n    } else {\r\n      renderVirtualWindow(true);\r\n    }\r\n  }\r\n\r\n  function appendLogsBatch(items) {\r\n    if (!items || items.length === 0) return;\r\n    for (const item of items) {\r\n      state.logs.push(item);\r\n      state.logById.set(item.id, item);\r\n    }\r\n\r\n    let trimmedFilteredCount = 0;\r\n    const overflow = state.logs.length - MAX_LOGS_IN_MEMORY;\r\n    if (overflow > 0) {\r\n      const dropped = state.logs.splice(0, overflow);\r\n      for (const item of dropped) {\r\n        state.logById.delete(item.id);\r\n      }\r\n      while (\r\n        trimmedFilteredCount < state.filteredLogs.length &&\r\n        !state.logById.has(state.filteredLogs[trimmedFilteredCount].id)\r\n      ) {\r\n        trimmedFilteredCount++;\r\n      }\r\n      if (trimmedFilteredCount > 0) {\r\n        state.filteredLogs.splice(0, trimmedFilteredCount);\r\n      }\r\n    }\r\n\r\n    const matcher = buildSearchMatcher();\r\n    let addedCount = 0;\r\n    for (const item of items) {\r\n      if (matcher(item)) {\r\n        state.filteredLogs.push(item);\r\n        addedCount++;\r\n      }\r\n    }\r\n\r\n    if (state.paused && trimmedFilteredCount > 0) {\r\n      const vp = $("log-viewport");\r\n      vp.scrollTop = Math.max(0, vp.scrollTop - trimmedFilteredCount * VIRTUAL_ROW_HEIGHT);\r\n    }\r\n\r\n    updateLogStats();\r\n    if (addedCount > 0) {\r\n      if (state.paused) {\r\n        state.unseenWhilePaused += addedCount;\r\n        const btn = $("btn-jump-latest");\r\n        btn.textContent = `\u8DF3\u81F3\u6700\u65B0 (${state.unseenWhilePaused} \u6761\u65B0\u65E5\u5FD7)`;\r\n        btn.classList.remove("hidden");\r\n        if (\r\n          trimmedFilteredCount > 0 ||\r\n          state.virtualEnd >= state.filteredLogs.length - addedCount\r\n        ) {\r\n          renderVirtualWindow(true);\r\n        }\r\n      } else {\r\n        scrollLogsToBottom();\r\n      }\r\n    } else if (trimmedFilteredCount > 0) {\r\n      renderVirtualWindow(true);\r\n    }\r\n  }\r\n\r\n  function scrollLogsToBottom() {\r\n    const vp = $("log-viewport");\r\n    vp.scrollTop = Math.max(0, state.filteredLogs.length * VIRTUAL_ROW_HEIGHT);\r\n    renderVirtualWindow(true);\r\n    vp.scrollTop = vp.scrollHeight;\r\n  }\r\n\r\n  function selectLogDetail(item) {\r\n    state.selectedLogId = item.id;\r\n    document.querySelectorAll(".log-row.selected").forEach((el) => el.classList.remove("selected"));\r\n    const targetRow = document.querySelector(`.log-row[data-id="${item.id}"]`);\r\n    if (targetRow) targetRow.classList.add("selected");\r\n\r\n    $("detail-meta-line").textContent = `${item.timestamp}  |  ${item.level}  |  PID ${item.pid} / TID ${item.tid}  |  ${item.tag}`;\r\n    $("detail-raw").textContent = item.raw;\r\n\r\n    const metaWrap = $("detail-plugin-meta-wrap");\r\n    if (item.meta && Object.keys(item.meta).length > 0) {\r\n      metaWrap.classList.remove("hidden");\r\n      $("detail-plugin-meta").textContent = JSON.stringify(item.meta, null, 2);\r\n    } else {\r\n      metaWrap.classList.add("hidden");\r\n    }\r\n\r\n    $("btn-detail-copy").onclick = () => {\r\n      void navigator.clipboard.writeText(item.raw);\r\n      showToast("\u5DF2\u590D\u5236\u6574\u884C\u65E5\u5FD7");\r\n    };\r\n    $("btn-detail-filter-tag").onclick = () => {\r\n      $("search-keyword").value = item.tag;\r\n      $("search-regex").checked = false;\r\n      state.searchKeyword = item.tag;\r\n      state.searchRegex = false;\r\n      rerenderAllLogs();\r\n    };\r\n\r\n    $("detail-drawer").classList.remove("hidden");\r\n    syncWorkspaceBackdrop();\r\n  }\r\n\r\n  // ---- \u5D29\u6E83\u65E5\u5FD7\u5F39\u7A97 ----\r\n\r\n  function renderCrashReport() {\r\n    const report = state.crashReport;\r\n    const listEl = $("crash-incidents-list");\r\n    const rawView = $("crash-raw-view");\r\n\r\n    if (!report) {\r\n      $("crash-summary-text").textContent = "\u5C1A\u672A\u91C7\u96C6";\r\n      listEl.innerHTML = "";\r\n      rawView.classList.add("hidden");\r\n      return;\r\n    }\r\n\r\n    const onlyPkg = $("crash-filter-pkg-only").checked;\r\n    const visible = onlyPkg\r\n      ? report.incidents.filter((i) => i.matchesFilterPackage)\r\n      : report.incidents;\r\n\r\n    $("crash-summary-text").textContent =\r\n      `\u8BBE\u5907 ${report.serial} \xB7 \u68C0\u51FA ${visible.length} / ${report.incidents.length} \u6761\u5D29\u6E83\u6216 ANR \xB7 \u5DF2\u4FDD\u5B58\u81F3 ${report.savedPath}`;\r\n\r\n    if (state.showCrashRaw) {\r\n      listEl.classList.add("hidden");\r\n      rawView.classList.remove("hidden");\r\n      rawView.textContent = report.rawReport;\r\n      $("btn-toggle-crash-raw").textContent = "\u67E5\u770B\u805A\u7C7B\u5361\u7247";\r\n      return;\r\n    }\r\n\r\n    listEl.classList.remove("hidden");\r\n    rawView.classList.add("hidden");\r\n    $("btn-toggle-crash-raw").textContent = "\u67E5\u770B\u539F\u59CB\u62A5\u544A";\r\n\r\n    if (visible.length === 0) {\r\n      listEl.innerHTML = `<div class="empty-hint">\u672A\u68C0\u6D4B\u5230${onlyPkg ? "\u5F53\u524D\u8FC7\u6EE4\u5305\u540D\u4E0B\u7684" : ""}\u5D29\u6E83\u6216 ANR \u8BB0\u5F55\u3002<br/>\u53EF\u4EE5\u53D6\u6D88\u52FE\u9009\u201C\u4EC5\u770B\u5F53\u524D\u5305\u540D\u201D\uFF0C\u6216\u70B9\u51FB\u201C\u67E5\u770B\u539F\u59CB\u62A5\u544A\u201D\u68C0\u67E5 logcat crash \u7F13\u51B2\u3002</div>`;\r\n      return;\r\n    }\r\n\r\n    listEl.innerHTML = "";\r\n    for (const incident of visible) {\r\n      const card = document.createElement("div");\r\n      card.className = "crash-card";\r\n      card.innerHTML = `\r\n        <div class="crash-card-head">\r\n          <div class="crash-card-title">\r\n            <span class="crash-kind ${escapeHtml(incident.kind)}">${escapeHtml(incident.kind)}</span>\r\n            <span class="crash-summary" title="${escapeHtml(incident.summary)}">${escapeHtml(incident.summary)}</span>\r\n          </div>\r\n          <span class="device-tag">${escapeHtml(incident.processName)}</span>\r\n          <span class="device-tag">${escapeHtml(incident.timestamp || incident.source)}</span>\r\n          <button type="button" class="btn btn-sm">\u590D\u5236\u5806\u6808</button>\r\n        </div>\r\n        <div class="crash-card-body">\r\n          <pre class="crash-stack">${escapeHtml(incident.raw)}</pre>\r\n        </div>\r\n      `;\r\n      const copyBtn = card.querySelector("button");\r\n      copyBtn.addEventListener("click", (e) => {\r\n        e.stopPropagation();\r\n        void navigator.clipboard.writeText(incident.raw);\r\n        showToast("\u5DF2\u590D\u5236\u5D29\u6E83\u5806\u6808");\r\n      });\r\n      const body = card.querySelector(".crash-card-body");\r\n      card.querySelector(".crash-card-head").addEventListener("click", () => {\r\n        body.classList.toggle("hidden");\r\n      });\r\n      listEl.appendChild(card);\r\n    }\r\n  }\r\n\r\n  async function triggerFetchCrash() {\r\n    if (!ensureDeviceConnectedForAction()) {\r\n      return;\r\n    }\r\n    const btn = $("btn-fetch-crash");\r\n    const refetchBtn = $("btn-refetch-crash");\r\n    btn.disabled = true;\r\n    refetchBtn.disabled = true;\r\n    btn.textContent = "\u83B7\u53D6\u5D29\u6E83\u4E2D...";\r\n    openModal("modal-crash");\r\n    $("crash-summary-text").textContent = "\u6B63\u5728\u4ECE logcat -b crash \u4E0E dumpsys dropbox \u62C9\u53D6\u5D29\u6E83\u73B0\u573A...";\r\n    $("crash-incidents-list").innerHTML = "";\r\n\r\n    try {\r\n      const pkg = $("filter-package").value.trim();\r\n      const report = await apiJson("/api/crash/fetch", {\r\n        method: "POST",\r\n        body: JSON.stringify({ packageName: pkg }),\r\n      });\r\n      state.crashReport = report;\r\n      renderCrashReport();\r\n      showToast(`\u5DF2\u83B7\u53D6 ${report.incidents.length} \u6761\u5D29\u6E83 / ANR \u8BB0\u5F55`);\r\n    } catch (err) {\r\n      $("crash-summary-text").textContent = `\u83B7\u53D6\u5931\u8D25\uFF1A${err.message}`;\r\n      showToast(err.message, "error");\r\n    } finally {\r\n      btn.disabled = false;\r\n      refetchBtn.disabled = false;\r\n      btn.textContent = "\u83B7\u53D6\u5D29\u6E83\u65E5\u5FD7";\r\n    }\r\n  }\r\n\r\n  // ---- \u5E95\u90E8\u547D\u4EE4\u6267\u884C\u53F0 ----\r\n\r\n  function updateConsolePromptPrefix() {\r\n    if (state.commandMode === "adb") {\r\n      $("console-prompt-prefix").textContent = `adb (host) >`;\r\n    } else {\r\n      const serial = state.snapshot?.selectedSerial;\r\n      $("console-prompt-prefix").textContent = serial\r\n        ? `${serial}:shell >`\r\n        : "shell (\u672A\u9009\u8BBE\u5907) >";\r\n    }\r\n  }\r\n\r\n  function updateRunAbortButtons() {\r\n    const running = Boolean(state.snapshot?.commandRunning);\r\n    $("btn-run-command").classList.toggle("hidden", running);\r\n    $("btn-abort-command").classList.toggle("hidden", !running);\r\n  }\r\n\r\n  function appendConsoleEntry(title, meta, text, isError = false) {\r\n    const output = $("console-output");\r\n    const entry = document.createElement("div");\r\n    entry.className = "console-entry";\r\n    entry.innerHTML = `\r\n      <div class="console-entry-head">\r\n        <span>$ ${escapeHtml(title)}</span>\r\n        <span class="console-entry-meta">${escapeHtml(meta)}</span>\r\n      </div>\r\n      <pre class="console-entry-body${isError ? " is-error" : ""}">${escapeHtml(text || "(\u65E0\u8F93\u51FA)")}</pre>\r\n    `;\r\n    output.appendChild(entry);\r\n    output.scrollTop = output.scrollHeight;\r\n  }\r\n\r\n  function setCommandMode(mode) {\r\n    state.commandMode = mode;\r\n    $("btn-mode-shell").classList.toggle("active", mode === "shell");\r\n    $("btn-mode-adb").classList.toggle("active", mode === "adb");\r\n    updateConsolePromptPrefix();\r\n  }\r\n\r\n  async function runConsoleCommand(overrideMode, overrideCmd) {\r\n    const mode = overrideMode || state.commandMode;\r\n    const inputEl = $("command-input");\r\n    const cmd = (overrideCmd !== undefined ? overrideCmd : inputEl.value).trim();\r\n    if (!cmd) {\r\n      return;\r\n    }\r\n\r\n    if (overrideMode) {\r\n      setCommandMode(overrideMode);\r\n    }\r\n    if (overrideCmd === undefined) {\r\n      state.commandHistory.unshift(cmd);\r\n      if (state.commandHistory.length > 50) state.commandHistory.pop();\r\n      state.historyIndex = -1;\r\n      inputEl.value = "";\r\n    }\r\n\r\n    $("btn-run-command").classList.add("hidden");\r\n    $("btn-abort-command").classList.remove("hidden");\r\n\r\n    try {\r\n      const res = await apiJson("/api/command/exec", {\r\n        method: "POST",\r\n        body: JSON.stringify({ mode, command: cmd }),\r\n      });\r\n      const statusText = res.timedOut\r\n        ? "\u8D85\u65F6"\r\n        : res.exitCode !== null && res.exitCode !== 0\r\n          ? `exit=${res.exitCode}`\r\n          : "OK";\r\n      appendConsoleEntry(\r\n        res.normalizedCommand,\r\n        `${mode.toUpperCase()} \xB7 ${statusText} \xB7 ${res.durationMs}ms`,\r\n        res.output,\r\n        res.timedOut || (res.exitCode !== null && res.exitCode !== 0),\r\n      );\r\n    } catch (err) {\r\n      appendConsoleEntry(`${mode}: ${cmd}`, "\u9519\u8BEF", err.message, true);\r\n      showToast(err.message, "error");\r\n    } finally {\r\n      $("btn-run-command").classList.remove("hidden");\r\n      $("btn-abort-command").classList.add("hidden");\r\n    }\r\n  }\r\n\r\n  // ---- \u622A\u5C4F\u9884\u89C8 ----\r\n\r\n  async function openScreenshotModal() {\r\n    if (!ensureDeviceConnectedForAction()) {\r\n      return;\r\n    }\r\n    openModal("modal-screenshot");\r\n    $("screenshot-saved-path").textContent = "\u6B63\u5728\u4ECE\u8BBE\u5907\u6293\u53D6 PNG \u622A\u5C4F...";\r\n    try {\r\n      const resp = await fetch(`/api/devices/screenshot?t=${Date.now()}`);\r\n      if (!resp.ok) {\r\n        const err = await resp.json().catch(() => ({}));\r\n        throw new Error(err.error || `\u622A\u5C4F\u5931\u8D25 (${resp.status})`);\r\n      }\r\n      const savedPath = decodeURIComponent(resp.headers.get("X-Saved-Path") || "");\r\n      const blob = await resp.blob();\r\n      if (state.screenshotObjectUrl) {\r\n        URL.revokeObjectURL(state.screenshotObjectUrl);\r\n      }\r\n      state.screenshotObjectUrl = URL.createObjectURL(blob);\r\n      $("screenshot-preview-img").src = state.screenshotObjectUrl;\r\n      $("btn-screenshot-download").href = state.screenshotObjectUrl;\r\n      $("screenshot-saved-path").textContent = savedPath ? `\u5DF2\u4FDD\u5B58\u81F3\uFF1A${savedPath}` : "\u622A\u5C4F\u6210\u529F";\r\n    } catch (err) {\r\n      $("screenshot-saved-path").textContent = `\u622A\u5C4F\u5931\u8D25\uFF1A${err.message}`;\r\n      showToast(err.message, "error");\r\n    }\r\n  }\r\n\r\n  // ---- \u4E8B\u4EF6\u7ED1\u5B9A\u4E0E SSE \u521D\u59CB\u5316 ----\r\n\r\n  function bindEvents() {\r\n    $("btn-toggle-sidebar").addEventListener("click", () => {\r\n      const collapsed = $("sidebar").classList.toggle("collapsed");\r\n      if (!isDrawerMode()) {\r\n        state.userCollapsedSidebarDesktop = collapsed;\r\n      }\r\n      syncWorkspaceBackdrop();\r\n    });\r\n\r\n    const workspaceBackdrop = $("workspace-backdrop");\r\n    if (workspaceBackdrop) {\r\n      workspaceBackdrop.addEventListener("click", () => {\r\n        if (isDrawerMode()) {\r\n          $("sidebar").classList.add("collapsed");\r\n        }\r\n        $("detail-drawer").classList.add("hidden");\r\n        syncWorkspaceBackdrop();\r\n      });\r\n    }\r\n\r\n    $("btn-refresh-devices").addEventListener("click", async () => {\r\n      try {\r\n        const res = await apiJson("/api/devices/refresh", { method: "POST" });\r\n        applySnapshot(res.state);\r\n        showToast(`\u5DF2\u5237\u65B0\u8BBE\u5907\u5217\u8868\uFF08\u5171 ${res.devices.length} \u53F0\uFF09`);\r\n      } catch (err) {\r\n        showToast(err.message, "error");\r\n      }\r\n    });\r\n\r\n    $("btn-refresh-details").addEventListener("click", () => void loadDeviceDetails(false));\r\n\r\n    $("btn-capture-toggle").addEventListener("click", async () => {\r\n      try {\r\n        if (state.snapshot?.capturing) {\r\n          const res = await apiJson("/api/capture/stop", { method: "POST" });\r\n          applySnapshot(res.state);\r\n          showToast("\u5DF2\u505C\u6B62\u91C7\u96C6\u5E76\u5237\u76D8\u4FDD\u5B58");\r\n        } else {\r\n          if (!ensureDeviceConnectedForAction()) return;\r\n          const res = await apiJson("/api/capture/start", { method: "POST" });\r\n          applySnapshot(res.state);\r\n          showToast("\u5DF2\u5F00\u59CB\u5B9E\u65F6\u91C7\u96C6");\r\n        }\r\n      } catch (err) {\r\n        showToast(err.message, "error");\r\n      }\r\n    });\r\n\r\n    // \u8FC7\u6EE4\u4E0E\u7EA7\u522B\r\n    document.querySelectorAll(".level-btn").forEach((btn) => {\r\n      btn.addEventListener("click", () => {\r\n        setDraftLevel(btn.dataset.level);\r\n        rerenderAllLogs();\r\n      });\r\n    });\r\n\r\n    $("btn-apply-filter").addEventListener("click", async () => {\r\n      const buffers = ["main", "crash", "system", "events"].filter((b) => $(`buf-${b}`).checked);\r\n      const tags = $("filter-tags")\r\n        .value.split(",")\r\n        .map((t) => t.trim())\r\n        .filter(Boolean);\r\n      try {\r\n        const res = await apiJson("/api/capture/filter", {\r\n          method: "POST",\r\n          body: JSON.stringify({\r\n            packageName: $("filter-package").value.trim(),\r\n            includeSubprocesses: $("filter-subproc").checked,\r\n            sinceNow: $("filter-since-now").checked,\r\n            tags,\r\n            minLevel: state.filterDraftLevel,\r\n            buffers,\r\n            restart: true,\r\n          }),\r\n        });\r\n        applySnapshot(res.state);\r\n        showToast("\u5DF2\u5E94\u7528\u91C7\u96C6\u8FC7\u6EE4\u6761\u4EF6");\r\n      } catch (err) {\r\n        showToast(err.message, "error");\r\n      }\r\n    });\r\n\r\n    let searchDebounceTimer = null;\r\n    const scheduleRerender = () => {\r\n      if (searchDebounceTimer !== null) {\r\n        clearTimeout(searchDebounceTimer);\r\n      }\r\n      searchDebounceTimer = setTimeout(() => {\r\n        searchDebounceTimer = null;\r\n        rerenderAllLogs();\r\n      }, 150);\r\n    };\r\n\r\n    $("search-keyword").addEventListener("input", (e) => {\r\n      state.searchKeyword = e.target.value;\r\n      scheduleRerender();\r\n    });\r\n    $("search-regex").addEventListener("change", (e) => {\r\n      state.searchRegex = e.target.checked;\r\n      rerenderAllLogs();\r\n    });\r\n    $("search-exclude").addEventListener("input", (e) => {\r\n      state.searchExclude = e.target.value;\r\n      scheduleRerender();\r\n    });\r\n\r\n    // \u865A\u62DF\u5217\u8868\u6EDA\u52A8\u76D1\u542C\r\n    $("log-viewport").addEventListener(\r\n      "scroll",\r\n      () => scheduleVirtualRender(false),\r\n      { passive: true },\r\n    );\r\n\r\n    // \u65E5\u5FD7\u884C\u70B9\u51FB\u4E8B\u4EF6\u59D4\u6258\uFF08\u907F\u514D\u4E3A\u6BCF\u884C\u5355\u72EC\u7ED1\u5B9A\u76D1\u542C\u5668\uFF09\r\n    $("log-tbody").addEventListener("click", (e) => {\r\n      const row = e.target.closest("tr.log-row");\r\n      if (!row) return;\r\n      const item = state.logById.get(Number(row.dataset.id));\r\n      if (item) {\r\n        selectLogDetail(item);\r\n      }\r\n    });\r\n\r\n    $("btn-toggle-pause").addEventListener("click", () => {\r\n      state.paused = !state.paused;\r\n      const btn = $("btn-toggle-pause");\r\n      btn.textContent = state.paused ? "\u6062\u590D\u6EDA\u52A8" : "\u6682\u505C\u6EDA\u52A8";\r\n      btn.classList.toggle("btn-active", state.paused);\r\n      if (!state.paused) {\r\n        state.unseenWhilePaused = 0;\r\n        $("btn-jump-latest").classList.add("hidden");\r\n        scrollLogsToBottom();\r\n      }\r\n    });\r\n\r\n    $("btn-jump-latest").addEventListener("click", () => {\r\n      state.paused = false;\r\n      state.unseenWhilePaused = 0;\r\n      $("btn-toggle-pause").textContent = "\u6682\u505C\u6EDA\u52A8";\r\n      $("btn-toggle-pause").classList.remove("btn-active");\r\n      $("btn-jump-latest").classList.add("hidden");\r\n      scrollLogsToBottom();\r\n    });\r\n\r\n    $("btn-insert-mark").addEventListener("click", async () => {\r\n      const label = window.prompt("\u8F93\u5165\u4E66\u7B7E\u6807\u8BB0\u5907\u6CE8\uFF08\u53EF\u7559\u7A7A\uFF09\uFF1A", "\u590D\u73B0\u64CD\u4F5C\u8D77\u70B9");\r\n      if (label === null) return;\r\n      try {\r\n        await apiJson("/api/capture/mark", {\r\n          method: "POST",\r\n          body: JSON.stringify({ label }),\r\n        });\r\n        showToast("\u5DF2\u63D2\u5165\u65F6\u95F4\u6807\u8BB0");\r\n      } catch (err) {\r\n        showToast(err.message, "error");\r\n      }\r\n    });\r\n\r\n    $("btn-clear-logs").addEventListener("click", async () => {\r\n      try {\r\n        await apiJson("/api/capture/clear", { method: "POST" });\r\n      } catch (err) {\r\n        showToast(err.message, "error");\r\n      }\r\n    });\r\n\r\n    $("btn-export-view").addEventListener("click", () => {\r\n      if (state.filteredLogs.length === 0) {\r\n        showToast("\u5F53\u524D\u7B5B\u9009\u89C6\u56FE\u6CA1\u6709\u53EF\u5BFC\u51FA\u7684\u65E5\u5FD7\u3002", "warn");\r\n        return;\r\n      }\r\n      const text = state.filteredLogs.map((i) => i.raw).join("\\n") + "\\n";\r\n      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });\r\n      const url = URL.createObjectURL(blob);\r\n      const a = document.createElement("a");\r\n      a.href = url;\r\n      a.download = `logcatapult_view_${Date.now()}.log`;\r\n      a.click();\r\n      URL.revokeObjectURL(url);\r\n    });\r\n\r\n    $("btn-download-logfile").addEventListener("click", () => {\r\n      if (!state.snapshot?.activeLogFilePath) {\r\n        showToast("\u5F53\u524D\u5C1A\u672A\u751F\u6210\u843D\u76D8\u65E5\u5FD7\u6587\u4EF6\u3002", "warn");\r\n        return;\r\n      }\r\n      window.location.href = "/api/capture/download?kind=log";\r\n    });\r\n\r\n    $("btn-close-detail").addEventListener("click", () => {\r\n      $("detail-drawer").classList.add("hidden");\r\n      syncWorkspaceBackdrop();\r\n    });\r\n\r\n    // \u5E94\u7528\u7BA1\u7406\r\n    $("btn-load-packages").addEventListener("click", async () => {\r\n      if (!ensureDeviceConnectedForAction()) return;\r\n      try {\r\n        const res = await apiJson("/api/devices/packages");\r\n        const datalist = $("device-packages-datalist");\r\n        datalist.innerHTML = "";\r\n        for (const pkg of res.packages) {\r\n          const opt = document.createElement("option");\r\n          opt.value = pkg;\r\n          datalist.appendChild(opt);\r\n        }\r\n        showToast(`\u5DF2\u8BFB\u53D6 ${res.packages.length} \u4E2A\u7B2C\u4E09\u65B9\u5E94\u7528\u5305\u540D`);\r\n      } catch (err) {\r\n        showToast(err.message, "error");\r\n      }\r\n    });\r\n\r\n    $("btn-use-pkg-filter").addEventListener("click", () => {\r\n      const pkg = $("pkg-action-input").value.trim();\r\n      if (!pkg) return;\r\n      $("filter-package").value = pkg;\r\n      showToast(`\u5DF2\u586B\u5165\u5305\u540D\u8FC7\u6EE4\u6846\uFF1A${pkg}\uFF0C\u70B9\u51FB\u201C\u5E94\u7528\u91C7\u96C6\u6761\u4EF6\u201D\u751F\u6548`);\r\n    });\r\n\r\n    const invokePkgAction = async (action, label) => {\r\n      if (!ensureDeviceConnectedForAction()) return;\r\n      const pkg = $("pkg-action-input").value.trim() || $("filter-package").value.trim();\r\n      if (!pkg) {\r\n        showToast("\u8BF7\u5148\u8F93\u5165\u6216\u9009\u62E9\u76EE\u6807\u5E94\u7528\u5305\u540D\u3002", "warn");\r\n        return;\r\n      }\r\n      const doIt = async () => {\r\n        try {\r\n          const res = await apiJson("/api/devices/package-action", {\r\n            method: "POST",\r\n            body: JSON.stringify({ packageName: pkg, action }),\r\n          });\r\n          showToast(res.message || `${label}\u6210\u529F`);\r\n        } catch (err) {\r\n          showToast(err.message, "error");\r\n        }\r\n      };\r\n      if (action === "clear") {\r\n        askConfirm("\u786E\u8BA4\u6E05\u9664\u5E94\u7528\u6570\u636E", `\u5C06\u6C38\u4E45\u6E05\u9664 ${pkg} \u7684\u672C\u5730\u7F13\u5B58\u4E0E\u7528\u6237\u6570\u636E\uFF0C\u662F\u5426\u7EE7\u7EED\uFF1F`, doIt);\r\n      } else {\r\n        await doIt();\r\n      }\r\n    };\r\n\r\n    $("btn-pkg-start").addEventListener("click", () => void invokePkgAction("start", "\u542F\u52A8\u5E94\u7528"));\r\n    $("btn-pkg-stop").addEventListener("click", () => void invokePkgAction("force-stop", "\u5F3A\u884C\u505C\u6B62"));\r\n    $("btn-pkg-clear").addEventListener("click", () => void invokePkgAction("clear", "\u6E05\u9664\u6570\u636E"));\r\n    $("btn-pkg-info").addEventListener("click", () => void invokePkgAction("app-info", "\u6253\u5F00\u5E94\u7528\u8BE6\u60C5"));\r\n\r\n    // \u9065\u63A7\u6309\u952E\u4E0E\u6CE8\u5165\r\n    document.querySelectorAll("[data-key]").forEach((btn) => {\r\n      btn.addEventListener("click", async () => {\r\n        if (!ensureDeviceConnectedForAction()) return;\r\n        try {\r\n          const res = await apiJson("/api/devices/control", {\r\n            method: "POST",\r\n            body: JSON.stringify({ action: "key", value: btn.dataset.key }),\r\n          });\r\n          showToast(res.message);\r\n        } catch (err) {\r\n          showToast(err.message, "error");\r\n        }\r\n      });\r\n    });\r\n\r\n    $("btn-inject-text").addEventListener("click", async () => {\r\n      if (!ensureDeviceConnectedForAction()) return;\r\n      const text = $("input-inject-text").value;\r\n      if (!text) return;\r\n      try {\r\n        const res = await apiJson("/api/devices/control", {\r\n          method: "POST",\r\n          body: JSON.stringify({ action: "text", value: text }),\r\n        });\r\n        showToast(res.message);\r\n        $("input-inject-text").value = "";\r\n      } catch (err) {\r\n        showToast(err.message, "error");\r\n      }\r\n    });\r\n\r\n    $("btn-open-deeplink").addEventListener("click", async () => {\r\n      if (!ensureDeviceConnectedForAction()) return;\r\n      const uri = $("input-deeplink").value.trim();\r\n      if (!uri) return;\r\n      try {\r\n        const res = await apiJson("/api/devices/control", {\r\n          method: "POST",\r\n          body: JSON.stringify({ action: "deeplink", value: uri }),\r\n        });\r\n        showToast(res.message);\r\n      } catch (err) {\r\n        showToast(err.message, "error");\r\n      }\r\n    });\r\n\r\n    // \u8BBE\u5907\u7EF4\u62A4\r\n    $("btn-clear-device-logcat").addEventListener("click", async () => {\r\n      if (!ensureDeviceConnectedForAction()) return;\r\n      try {\r\n        const res = await apiJson("/api/devices/control", {\r\n          method: "POST",\r\n          body: JSON.stringify({ action: "clear-logcat" }),\r\n        });\r\n        showToast(res.message);\r\n      } catch (err) {\r\n        showToast(err.message, "error");\r\n      }\r\n    });\r\n\r\n    $("btn-enable-tcpip").addEventListener("click", async () => {\r\n      if (!ensureDeviceConnectedForAction()) return;\r\n      try {\r\n        const res = await apiJson("/api/devices/control", {\r\n          method: "POST",\r\n          body: JSON.stringify({ action: "tcpip5555" }),\r\n        });\r\n        showToast(res.message);\r\n      } catch (err) {\r\n        showToast(err.message, "error");\r\n      }\r\n    });\r\n\r\n    $("btn-reboot").addEventListener("click", () => {\r\n      if (!ensureDeviceConnectedForAction()) return;\r\n      askConfirm("\u786E\u8BA4\u91CD\u542F\u8BBE\u5907", "\u786E\u5B9A\u8981\u7ACB\u5373\u91CD\u542F\u5F53\u524D\u8FDE\u63A5\u7684 Android \u8BBE\u5907\u5417\uFF1F", async () => {\r\n        try {\r\n          const res = await apiJson("/api/devices/control", {\r\n            method: "POST",\r\n            body: JSON.stringify({ action: "reboot" }),\r\n          });\r\n          showToast(res.message);\r\n        } catch (err) {\r\n          showToast(err.message, "error");\r\n        }\r\n      });\r\n    });\r\n\r\n    $("btn-reboot-recovery").addEventListener("click", () => {\r\n      if (!ensureDeviceConnectedForAction()) return;\r\n      askConfirm("\u786E\u8BA4\u91CD\u542F\u81F3 Recovery", "\u786E\u5B9A\u8981\u5C06\u8BBE\u5907\u91CD\u542F\u8FDB\u5165 Recovery \u6A21\u5F0F\u5417\uFF1F", async () => {\r\n        try {\r\n          const res = await apiJson("/api/devices/control", {\r\n            method: "POST",\r\n            body: JSON.stringify({ action: "reboot-recovery" }),\r\n          });\r\n          showToast(res.message);\r\n        } catch (err) {\r\n          showToast(err.message, "error");\r\n        }\r\n      });\r\n    });\r\n\r\n    // \u83B7\u53D6\u5D29\u6E83\u65E5\u5FD7\r\n    $("btn-fetch-crash").addEventListener("click", () => void triggerFetchCrash());\r\n    $("btn-refetch-crash").addEventListener("click", () => void triggerFetchCrash());\r\n    $("btn-close-crash-modal").addEventListener("click", () => closeModal("modal-crash"));\r\n    $("crash-filter-pkg-only").addEventListener("change", renderCrashReport);\r\n    $("btn-toggle-crash-raw").addEventListener("click", () => {\r\n      state.showCrashRaw = !state.showCrashRaw;\r\n      renderCrashReport();\r\n    });\r\n    $("btn-download-crash").addEventListener("click", () => {\r\n      if (!state.crashReport?.savedPath) {\r\n        showToast("\u5C1A\u672A\u751F\u6210\u5D29\u6E83\u62A5\u544A\u3002", "warn");\r\n        return;\r\n      }\r\n      window.location.href = "/api/capture/download?kind=crash";\r\n    });\r\n\r\n    // \u65E0\u7EBF\u8FDE\u63A5\u5F39\u7A97\r\n    $("btn-wireless-modal").addEventListener("click", () => openModal("modal-wireless"));\r\n    $("btn-close-wireless-modal").addEventListener("click", () => closeModal("modal-wireless"));\r\n    $("btn-wireless-connect").addEventListener("click", async () => {\r\n      try {\r\n        const res = await apiJson("/api/devices/wireless", {\r\n          method: "POST",\r\n          body: JSON.stringify({\r\n            action: "connect",\r\n            address: $("wireless-address").value.trim(),\r\n          }),\r\n        });\r\n        showToast(res.message);\r\n      } catch (err) {\r\n        showToast(err.message, "error");\r\n      }\r\n    });\r\n    $("btn-wireless-disconnect").addEventListener("click", async () => {\r\n      try {\r\n        const res = await apiJson("/api/devices/wireless", {\r\n          method: "POST",\r\n          body: JSON.stringify({\r\n            action: "disconnect",\r\n            address: $("wireless-address").value.trim(),\r\n          }),\r\n        });\r\n        showToast(res.message);\r\n      } catch (err) {\r\n        showToast(err.message, "error");\r\n      }\r\n    });\r\n    $("btn-wireless-pair").addEventListener("click", async () => {\r\n      try {\r\n        const res = await apiJson("/api/devices/wireless", {\r\n          method: "POST",\r\n          body: JSON.stringify({\r\n            action: "pair",\r\n            address: $("wireless-pair-address").value.trim(),\r\n            code: $("wireless-pair-code").value.trim(),\r\n          }),\r\n        });\r\n        showToast(res.message);\r\n      } catch (err) {\r\n        showToast(err.message, "error");\r\n      }\r\n    });\r\n\r\n    // \u622A\u5C4F\u5F39\u7A97\r\n    $("btn-screenshot").addEventListener("click", () => void openScreenshotModal());\r\n    $("btn-screenshot-refresh").addEventListener("click", () => void openScreenshotModal());\r\n    $("btn-close-screenshot-modal").addEventListener("click", () => closeModal("modal-screenshot"));\r\n\r\n    // APK \u5B89\u88C5\u5F39\u7A97\r\n    const setApkFile = (file) => {\r\n      state.pendingApkFile = file || null;\r\n      if (file) {\r\n        const mb = (file.size / (1024 * 1024)).toFixed(2);\r\n        $("apk-selected-file").textContent = `\u5DF2\u9009\u62E9\uFF1A${file.name} (${mb} MB)`;\r\n        $("btn-apk-install-submit").disabled = false;\r\n      } else {\r\n        $("apk-selected-file").textContent = "\u901A\u8FC7 ADB sync \u7EAF\u534F\u8BAE\u63A8\u9001\u5E76\u8986\u76D6\u5B89\u88C5\uFF08pm install -r\uFF09";\r\n        $("btn-apk-install-submit").disabled = true;\r\n      }\r\n    };\r\n    $("btn-install-apk-modal").addEventListener("click", () => openModal("modal-apk"));\r\n    $("btn-close-apk-modal").addEventListener("click", () => closeModal("modal-apk"));\r\n    $("apk-dropzone").addEventListener("click", () => $("apk-file-input").click());\r\n    $("apk-file-input").addEventListener("change", (e) => setApkFile(e.target.files?.[0]));\r\n    $("apk-dropzone").addEventListener("dragover", (e) => {\r\n      e.preventDefault();\r\n      $("apk-dropzone").classList.add("dragover");\r\n    });\r\n    $("apk-dropzone").addEventListener("dragleave", () => {\r\n      $("apk-dropzone").classList.remove("dragover");\r\n    });\r\n    $("apk-dropzone").addEventListener("drop", (e) => {\r\n      e.preventDefault();\r\n      $("apk-dropzone").classList.remove("dragover");\r\n      const file = e.dataTransfer?.files?.[0];\r\n      if (file) setApkFile(file);\r\n    });\r\n    $("btn-apk-install-submit").addEventListener("click", async () => {\r\n      if (!ensureDeviceConnectedForAction() || !state.pendingApkFile) return;\r\n      const btn = $("btn-apk-install-submit");\r\n      btn.disabled = true;\r\n      btn.textContent = "\u63A8\u9001\u5B89\u88C5\u4E2D...";\r\n      try {\r\n        const file = state.pendingApkFile;\r\n        const resp = await fetch(\r\n          `/api/devices/install-apk?filename=${encodeURIComponent(file.name)}`,\r\n          {\r\n            method: "POST",\r\n            headers: { "Content-Type": "application/octet-stream" },\r\n            body: file,\r\n          },\r\n        );\r\n        const data = await resp.json().catch(() => ({}));\r\n        if (!resp.ok) throw new Error(data.error || `\u5B89\u88C5\u5931\u8D25 (${resp.status})`);\r\n        showToast(data.message || "APK \u5B89\u88C5\u6210\u529F");\r\n        closeModal("modal-apk");\r\n        setApkFile(null);\r\n      } catch (err) {\r\n        showToast(err.message, "error");\r\n      } finally {\r\n        btn.disabled = false;\r\n        btn.textContent = "\u5F00\u59CB\u5B89\u88C5";\r\n      }\r\n    });\r\n\r\n    // \u4E8C\u6B21\u786E\u8BA4\u5F39\u7A97\r\n    const closeConfirm = () => {\r\n      state.confirmCallback = null;\r\n      closeModal("modal-confirm");\r\n    };\r\n    $("btn-confirm-cancel").addEventListener("click", closeConfirm);\r\n    $("btn-confirm-cancel-x").addEventListener("click", closeConfirm);\r\n    $("btn-confirm-ok").addEventListener("click", async () => {\r\n      const cb = state.confirmCallback;\r\n      closeConfirm();\r\n      if (cb) await cb();\r\n    });\r\n\r\n    // \u5E95\u90E8\u547D\u4EE4\u6267\u884C\u53F0\r\n    $("btn-mode-shell").addEventListener("click", () => setCommandMode("shell"));\r\n    $("btn-mode-adb").addEventListener("click", () => setCommandMode("adb"));\r\n    $("btn-run-command").addEventListener("click", () => void runConsoleCommand());\r\n    $("btn-abort-command").addEventListener("click", async () => {\r\n      try {\r\n        await apiJson("/api/command/abort", { method: "POST" });\r\n      } catch (err) {\r\n        showToast(err.message, "error");\r\n      }\r\n    });\r\n    $("btn-clear-console").addEventListener("click", () => {\r\n      $("console-output").innerHTML =\r\n        \'<div class="console-entry-meta">\u5DF2\u6E05\u7A7A\u547D\u4EE4\u8F93\u51FA\u3002</div>\';\r\n    });\r\n    $("btn-toggle-console").addEventListener("click", () => {\r\n      const dock = $("command-console");\r\n      const collapsed = dock.classList.toggle("collapsed");\r\n      $("btn-toggle-console").textContent = collapsed ? "\u5C55\u5F00" : "\u6536\u8D77";\r\n    });\r\n    $("command-input").addEventListener("keydown", (e) => {\r\n      if (e.key === "Enter") {\r\n        e.preventDefault();\r\n        void runConsoleCommand();\r\n      } else if (e.key === "ArrowUp") {\r\n        if (state.commandHistory.length > 0 && state.historyIndex < state.commandHistory.length - 1) {\r\n          state.historyIndex++;\r\n          $("command-input").value = state.commandHistory[state.historyIndex];\r\n        }\r\n      } else if (e.key === "ArrowDown") {\r\n        if (state.historyIndex > 0) {\r\n          state.historyIndex--;\r\n          $("command-input").value = state.commandHistory[state.historyIndex];\r\n        } else {\r\n          state.historyIndex = -1;\r\n          $("command-input").value = "";\r\n        }\r\n      }\r\n    });\r\n\r\n    document.querySelectorAll("#console-presets .chip-btn").forEach((chip) => {\r\n      chip.addEventListener("click", () => {\r\n        setCommandMode(chip.dataset.mode);\r\n        $("command-input").value = chip.dataset.cmd;\r\n        void runConsoleCommand(chip.dataset.mode, chip.dataset.cmd);\r\n      });\r\n    });\r\n\r\n    // \u754C\u9762\u663E\u793A\u6BD4\u4F8B\u8C03\u8282\uFF0890% ~ 140%\uFF0C\u6301\u4E45\u5316\u5230 localStorage\uFF09\r\n    const ZOOM_STEPS = [90, 100, 110, 120, 130, 140];\r\n    const applyUiZoom = (pct, persist = true) => {\r\n      const clamped = ZOOM_STEPS.includes(pct) ? pct : 100;\r\n      state.uiZoom = clamped;\r\n      document.documentElement.style.zoom = `${clamped}%`;\r\n      $("btn-zoom-reset").textContent = `${clamped}%`;\r\n      if (persist) {\r\n        try {\r\n          localStorage.setItem("logcatapult_ui_zoom", String(clamped));\r\n        } catch {\r\n          // \u5FFD\u7565\u65E0\u5B58\u50A8\u6743\u9650\u73AF\u5883\r\n        }\r\n      }\r\n      applyResponsiveDrawerMode(false);\r\n    };\r\n    const readSavedZoom = () => {\r\n      try {\r\n        const raw = Number(localStorage.getItem("logcatapult_ui_zoom"));\r\n        return ZOOM_STEPS.includes(raw) ? raw : 100;\r\n      } catch {\r\n        return 100;\r\n      }\r\n    };\r\n    applyUiZoom(readSavedZoom(), false);\r\n    $("btn-zoom-out").addEventListener("click", () => {\r\n      const idx = ZOOM_STEPS.indexOf(state.uiZoom);\r\n      if (idx > 0) applyUiZoom(ZOOM_STEPS[idx - 1]);\r\n    });\r\n    $("btn-zoom-in").addEventListener("click", () => {\r\n      const idx = ZOOM_STEPS.indexOf(state.uiZoom);\r\n      if (idx >= 0 && idx < ZOOM_STEPS.length - 1) applyUiZoom(ZOOM_STEPS[idx + 1]);\r\n    });\r\n    $("btn-zoom-reset").addEventListener("click", () => applyUiZoom(100));\r\n\r\n    // \u5DE6\u4FA7\u5DE5\u5177\u680F\u62D6\u62FD\u8C03\u8282\u5BBD\u5EA6\uFF08280px ~ 560px\uFF0C\u517C\u5BB9\u9F20\u6807\u4E0E\u89E6\u63A7 Pointer Events\uFF0C\u6301\u4E45\u5316\u5230 localStorage\uFF09\r\n    try {\r\n      const savedWidth = Number(localStorage.getItem("logcatapult_sidebar_width"));\r\n      if (Number.isFinite(savedWidth) && savedWidth >= 280 && savedWidth <= 560) {\r\n        document.documentElement.style.setProperty("--sidebar-width", `${savedWidth}px`);\r\n      }\r\n    } catch {\r\n      // \u5FFD\u7565\u65E0\u5B58\u50A8\u6743\u9650\u73AF\u5883\r\n    }\r\n    const sidebarHandle = $("sidebar-resize-handle");\r\n    if (sidebarHandle) {\r\n      sidebarHandle.addEventListener("pointerdown", (e) => {\r\n        e.preventDefault();\r\n        try {\r\n          sidebarHandle.setPointerCapture(e.pointerId);\r\n        } catch {\r\n          // \u5FFD\u7565\u4E0D\u652F\u6301\u6307\u9488\u6355\u83B7\u7684\u6D4F\u89C8\u5668\r\n        }\r\n        const startX = e.clientX;\r\n        const sidebarEl = $("sidebar");\r\n        const startWidth = sidebarEl.getBoundingClientRect().width;\r\n        const zoomFactor = (state.uiZoom || 100) / 100;\r\n        const onMove = (moveEvent) => {\r\n          const delta = (moveEvent.clientX - startX) / zoomFactor;\r\n          const nextWidth = Math.round(Math.min(Math.max(startWidth + delta, 280), 560));\r\n          document.documentElement.style.setProperty("--sidebar-width", `${nextWidth}px`);\r\n        };\r\n        const onUp = () => {\r\n          window.removeEventListener("pointermove", onMove);\r\n          window.removeEventListener("pointerup", onUp);\r\n          window.removeEventListener("pointercancel", onUp);\r\n          try {\r\n            const current = parseInt(\r\n              getComputedStyle(document.documentElement).getPropertyValue("--sidebar-width"),\r\n              10,\r\n            );\r\n            if (Number.isFinite(current) && current >= 280 && current <= 560) {\r\n              localStorage.setItem("logcatapult_sidebar_width", String(current));\r\n            }\r\n          } catch {\r\n            // \u5FFD\u7565\u65E0\u5B58\u50A8\u6743\u9650\u73AF\u5883\r\n          }\r\n        };\r\n        window.addEventListener("pointermove", onMove);\r\n        window.addEventListener("pointerup", onUp);\r\n        window.addEventListener("pointercancel", onUp);\r\n      });\r\n    }\r\n\r\n    // \u5E95\u90E8\u63A7\u5236\u53F0\u62D6\u62FD\u8C03\u8282\u9AD8\u5EA6\uFF08\u517C\u5BB9\u9F20\u6807\u4E0E\u89E6\u63A7 Pointer Events\uFF09\r\n    const handle = $("console-resize-handle");\r\n    handle.addEventListener("pointerdown", (e) => {\r\n      e.preventDefault();\r\n      try {\r\n        handle.setPointerCapture(e.pointerId);\r\n      } catch {\r\n        // \u5FFD\u7565\u4E0D\u652F\u6301\u6307\u9488\u6355\u83B7\u7684\u6D4F\u89C8\u5668\r\n      }\r\n      const startY = e.clientY;\r\n      const dock = $("command-console");\r\n      const startHeight = dock.getBoundingClientRect().height;\r\n      const zoomFactor = (state.uiZoom || 100) / 100;\r\n      const onMove = (moveEvent) => {\r\n        const delta = (startY - moveEvent.clientY) / zoomFactor;\r\n        const nextHeight = Math.min(Math.max(startHeight + delta, 120), 680);\r\n        dock.classList.remove("collapsed");\r\n        dock.style.height = `${Math.round(nextHeight)}px`;\r\n      };\r\n      const onUp = () => {\r\n        window.removeEventListener("pointermove", onMove);\r\n        window.removeEventListener("pointerup", onUp);\r\n        window.removeEventListener("pointercancel", onUp);\r\n      };\r\n      window.addEventListener("pointermove", onMove);\r\n      window.addEventListener("pointerup", onUp);\r\n      window.addEventListener("pointercancel", onUp);\r\n    });\r\n\r\n    // \u76D1\u542C\u7A97\u53E3\u5927\u5C0F\u53D8\u5316\uFF0C\u81EA\u52A8\u5207\u6362\u684C\u9762\u56FA\u5B9A\u8FB9\u680F / \u7A84\u5C4F\u62BD\u5C49\u906E\u7F69\u6A21\u5F0F\uFF08\u4E0E\u754C\u9762\u7F29\u653E\u540C\u6B65\uFF09\r\n    window.addEventListener("resize", () => {\r\n      applyResponsiveDrawerMode(false);\r\n      scheduleVirtualRender(true);\r\n    });\r\n\r\n    // \u6309 ESC \u5173\u95ED\u9876\u5C42\u5F39\u7A97\r\n    document.addEventListener("keydown", (e) => {\r\n      if (e.key === "Escape") {\r\n        ["modal-confirm", "modal-crash", "modal-wireless", "modal-screenshot", "modal-apk"].forEach(closeModal);\r\n      }\r\n    });\r\n  }\r\n\r\n  function connectSse() {\r\n    const es = new EventSource("/api/events");\r\n    let firstState = true;\r\n\r\n    es.addEventListener("state", (event) => {\r\n      const snapshot = JSON.parse(event.data);\r\n      applySnapshot(snapshot, firstState);\r\n      firstState = false;\r\n    });\r\n\r\n    let pendingIncomingLogs = [];\r\n    let rafFlushId = 0;\r\n\r\n    es.addEventListener("logs", (event) => {\r\n      const items = JSON.parse(event.data);\r\n      if (!Array.isArray(items) || items.length === 0) return;\r\n      for (const item of items) {\r\n        pendingIncomingLogs.push(item);\r\n      }\r\n      if (!rafFlushId) {\r\n        rafFlushId = requestAnimationFrame(() => {\r\n          rafFlushId = 0;\r\n          const batch = pendingIncomingLogs;\r\n          pendingIncomingLogs = [];\r\n          appendLogsBatch(batch);\r\n        });\r\n      }\r\n    });\r\n\r\n    es.addEventListener("clear-logs", () => {\r\n      if (rafFlushId) {\r\n        cancelAnimationFrame(rafFlushId);\r\n        rafFlushId = 0;\r\n      }\r\n      pendingIncomingLogs = [];\r\n      state.logs = [];\r\n      state.logById.clear();\r\n      state.filteredLogs = [];\r\n      state.virtualStart = -1;\r\n      state.virtualEnd = -1;\r\n      state.virtualTotal = 0;\r\n      state.unseenWhilePaused = 0;\r\n      $("log-tbody").innerHTML = "";\r\n      $("btn-jump-latest").classList.add("hidden");\r\n      updateLogStats();\r\n    });\r\n\r\n    es.onerror = () => {\r\n      const badge = $("adb-status-badge");\r\n      badge.title = "\u4E0E\u672C\u5730\u63A7\u5236\u53F0\u670D\u52A1 SSE \u8FDE\u63A5\u4E2D\u65AD\uFF0C\u6B63\u5728\u81EA\u52A8\u91CD\u8FDE...";\r\n    };\r\n  }\r\n\r\n  async function bootstrap() {\r\n    bindEvents();\r\n    applyResponsiveDrawerMode(true);\r\n    try {\r\n      const snapshot = await apiJson("/api/state");\r\n      applySnapshot(snapshot, true);\r\n    } catch (err) {\r\n      showToast(`\u521D\u59CB\u5316\u5931\u8D25\uFF1A${err.message}`, "error");\r\n    }\r\n    connectSse();\r\n  }\r\n\r\n  void bootstrap();\r\n})();\r\n';
+    return '(() => {\n  "use strict";\n\n  const MAX_LOGS_IN_MEMORY = 20000;\n  const VIRTUAL_ROW_HEIGHT = 32;\n  const VIRTUAL_OVERSCAN = 12;\n  const LEVEL_PRIORITY = { V: 0, D: 1, I: 2, W: 3, E: 4, F: 5 };\n\n  const state = {\n    snapshot: null,\n    logs: [],\n    logById: new Map(),\n    filteredLogs: [],\n    virtualStart: -1,\n    virtualEnd: -1,\n    virtualTotal: 0,\n    virtualRenderScheduled: false,\n    selectedLogId: null,\n    paused: false,\n    unseenWhilePaused: 0,\n    searchKeyword: "",\n    searchRegex: false,\n    searchExclude: "",\n    filterDraftLevel: "V",\n    commandMode: "shell",\n    commandHistory: [],\n    historyIndex: -1,\n    crashReport: null,\n    showCrashRaw: false,\n    pendingApkFile: null,\n    confirmCallback: null,\n    screenshotObjectUrl: null,\n    uiZoom: 100,\n    userCollapsedSidebarDesktop: false,\n    activeTab: "logcat",\n    v8State: null,\n    v8Events: [],\n    v8EventSeqs: new Set(),\n    v8FilteredEvents: [],\n    v8SelectedSeq: null,\n    v8KindFilter: "all",\n    v8HideGet: false,\n    v8HidePost: false,\n    v8ReqMethodMap: new Map(),\n    v8ConnFilter: "",\n    v8KeywordFilter: "",\n    v8Paused: false,\n  };\n\n  const DEFAULT_V8_WHITELIST = [\n    "packageVersion",\n    "servList",\n    "roleServList",\n    "serverInfo",\n    "notice",\n    "spVersion",\n    "decrpytKey",\n  ];\n\n  const V8_STATUS_MAP = {\n    idle: { label: "\u5F85\u673A", badgeClass: "status-badge", dotClass: "idle" },\n    forwarding: { label: "\u7AEF\u53E3\u8F6C\u53D1", badgeClass: "status-badge warn", dotClass: "pending" },\n    waiting_target: { label: "\u7B49\u5F85 V8 \u7AEF\u53E3", badgeClass: "status-badge warn", dotClass: "pending" },\n    capturing: { label: "\u5DF2\u6CE8\u5165\u91C7\u96C6", badgeClass: "status-badge online", dotClass: "capturing" },\n    reconnecting: { label: "VM \u91CD\u5EFA\u91CD\u8FDE\u4E2D", badgeClass: "status-badge warn", dotClass: "pending" },\n    stopping: { label: "\u6B63\u5728\u5378\u8F7D\u8FD8\u539F", badgeClass: "status-badge capturing", dotClass: "pending" },\n    error: { label: "\u9519\u8BEF", badgeClass: "status-badge error", dotClass: "error" },\n  };\n\n  const MAX_V8_EVENTS_IN_UI = 2000;\n\n  function getEffectiveViewport() {\n    const zoomFactor = (state.uiZoom || 100) / 100;\n    const shell = document.querySelector(".app-shell");\n    const width =\n      shell && shell.clientWidth > 0\n        ? shell.clientWidth\n        : Math.round(window.innerWidth / zoomFactor);\n    const height =\n      shell && shell.clientHeight > 0\n        ? shell.clientHeight\n        : Math.round(window.innerHeight / zoomFactor);\n    return { width, height };\n  }\n\n  function syncResponsiveClasses() {\n    const { width, height } = getEffectiveViewport();\n    const root = document.documentElement;\n    root.classList.toggle("is-zoomed", (state.uiZoom || 100) !== 100);\n    root.classList.toggle("bp-xl", width >= 1920);\n    root.classList.toggle("bp-not-xl", width < 1920);\n    root.classList.toggle("bp-short", height <= 760);\n    root.classList.toggle("bp-very-short", height <= 560);\n    root.classList.toggle("bp-1280", width <= 1280);\n    root.classList.toggle("bp-1080", width <= 1080);\n    root.classList.toggle("bp-980", width <= 980);\n    root.classList.toggle("bp-720", width <= 720);\n    root.classList.toggle("bp-540", width <= 540);\n    return width <= 980;\n  }\n\n  const isDrawerMode = () => document.documentElement.classList.contains("bp-980");\n  let lastWasDrawerMode = false;\n\n  const $ = (id) => document.getElementById(id);\n\n  function syncWorkspaceBackdrop() {\n    const backdrop = $("workspace-backdrop");\n    if (!backdrop) return;\n    const sidebarOpen = !$("sidebar").classList.contains("collapsed");\n    const detailOpen =\n      !$("detail-drawer").classList.contains("hidden") ||\n      !$("v8-detail-drawer").classList.contains("hidden");\n    const shouldShow = isDrawerMode() && (sidebarOpen || detailOpen);\n    backdrop.classList.toggle("hidden", !shouldShow);\n  }\n\n  function applyResponsiveDrawerMode(forceInit = false) {\n    const drawerNow = syncResponsiveClasses();\n    if (forceInit) {\n      if (drawerNow) {\n        $("sidebar").classList.add("collapsed");\n      }\n      lastWasDrawerMode = drawerNow;\n      syncWorkspaceBackdrop();\n      return;\n    }\n    if (drawerNow && !lastWasDrawerMode) {\n      $("sidebar").classList.add("collapsed");\n    } else if (!drawerNow && lastWasDrawerMode && !state.userCollapsedSidebarDesktop) {\n      $("sidebar").classList.remove("collapsed");\n    }\n    lastWasDrawerMode = drawerNow;\n    syncWorkspaceBackdrop();\n  }\n\n  function showToast(message, kind = "ok", durationMs = 3400) {\n    const container = $("toast-container");\n    const toast = document.createElement("div");\n    toast.className = `toast ${kind}`;\n    toast.textContent = message;\n    container.appendChild(toast);\n    setTimeout(() => {\n      toast.remove();\n    }, durationMs);\n  }\n\n  async function apiJson(url, options = {}) {\n    const headers = { ...(options.headers || {}) };\n    if (options.body && typeof options.body === "string" && !headers["Content-Type"]) {\n      headers["Content-Type"] = "application/json";\n    }\n    const resp = await fetch(url, { ...options, headers });\n    const data = await resp.json().catch(() => ({}));\n    if (!resp.ok) {\n      throw new Error(data.error || `\u8BF7\u6C42\u5931\u8D25 (${resp.status})`);\n    }\n    return data;\n  }\n\n  function escapeHtml(text) {\n    return String(text)\n      .replaceAll("&", "&amp;")\n      .replaceAll("<", "&lt;")\n      .replaceAll(">", "&gt;")\n      .replaceAll(\'"\', "&quot;");\n  }\n\n  function openModal(id) {\n    $(id).classList.remove("hidden");\n  }\n\n  function closeModal(id) {\n    $(id).classList.add("hidden");\n  }\n\n  function askConfirm(title, message, onConfirm) {\n    $("modal-confirm-title").textContent = title;\n    $("modal-confirm-message").textContent = message;\n    state.confirmCallback = onConfirm;\n    openModal("modal-confirm");\n  }\n\n  function getSelectedDevice() {\n    if (!state.snapshot) return null;\n    return (\n      state.snapshot.devices.find((d) => d.serial === state.snapshot.selectedSerial) || null\n    );\n  }\n\n  function ensureDeviceConnectedForAction() {\n    const dev = getSelectedDevice();\n    if (!dev || dev.state !== "device") {\n      showToast("\u8BF7\u5148\u5728\u5DE6\u4FA7\u9009\u62E9\u4E00\u53F0\u5DF2\u6388\u6743\u7684\u5728\u7EBF Android \u8BBE\u5907\u3002", "warn");\n      return false;\n    }\n    return true;\n  }\n\n  // ---- \u72B6\u6001\u4E0E\u8BBE\u5907\u5217\u8868\u6E32\u67D3 ----\n\n  function applySnapshot(snapshot, syncFilterInputs = false) {\n    const prevSerial = state.snapshot?.selectedSerial;\n    state.snapshot = snapshot;\n\n    $("app-version").textContent = `v${snapshot.appVersion}`;\n\n    const adbBadge = $("adb-status-badge");\n    if (snapshot.adbServerStatus === "online") {\n      adbBadge.textContent = `ADB :${snapshot.adbPort}`;\n      adbBadge.className = "status-badge online";\n      adbBadge.title = `\u5DF2\u8FDE\u63A5 ${snapshot.adbHost}:${snapshot.adbPort}`;\n    } else {\n      adbBadge.textContent = "ADB \u672A\u5C31\u7EEA";\n      adbBadge.className = "status-badge offline";\n      adbBadge.title = snapshot.adbServerError || "\u70B9\u51FB\u5237\u65B0\u5C1D\u8BD5\u62C9\u8D77 ADB Server";\n    }\n\n    const capBadge = $("capture-status-badge");\n    if (snapshot.captureStatus === "capturing") {\n      capBadge.textContent = "\u91C7\u96C6\u4E2D";\n      capBadge.className = "status-badge capturing";\n    } else if (snapshot.captureStatus === "connecting") {\n      capBadge.textContent = "\u8FDE\u63A5\u4E2D";\n      capBadge.className = "status-badge capturing";\n    } else if (snapshot.captureStatus === "error") {\n      capBadge.textContent = "\u5DF2\u4E2D\u65AD";\n      capBadge.className = "status-badge error";\n      capBadge.title = snapshot.captureError || "";\n    } else {\n      capBadge.textContent = "\u5F85\u673A";\n      capBadge.className = "status-badge";\n    }\n\n    const capBtn = $("btn-capture-toggle");\n    if (snapshot.capturing) {\n      capBtn.textContent = "\u505C\u6B62\u91C7\u96C6";\n      capBtn.className = "btn btn-danger";\n    } else {\n      capBtn.textContent = "\u5F00\u59CB\u91C7\u96C6";\n      capBtn.className = "btn btn-primary";\n    }\n\n    const activeDevice = getSelectedDevice();\n    const pill = $("active-device-pill");\n    if (activeDevice) {\n      pill.innerHTML = `<strong>${escapeHtml(activeDevice.displayName)}</strong><span class="mono">${escapeHtml(activeDevice.serial)}</span><span>${escapeHtml(activeDevice.connectionType)}</span>`;\n    } else {\n      pill.innerHTML = `<strong>\u672A\u9009\u62E9\u8BBE\u5907</strong><span class="mono">\u8BF7\u5728\u5DE6\u4FA7\u8BBE\u5907\u5217\u8868\u8FDE\u63A5 Android \u8BBE\u5907</span>`;\n    }\n\n    const pidText =\n      snapshot.activePids.length > 0\n        ? snapshot.activePids.join(",")\n        : snapshot.filter?.packageName\n          ? `\u672A\u8FD0\u884C(${snapshot.filter.packageName})`\n          : "\u6574\u673A\u5168\u90E8";\n    $("stat-pids").textContent = `PID: ${pidText}`;\n    updateLogStats();\n\n    updateConsolePromptPrefix();\n    updateRunAbortButtons();\n    renderDeviceList(snapshot.devices, snapshot.selectedSerial);\n\n    if (syncFilterInputs) {\n      $("filter-package").value = snapshot.filter.packageName || "";\n      $("filter-subproc").checked = Boolean(snapshot.filter.includeSubprocesses);\n      $("filter-since-now").checked = Boolean(snapshot.filter.sinceNow);\n      $("filter-tags").value = (snapshot.filter.tags || []).join(",");\n      setDraftLevel(snapshot.filter.minLevel || "V");\n      ["main", "crash", "system", "events"].forEach((buf) => {\n        const el = $(`buf-${buf}`);\n        if (el) el.checked = snapshot.filter.buffers.includes(buf);\n      });\n    }\n\n    if (activeDevice && activeDevice.state === "device" && prevSerial !== activeDevice.serial) {\n      void loadDeviceDetails(true);\n    }\n  }\n\n  function renderDeviceList(devices, selectedSerial) {\n    const container = $("device-list");\n    if (!devices || devices.length === 0) {\n      container.innerHTML =\n        \'<div class="empty-hint">\u6682\u672A\u53D1\u73B0 Android \u8BBE\u5907\u3002<br/>\u8BF7\u5F00\u542F USB \u8C03\u8BD5\u5E76\u63D2\u7EBF\uFF0C\u6216\u70B9\u51FB\u53F3\u4E0A\u89D2\u300C\u65E0\u7EBF\u8FDE\u63A5\u300D\u3002</div>\';\n      return;\n    }\n\n    container.innerHTML = "";\n    for (const dev of devices) {\n      const card = document.createElement("div");\n      card.className = `device-card${dev.serial === selectedSerial ? " selected" : ""}`;\n      card.tabIndex = 0;\n\n      const isReady = dev.state === "device";\n      const tagClass = isReady ? "ready" : "warn";\n      const versionInfo = dev.androidVersion\n        ? `Android ${dev.androidVersion}`\n        : dev.state === "unauthorized"\n          ? "\u5F85\u624B\u673A\u6388\u6743"\n          : dev.state;\n\n      card.innerHTML = `\n        <div class="device-card-top">\n          <span class="device-card-name" title="${escapeHtml(dev.displayName)}">${escapeHtml(dev.displayName)}</span>\n          <span class="device-tag ${tagClass}">${escapeHtml(isReady ? dev.connectionType : dev.state)}</span>\n        </div>\n        <div class="device-card-meta">\n          <span title="${escapeHtml(dev.serial)}">${escapeHtml(dev.serial)}</span>\n          <span>${escapeHtml(versionInfo)}</span>\n        </div>\n      `;\n\n      card.addEventListener("click", async () => {\n        try {\n          const res = await apiJson("/api/devices/select", {\n            method: "POST",\n            body: JSON.stringify({ serial: dev.serial }),\n          });\n          applySnapshot(res.state);\n          showToast(`\u5DF2\u5207\u6362\u76EE\u6807\u8BBE\u5907\uFF1A${dev.displayName}`);\n          if (isDrawerMode()) {\n            $("sidebar").classList.add("collapsed");\n            syncWorkspaceBackdrop();\n          }\n        } catch (err) {\n          showToast(err.message, "error");\n        }\n      });\n\n      container.appendChild(card);\n    }\n  }\n\n  async function loadDeviceDetails(silent = false) {\n    const dev = getSelectedDevice();\n    if (!dev || dev.state !== "device") {\n      if (!silent) showToast("\u8BF7\u5148\u8FDE\u63A5\u5728\u7EBF\u8BBE\u5907\u3002", "warn");\n      return;\n    }\n    try {\n      const info = await apiJson("/api/devices/details");\n      $("info-battery").textContent =\n        info.batteryLevel !== null\n          ? `${info.batteryLevel}%${info.batteryCharging ? " (\u5145\u7535\u4E2D)" : ""}`\n          : "-";\n      $("info-screen").textContent = `${info.screenSize} / ${info.screenDensity}`;\n      $("info-ip").textContent = info.wlanIp || "-";\n      $("info-storage").textContent = info.dataStorage || "-";\n      $("info-uptime").textContent = `${info.abi} \xB7 ${info.uptime}`;\n      if (!silent) showToast("\u8BBE\u5907\u6982\u51B5\u5DF2\u5237\u65B0");\n    } catch (err) {\n      if (!silent) showToast(err.message, "error");\n    }\n  }\n\n  // ---- Logcat \u8FC7\u6EE4\u4E0E\u6E32\u67D3 ----\n\n  function setDraftLevel(level) {\n    state.filterDraftLevel = level;\n    document.querySelectorAll(".level-btn").forEach((btn) => {\n      btn.classList.toggle("active", btn.dataset.level === level);\n    });\n  }\n\n  function buildSearchMatcher() {\n    const keyword = state.searchKeyword.trim();\n    const excludes = state.searchExclude\n      .split(",")\n      .map((s) => s.trim().toLowerCase())\n      .filter(Boolean);\n    const minPri = LEVEL_PRIORITY[state.filterDraftLevel] ?? 0;\n\n    let regex = null;\n    if (keyword && state.searchRegex) {\n      try {\n        regex = new RegExp(keyword, "i");\n      } catch {\n        regex = null;\n      }\n    }\n    const lowerKeyword = keyword.toLowerCase();\n\n    return (item) => {\n      if (item.kind === "mark") return true;\n      if ((LEVEL_PRIORITY[item.level] ?? 0) < minPri) return false;\n      const hay = `${item.tag} ${item.message} ${item.pid}`;\n      const hayLower = hay.toLowerCase();\n\n      if (keyword) {\n        if (state.searchRegex) {\n          if (regex && !regex.test(hay)) return false;\n        } else if (!hayLower.includes(lowerKeyword)) {\n          return false;\n        }\n      }\n      for (const ex of excludes) {\n        if (hayLower.includes(ex)) return false;\n      }\n      return true;\n    };\n  }\n\n  function createLogRowElement(item) {\n    const tr = document.createElement("tr");\n    tr.dataset.id = String(item.id);\n    tr.className = `log-row lvl-${item.level}${item.kind === "mark" ? " is-mark" : ""}${state.selectedLogId === item.id ? " selected" : ""}`;\n\n    const metaBadge =\n      item.meta && Object.keys(item.meta).length > 0\n        ? `<span class="meta-pill">meta</span>`\n        : "";\n\n    tr.innerHTML = `\n      <td class="cell-time">${escapeHtml(item.timestamp)}</td>\n      <td class="cell-pid">${item.pid}/${item.tid}</td>\n      <td class="col-lvl"><span class="lvl-badge ${escapeHtml(item.level)}">${escapeHtml(item.level)}</span></td>\n      <td class="cell-tag" title="${escapeHtml(item.tag)}">${escapeHtml(item.tag)}</td>\n      <td class="cell-msg">${escapeHtml(item.message)}${metaBadge}</td>\n    `;\n\n    return tr;\n  }\n\n  function updateLogStats() {\n    $("stat-lines").textContent = `${state.filteredLogs.length} / ${state.logs.length} \u884C`;\n    const emptyEl = $("log-empty-state");\n    const emptyTextEl = $("log-empty-text");\n    emptyEl.classList.toggle("hidden", state.filteredLogs.length > 0);\n    if (!emptyTextEl || state.filteredLogs.length > 0) return;\n\n    const snap = state.snapshot;\n    if (snap?.captureStatus === "error") {\n      const reason = snap.captureError ? `\uFF08${snap.captureError}\uFF09` : "";\n      emptyTextEl.textContent = `\u91C7\u96C6\u5DF2\u4E2D\u65AD${reason}\u3002\u8BF7\u70B9\u51FB\u53F3\u4E0A\u89D2\u300C\u5F00\u59CB\u91C7\u96C6\u300D\u6216\u300C\u5E94\u7528\u91C7\u96C6\u6761\u4EF6\u300D\u91CD\u65B0\u8FDE\u63A5\u3002`;\n    } else if (\n      snap?.capturing &&\n      snap.filter?.packageName &&\n      snap.activePids.length === 0\n    ) {\n      emptyTextEl.textContent = `\u6B63\u5728\u7B49\u5F85\u5305\u540D ${snap.filter.packageName} \u542F\u52A8... \u82E5\u8981\u67E5\u770B\u6574\u673A\u65E5\u5FD7\uFF0C\u8BF7\u6E05\u7A7A\u4E0A\u65B9\u300C\u5305\u540D\u300D\u540E\u70B9\u51FB\u300C\u5E94\u7528\u91C7\u96C6\u6761\u4EF6\u300D\u3002`;\n    } else if (state.logs.length > 0 && state.filteredLogs.length === 0) {\n      emptyTextEl.textContent = `\u5DF2\u91C7\u96C6 ${state.logs.length} \u6761\u65E5\u5FD7\uFF0C\u4F46\u5747\u88AB\u5F53\u524D\u5173\u952E\u5B57 / \u7EA7\u522B / \u6392\u9664\u8BCD\u7B5B\u9009\u9690\u85CF\u3002`;\n    } else {\n      emptyTextEl.textContent =\n        "\u8FDE\u63A5 Android \u8BBE\u5907\u540E\u70B9\u51FB\u300C\u5F00\u59CB\u91C7\u96C6\u300D\uFF0C\u5373\u53EF\u5B9E\u65F6\u6D41\u5F0F\u67E5\u770B\u5E76\u843D\u76D8\u65E5\u5FD7\uFF1B\u4E5F\u53EF\u76F4\u63A5\u70B9\u51FB\u53F3\u4E0A\u89D2\u300C\u83B7\u53D6\u5D29\u6E83\u65E5\u5FD7\u300D\u6216\u5728\u5E95\u90E8\u547D\u4EE4\u6267\u884C\u53F0\u8FD0\u884C ADB / Shell \u6307\u4EE4\u3002";\n    }\n  }\n\n  function renderVirtualWindow(force = false) {\n    const vp = $("log-viewport");\n    const tbody = $("log-tbody");\n    const total = state.filteredLogs.length;\n\n    if (total === 0) {\n      if (state.virtualTotal !== 0 || tbody.childElementCount > 0) {\n        tbody.replaceChildren();\n      }\n      state.virtualStart = -1;\n      state.virtualEnd = -1;\n      state.virtualTotal = 0;\n      return;\n    }\n\n    const headerHeight = 36;\n    const viewHeight = Math.max(vp.clientHeight - headerHeight, VIRTUAL_ROW_HEIGHT * 10);\n    const scrollTop = Math.max(0, vp.scrollTop);\n    const start = Math.max(0, Math.floor(scrollTop / VIRTUAL_ROW_HEIGHT) - VIRTUAL_OVERSCAN);\n    const visibleCount = Math.ceil(viewHeight / VIRTUAL_ROW_HEIGHT) + VIRTUAL_OVERSCAN * 2;\n    const end = Math.min(total, start + visibleCount);\n\n    if (\n      !force &&\n      start === state.virtualStart &&\n      end === state.virtualEnd &&\n      total === state.virtualTotal\n    ) {\n      return;\n    }\n\n    state.virtualStart = start;\n    state.virtualEnd = end;\n    state.virtualTotal = total;\n\n    const frag = document.createDocumentFragment();\n    if (start > 0) {\n      const topSpacer = document.createElement("tr");\n      topSpacer.className = "virtual-spacer";\n      topSpacer.style.height = `${start * VIRTUAL_ROW_HEIGHT}px`;\n      topSpacer.innerHTML = \'<td colspan="5"></td>\';\n      frag.appendChild(topSpacer);\n    }\n\n    for (let i = start; i < end; i++) {\n      frag.appendChild(createLogRowElement(state.filteredLogs[i]));\n    }\n\n    if (end < total) {\n      const bottomSpacer = document.createElement("tr");\n      bottomSpacer.className = "virtual-spacer";\n      bottomSpacer.style.height = `${(total - end) * VIRTUAL_ROW_HEIGHT}px`;\n      bottomSpacer.innerHTML = \'<td colspan="5"></td>\';\n      frag.appendChild(bottomSpacer);\n    }\n\n    tbody.replaceChildren(frag);\n  }\n\n  function scheduleVirtualRender(force = false) {\n    if (state.virtualRenderScheduled && !force) {\n      return;\n    }\n    state.virtualRenderScheduled = true;\n    requestAnimationFrame(() => {\n      state.virtualRenderScheduled = false;\n      renderVirtualWindow(force);\n    });\n  }\n\n  function rerenderAllLogs() {\n    const matcher = buildSearchMatcher();\n    state.filteredLogs = state.logs.filter(matcher);\n    updateLogStats();\n\n    if (!state.paused) {\n      scrollLogsToBottom();\n    } else {\n      renderVirtualWindow(true);\n    }\n  }\n\n  function appendLogsBatch(items) {\n    if (!items || items.length === 0) return;\n    for (const item of items) {\n      state.logs.push(item);\n      state.logById.set(item.id, item);\n    }\n\n    let trimmedFilteredCount = 0;\n    const overflow = state.logs.length - MAX_LOGS_IN_MEMORY;\n    if (overflow > 0) {\n      const dropped = state.logs.splice(0, overflow);\n      for (const item of dropped) {\n        state.logById.delete(item.id);\n      }\n      while (\n        trimmedFilteredCount < state.filteredLogs.length &&\n        !state.logById.has(state.filteredLogs[trimmedFilteredCount].id)\n      ) {\n        trimmedFilteredCount++;\n      }\n      if (trimmedFilteredCount > 0) {\n        state.filteredLogs.splice(0, trimmedFilteredCount);\n      }\n    }\n\n    const matcher = buildSearchMatcher();\n    let addedCount = 0;\n    for (const item of items) {\n      if (matcher(item)) {\n        state.filteredLogs.push(item);\n        addedCount++;\n      }\n    }\n\n    if (state.paused && trimmedFilteredCount > 0) {\n      const vp = $("log-viewport");\n      vp.scrollTop = Math.max(0, vp.scrollTop - trimmedFilteredCount * VIRTUAL_ROW_HEIGHT);\n    }\n\n    updateLogStats();\n    if (addedCount > 0) {\n      if (state.paused) {\n        state.unseenWhilePaused += addedCount;\n        const btn = $("btn-jump-latest");\n        btn.textContent = `\u8DF3\u81F3\u6700\u65B0 (${state.unseenWhilePaused} \u6761\u65B0\u65E5\u5FD7)`;\n        btn.classList.remove("hidden");\n        if (\n          trimmedFilteredCount > 0 ||\n          state.virtualEnd >= state.filteredLogs.length - addedCount\n        ) {\n          renderVirtualWindow(true);\n        }\n      } else {\n        scrollLogsToBottom();\n      }\n    } else if (trimmedFilteredCount > 0) {\n      renderVirtualWindow(true);\n    }\n  }\n\n  function scrollLogsToBottom() {\n    const vp = $("log-viewport");\n    vp.scrollTop = Math.max(0, state.filteredLogs.length * VIRTUAL_ROW_HEIGHT);\n    renderVirtualWindow(true);\n    vp.scrollTop = vp.scrollHeight;\n  }\n\n  function selectLogDetail(item) {\n    state.selectedLogId = item.id;\n    document.querySelectorAll(".log-row.selected").forEach((el) => el.classList.remove("selected"));\n    const targetRow = document.querySelector(`.log-row[data-id="${item.id}"]`);\n    if (targetRow) targetRow.classList.add("selected");\n\n    $("detail-meta-line").textContent = `${item.timestamp}  |  ${item.level}  |  PID ${item.pid} / TID ${item.tid}  |  ${item.tag}`;\n    $("detail-raw").textContent = item.raw;\n\n    const metaWrap = $("detail-plugin-meta-wrap");\n    if (item.meta && Object.keys(item.meta).length > 0) {\n      metaWrap.classList.remove("hidden");\n      $("detail-plugin-meta").textContent = JSON.stringify(item.meta, null, 2);\n    } else {\n      metaWrap.classList.add("hidden");\n    }\n\n    $("btn-detail-copy").onclick = () => {\n      void navigator.clipboard.writeText(item.raw);\n      showToast("\u5DF2\u590D\u5236\u6574\u884C\u65E5\u5FD7");\n    };\n    $("btn-detail-filter-tag").onclick = () => {\n      $("search-keyword").value = item.tag;\n      $("search-regex").checked = false;\n      state.searchKeyword = item.tag;\n      state.searchRegex = false;\n      rerenderAllLogs();\n    };\n\n    $("detail-drawer").classList.remove("hidden");\n    syncWorkspaceBackdrop();\n  }\n\n  // ---- \u5D29\u6E83\u65E5\u5FD7\u5F39\u7A97 ----\n\n  function renderCrashReport() {\n    const report = state.crashReport;\n    const listEl = $("crash-incidents-list");\n    const rawView = $("crash-raw-view");\n\n    if (!report) {\n      $("crash-summary-text").textContent = "\u5C1A\u672A\u91C7\u96C6";\n      listEl.innerHTML = "";\n      rawView.classList.add("hidden");\n      return;\n    }\n\n    const onlyPkg = $("crash-filter-pkg-only").checked;\n    const visible = onlyPkg\n      ? report.incidents.filter((i) => i.matchesFilterPackage)\n      : report.incidents;\n\n    $("crash-summary-text").textContent =\n      `\u8BBE\u5907 ${report.serial} \xB7 \u68C0\u51FA ${visible.length} / ${report.incidents.length} \u6761\u5D29\u6E83\u6216 ANR \xB7 \u5DF2\u4FDD\u5B58\u81F3 ${report.savedPath}`;\n\n    if (state.showCrashRaw) {\n      listEl.classList.add("hidden");\n      rawView.classList.remove("hidden");\n      rawView.textContent = report.rawReport;\n      $("btn-toggle-crash-raw").textContent = "\u67E5\u770B\u805A\u7C7B\u5361\u7247";\n      return;\n    }\n\n    listEl.classList.remove("hidden");\n    rawView.classList.add("hidden");\n    $("btn-toggle-crash-raw").textContent = "\u67E5\u770B\u539F\u59CB\u62A5\u544A";\n\n    if (visible.length === 0) {\n      listEl.innerHTML = `<div class="empty-hint">\u672A\u68C0\u6D4B\u5230${onlyPkg ? "\u5F53\u524D\u8FC7\u6EE4\u5305\u540D\u4E0B\u7684" : ""}\u5D29\u6E83\u6216 ANR \u8BB0\u5F55\u3002<br/>\u53EF\u4EE5\u53D6\u6D88\u52FE\u9009\u201C\u4EC5\u770B\u5F53\u524D\u5305\u540D\u201D\uFF0C\u6216\u70B9\u51FB\u201C\u67E5\u770B\u539F\u59CB\u62A5\u544A\u201D\u68C0\u67E5 logcat crash \u7F13\u51B2\u3002</div>`;\n      return;\n    }\n\n    listEl.innerHTML = "";\n    for (const incident of visible) {\n      const card = document.createElement("div");\n      card.className = "crash-card";\n      card.innerHTML = `\n        <div class="crash-card-head">\n          <div class="crash-card-title">\n            <span class="crash-kind ${escapeHtml(incident.kind)}">${escapeHtml(incident.kind)}</span>\n            <span class="crash-summary" title="${escapeHtml(incident.summary)}">${escapeHtml(incident.summary)}</span>\n          </div>\n          <span class="device-tag">${escapeHtml(incident.processName)}</span>\n          <span class="device-tag">${escapeHtml(incident.timestamp || incident.source)}</span>\n          <button type="button" class="btn btn-sm">\u590D\u5236\u5806\u6808</button>\n        </div>\n        <div class="crash-card-body">\n          <pre class="crash-stack">${escapeHtml(incident.raw)}</pre>\n        </div>\n      `;\n      const copyBtn = card.querySelector("button");\n      copyBtn.addEventListener("click", (e) => {\n        e.stopPropagation();\n        void navigator.clipboard.writeText(incident.raw);\n        showToast("\u5DF2\u590D\u5236\u5D29\u6E83\u5806\u6808");\n      });\n      const body = card.querySelector(".crash-card-body");\n      card.querySelector(".crash-card-head").addEventListener("click", () => {\n        body.classList.toggle("hidden");\n      });\n      listEl.appendChild(card);\n    }\n  }\n\n  async function triggerFetchCrash() {\n    if (!ensureDeviceConnectedForAction()) {\n      return;\n    }\n    const btn = $("btn-fetch-crash");\n    const refetchBtn = $("btn-refetch-crash");\n    btn.disabled = true;\n    refetchBtn.disabled = true;\n    btn.textContent = "\u83B7\u53D6\u5D29\u6E83\u4E2D...";\n    openModal("modal-crash");\n    $("crash-summary-text").textContent = "\u6B63\u5728\u4ECE logcat -b crash \u4E0E dumpsys dropbox \u62C9\u53D6\u5D29\u6E83\u73B0\u573A...";\n    $("crash-incidents-list").innerHTML = "";\n\n    try {\n      const pkg = $("filter-package").value.trim();\n      const report = await apiJson("/api/crash/fetch", {\n        method: "POST",\n        body: JSON.stringify({ packageName: pkg }),\n      });\n      state.crashReport = report;\n      renderCrashReport();\n      showToast(`\u5DF2\u83B7\u53D6 ${report.incidents.length} \u6761\u5D29\u6E83 / ANR \u8BB0\u5F55`);\n    } catch (err) {\n      $("crash-summary-text").textContent = `\u83B7\u53D6\u5931\u8D25\uFF1A${err.message}`;\n      showToast(err.message, "error");\n    } finally {\n      btn.disabled = false;\n      refetchBtn.disabled = false;\n      btn.textContent = "\u83B7\u53D6\u5D29\u6E83\u65E5\u5FD7";\n    }\n  }\n\n  // ---- \u5E95\u90E8\u547D\u4EE4\u6267\u884C\u53F0 ----\n\n  function updateConsolePromptPrefix() {\n    if (state.commandMode === "adb") {\n      $("console-prompt-prefix").textContent = `adb (host) >`;\n    } else {\n      const serial = state.snapshot?.selectedSerial;\n      $("console-prompt-prefix").textContent = serial\n        ? `${serial}:shell >`\n        : "shell (\u672A\u9009\u8BBE\u5907) >";\n    }\n  }\n\n  function updateRunAbortButtons() {\n    const running = Boolean(state.snapshot?.commandRunning);\n    $("btn-run-command").classList.toggle("hidden", running);\n    $("btn-abort-command").classList.toggle("hidden", !running);\n  }\n\n  function appendConsoleEntry(title, meta, text, isError = false) {\n    const output = $("console-output");\n    const entry = document.createElement("div");\n    entry.className = "console-entry";\n    entry.innerHTML = `\n      <div class="console-entry-head">\n        <span>$ ${escapeHtml(title)}</span>\n        <span class="console-entry-meta">${escapeHtml(meta)}</span>\n      </div>\n      <pre class="console-entry-body${isError ? " is-error" : ""}">${escapeHtml(text || "(\u65E0\u8F93\u51FA)")}</pre>\n    `;\n    output.appendChild(entry);\n    output.scrollTop = output.scrollHeight;\n  }\n\n  function setCommandMode(mode) {\n    state.commandMode = mode;\n    $("btn-mode-shell").classList.toggle("active", mode === "shell");\n    $("btn-mode-adb").classList.toggle("active", mode === "adb");\n    updateConsolePromptPrefix();\n  }\n\n  async function runConsoleCommand(overrideMode, overrideCmd) {\n    const mode = overrideMode || state.commandMode;\n    const inputEl = $("command-input");\n    const cmd = (overrideCmd !== undefined ? overrideCmd : inputEl.value).trim();\n    if (!cmd) {\n      return;\n    }\n\n    if (overrideMode) {\n      setCommandMode(overrideMode);\n    }\n    if (overrideCmd === undefined) {\n      state.commandHistory.unshift(cmd);\n      if (state.commandHistory.length > 50) state.commandHistory.pop();\n      state.historyIndex = -1;\n      inputEl.value = "";\n    }\n\n    $("btn-run-command").classList.add("hidden");\n    $("btn-abort-command").classList.remove("hidden");\n\n    try {\n      const res = await apiJson("/api/command/exec", {\n        method: "POST",\n        body: JSON.stringify({ mode, command: cmd }),\n      });\n      const statusText = res.timedOut\n        ? "\u8D85\u65F6"\n        : res.exitCode !== null && res.exitCode !== 0\n          ? `exit=${res.exitCode}`\n          : "OK";\n      appendConsoleEntry(\n        res.normalizedCommand,\n        `${mode.toUpperCase()} \xB7 ${statusText} \xB7 ${res.durationMs}ms`,\n        res.output,\n        res.timedOut || (res.exitCode !== null && res.exitCode !== 0),\n      );\n    } catch (err) {\n      appendConsoleEntry(`${mode}: ${cmd}`, "\u9519\u8BEF", err.message, true);\n      showToast(err.message, "error");\n    } finally {\n      $("btn-run-command").classList.remove("hidden");\n      $("btn-abort-command").classList.add("hidden");\n    }\n  }\n\n  // ---- \u622A\u5C4F\u9884\u89C8 ----\n\n  async function openScreenshotModal() {\n    if (!ensureDeviceConnectedForAction()) {\n      return;\n    }\n    openModal("modal-screenshot");\n    $("screenshot-saved-path").textContent = "\u6B63\u5728\u4ECE\u8BBE\u5907\u6293\u53D6 PNG \u622A\u5C4F...";\n    try {\n      const resp = await fetch(`/api/devices/screenshot?t=${Date.now()}`);\n      if (!resp.ok) {\n        const err = await resp.json().catch(() => ({}));\n        throw new Error(err.error || `\u622A\u5C4F\u5931\u8D25 (${resp.status})`);\n      }\n      const savedPath = decodeURIComponent(resp.headers.get("X-Saved-Path") || "");\n      const blob = await resp.blob();\n      if (state.screenshotObjectUrl) {\n        URL.revokeObjectURL(state.screenshotObjectUrl);\n      }\n      state.screenshotObjectUrl = URL.createObjectURL(blob);\n      $("screenshot-preview-img").src = state.screenshotObjectUrl;\n      $("btn-screenshot-download").href = state.screenshotObjectUrl;\n      $("screenshot-saved-path").textContent = savedPath ? `\u5DF2\u4FDD\u5B58\u81F3\uFF1A${savedPath}` : "\u622A\u5C4F\u6210\u529F";\n    } catch (err) {\n      $("screenshot-saved-path").textContent = `\u622A\u5C4F\u5931\u8D25\uFF1A${err.message}`;\n      showToast(err.message, "error");\n    }\n  }\n\n  // ---- V8 \u534F\u8BAE\u6293\u5305\u89C6\u56FE\uFF08\u5168\u90E8\u52A8\u6001\u5185\u5BB9\u5747\u4F7F\u7528 textContent \u5B89\u5168\u6E32\u67D3\uFF09 ----\n\n  function switchWorkspaceTab(tab) {\n    state.activeTab = tab === "v8" ? "v8" : "logcat";\n    const isLogcat = state.activeTab === "logcat";\n\n    $("tab-logcat").classList.toggle("active", isLogcat);\n    $("tab-logcat").setAttribute("aria-selected", String(isLogcat));\n    $("tab-v8").classList.toggle("active", !isLogcat);\n    $("tab-v8").setAttribute("aria-selected", String(!isLogcat));\n\n    $("panel-logcat").classList.toggle("hidden", !isLogcat);\n    $("panel-v8").classList.toggle("hidden", isLogcat);\n\n    if (isLogcat) {\n      $("v8-detail-drawer").classList.add("hidden");\n      scheduleVirtualRender(true);\n    } else {\n      $("detail-drawer").classList.add("hidden");\n    }\n    syncWorkspaceBackdrop();\n  }\n\n  function formatV8Time(ts) {\n    if (!ts) return "-";\n    const d = new Date(ts);\n    if (Number.isNaN(d.getTime())) return "-";\n    const hh = String(d.getHours()).padStart(2, "0");\n    const mi = String(d.getMinutes()).padStart(2, "0");\n    const ss = String(d.getSeconds()).padStart(2, "0");\n    const ms = String(d.getMilliseconds()).padStart(3, "0");\n    return `${hh}:${mi}:${ss}.${ms}`;\n  }\n\n  function parseV8WhitelistInput() {\n    const raw = $("v8-whitelist").value.trim();\n    if (!raw) return [...DEFAULT_V8_WHITELIST];\n    return [...new Set(raw.split(",").map((s) => s.trim()).filter(Boolean))];\n  }\n\n  function renderV8WhitelistPills(snapshot) {\n    const container = $("v8-whitelist-pills");\n    if (!container) return;\n    const configured =\n      snapshot?.options?.httpWhitelist && snapshot.options.httpWhitelist.length > 0\n        ? snapshot.options.httpWhitelist\n        : parseV8WhitelistInput();\n    const hits = snapshot?.whitelistHits || {};\n    const keys = [...new Set([...configured, ...Object.keys(hits)])];\n\n    const frag = document.createDocumentFragment();\n    for (const key of keys) {\n      const count = Number(hits[key] || 0);\n      const pill = document.createElement("span");\n      pill.className = `v8-wl-pill${count > 0 ? " hit" : ""}`;\n      pill.textContent = count > 0 ? `${key} (${count})` : key;\n      pill.title = count > 0 ? `\u767D\u540D\u5355\u547D\u4E2D ${count} \u6B21\uFF08\u5B8C\u6574\u843D\u76D8\u672A\u622A\u65AD\uFF09` : "\u5C1A\u672A\u547D\u4E2D";\n      frag.appendChild(pill);\n    }\n    container.replaceChildren(frag);\n  }\n\n  function applyV8State(snapshot, syncInputs = false) {\n    if (!snapshot) return;\n    state.v8State = snapshot;\n\n    const statusMeta = V8_STATUS_MAP[snapshot.status] || V8_STATUS_MAP.idle;\n    const badge = $("v8-status-badge");\n    badge.textContent = statusMeta.label;\n    badge.className = statusMeta.badgeClass;\n\n    const dot = $("v8-tab-dot");\n    dot.className = `tab-status-dot ${statusMeta.dotClass}`;\n    dot.title = `V8 \u72B6\u6001\uFF1A${statusMeta.label}`;\n\n    const toggleBtn = $("btn-v8-toggle");\n    const isRunning =\n      Boolean(snapshot.capturing) ||\n      snapshot.status === "forwarding" ||\n      snapshot.status === "waiting_target" ||\n      snapshot.status === "capturing" ||\n      snapshot.status === "reconnecting" ||\n      snapshot.status === "stopping";\n    if (isRunning) {\n      toggleBtn.textContent =\n        snapshot.status === "stopping" ? "\u6B63\u5728\u5378\u8F7D\u8FD8\u539F..." : "\u505C\u6B62\u5E76\u5378\u8F7D Hook";\n      toggleBtn.className = "btn btn-sm btn-danger";\n      toggleBtn.disabled = snapshot.status === "stopping";\n    } else {\n      toggleBtn.textContent = "\u5F00\u59CB V8 \u6293\u5305";\n      toggleBtn.className = "btn btn-sm btn-primary";\n      toggleBtn.disabled = false;\n    }\n\n    $("v8-stat-local-port").textContent =\n      snapshot.localPort > 0 ? `\u672C\u5730\u7AEF\u53E3: ${snapshot.localPort}` : "\u672C\u5730\u7AEF\u53E3: -";\n    $("v8-stat-epoch").textContent = `epoch: ${snapshot.epoch ?? 0}`;\n    $("v8-stat-http").textContent =\n      `HTTP: ${snapshot.httpReqCount ?? 0} req / ${snapshot.httpResCount ?? 0} res`;\n    $("v8-stat-ws").textContent =\n      `WS: ${snapshot.wsActiveConns ?? 0} \u6D3B\u8DC3 / ${snapshot.wsFrameCount ?? 0} \u5E27`;\n    $("v8-stat-total").textContent = `\u603B\u4E8B\u4EF6: ${snapshot.totalEvents ?? 0}`;\n\n    const halfCount = Number(snapshot.halfPacketWarnings || 0);\n    const halfEl = $("v8-stat-half-packet");\n    halfEl.textContent = `\u534A\u5305\u544A\u8B66: ${halfCount}`;\n    halfEl.className = `v8-metric v8-half-badge${halfCount > 0 ? " warn" : ""}`;\n\n    const errBanner = $("v8-error-banner");\n    if (snapshot.lastError) {\n      errBanner.textContent = `\u9519\u8BEF\uFF1A${snapshot.lastError}`;\n      errBanner.classList.remove("hidden");\n    } else {\n      errBanner.textContent = "";\n      errBanner.classList.add("hidden");\n    }\n\n    if (syncInputs && snapshot.options) {\n      if (snapshot.options.remotePort) {\n        $("v8-remote-port").value = String(snapshot.options.remotePort);\n      }\n      if (typeof snapshot.options.packageName === "string") {\n        $("v8-package-name").value = snapshot.options.packageName;\n      }\n      if (typeof snapshot.options.coldStart === "boolean") {\n        $("v8-cold-start").checked = snapshot.options.coldStart;\n      }\n      if (snapshot.options.wsFraming) {\n        $("v8-ws-framing").value = snapshot.options.wsFraming;\n      }\n      if (snapshot.options.connectMode) {\n        $("v8-connect-mode").value = snapshot.options.connectMode;\n      }\n      if (Array.isArray(snapshot.options.httpWhitelist) && snapshot.options.httpWhitelist.length > 0) {\n        $("v8-whitelist").value = snapshot.options.httpWhitelist.join(",");\n      }\n    }\n\n    renderV8WhitelistPills(snapshot);\n  }\n\n  function matchesV8KindFilter(ev, kindFilter) {\n    if (kindFilter === "all") return true;\n    if (kindFilter === "http") return ev.kind === "xhr_req" || ev.kind === "xhr_res";\n    if (kindFilter === "ws") {\n      return ev.kind === "ws_open" || ev.kind === "ws_frame" || ev.kind === "ws_close";\n    }\n    if (kindFilter === "lifecycle") return ev.kind === "lifecycle";\n    if (kindFilter === "mark") return ev.kind === "stage_mark";\n    if (kindFilter === "error") return ev.kind === "hook_error";\n    return true;\n  }\n\n  function formatV8Target(ev) {\n    if (ev.kind === "stage_mark") return ev.label || ev.title || "\u9636\u6BB5\u4E66\u7B7E";\n    if (ev.url) return ev.connId ? `${ev.connId} \xB7 ${ev.url}` : ev.url;\n    if (ev.connId) return ev.connId;\n    if (ev.reqId) return ev.reqId;\n    return ev.title || ev.kind;\n  }\n\n  function formatV8Summary(ev) {\n    const parts = [];\n    if (typeof ev.status === "number") parts.push(`HTTP ${ev.status}`);\n    if (ev.method) parts.push(ev.method);\n    if (ev.dir) parts.push(ev.dir === "send" ? "\u2191send" : "\u2193recv");\n    if (typeof ev.byteLength === "number") parts.push(`${ev.byteLength}B`);\n    if (ev.truncated) parts.push("\u622A\u65AD");\n    if (ev.frameHint) {\n      const fh = ev.frameHint;\n      parts.push(\n        `${fh.format}:${fh.framesDecoded}f${fh.pendingBytes > 0 ? `+${fh.pendingBytes}B` : ""}${fh.truncatedWarning ? "\u26A0" : ""}`,\n      );\n    }\n    if (parts.length > 0) return parts.join(" \xB7 ");\n    return ev.summary || "";\n  }\n\n  function buildV8EventMatcher() {\n    const kindFilter = state.v8KindFilter;\n    const hideGet = state.v8HideGet;\n    const hidePost = state.v8HidePost;\n    const connFilter = state.v8ConnFilter.trim().toLowerCase();\n    const keyword = state.v8KeywordFilter.trim().toLowerCase();\n\n    return (ev) => {\n      if (!matchesV8KindFilter(ev, kindFilter)) return false;\n      if ((hideGet || hidePost) && (ev.kind === "xhr_req" || ev.kind === "xhr_res")) {\n        const m = String(ev.method || (ev.reqId && state.v8ReqMethodMap.get(ev.reqId)) || "").toUpperCase();\n        if (hideGet && m === "GET") return false;\n        if (hidePost && m === "POST") return false;\n      }\n      if (connFilter) {\n        const cid = String(ev.connId || ev.reqId || "").toLowerCase();\n        if (!cid.includes(connFilter)) return false;\n      }\n      if (keyword) {\n        const hay = `${ev.kind} ${ev.title || ""} ${ev.summary || ""} ${ev.url || ""} ${ev.connId || ""} ${ev.reqId || ""} ${ev.label || ""} ${ev.preview || ""}`.toLowerCase();\n        if (!hay.includes(keyword)) return false;\n      }\n      return true;\n    };\n  }\n\n  function createV8RowElement(ev) {\n    const tr = document.createElement("tr");\n    tr.dataset.seq = String(ev.hostSeq);\n    tr.className = `v8-row${ev.kind === "stage_mark" ? " is-mark" : ""}${ev.kind === "hook_error" ? " is-error" : ""}${state.v8SelectedSeq === ev.hostSeq ? " selected" : ""}`;\n\n    const tdSeq = document.createElement("td");\n    tdSeq.className = "mono";\n    tdSeq.textContent = String(ev.hostSeq);\n\n    const tdTime = document.createElement("td");\n    tdTime.className = "mono";\n    tdTime.textContent = formatV8Time(ev.hostTs);\n\n    const tdKind = document.createElement("td");\n    const kindBadge = document.createElement("span");\n    kindBadge.className = `v8-kind-badge ${ev.kind}`;\n    kindBadge.textContent = ev.kind;\n    tdKind.appendChild(kindBadge);\n\n    const tdTarget = document.createElement("td");\n    const targetText = formatV8Target(ev);\n    const targetSpan = document.createElement("span");\n    targetSpan.textContent = targetText;\n    tdTarget.title = targetText;\n    tdTarget.appendChild(targetSpan);\n    if (ev.whitelisted) {\n      const wlTag = document.createElement("span");\n      wlTag.className = "v8-wl-tag";\n      wlTag.textContent = "WL";\n      wlTag.title = "\u767D\u540D\u5355\u547D\u4E2D\uFF08\u5B8C\u6574\u843D\u76D8\u672A\u622A\u65AD\uFF09";\n      tdTarget.appendChild(wlTag);\n    }\n\n    const tdSummary = document.createElement("td");\n    const summaryText = formatV8Summary(ev);\n    tdSummary.textContent = summaryText;\n    tdSummary.title = summaryText;\n\n    const tdPreview = document.createElement("td");\n    tdPreview.className = "mono";\n    const previewText = (ev.preview || ev.summary || "").replace(/\\s+/g, " ").slice(0, 240);\n    tdPreview.textContent = previewText;\n    tdPreview.title = previewText;\n\n    tr.append(tdSeq, tdTime, tdKind, tdTarget, tdSummary, tdPreview);\n    return tr;\n  }\n\n  function updateV8EmptyState() {\n    $("v8-stat-filtered").textContent =\n      `${state.v8FilteredEvents.length} / ${state.v8Events.length} \u6761`;\n    const emptyEl = $("v8-empty-state");\n    const emptyTextEl = $("v8-empty-text");\n    emptyEl.classList.toggle("hidden", state.v8FilteredEvents.length > 0);\n    if (state.v8FilteredEvents.length > 0) return;\n\n    if (state.v8Events.length > 0) {\n      emptyTextEl.textContent =\n        `\u5DF2\u7F13\u5B58 ${state.v8Events.length} \u6761 V8 \u4E8B\u4EF6\uFF0C\u4F46\u5747\u88AB\u5F53\u524D\u7C7B\u578B / connId / \u5173\u952E\u5B57\u7B5B\u9009\u9690\u85CF\u3002`;\n    } else if (state.v8State?.capturing) {\n      emptyTextEl.textContent =\n        "\u6B63\u5728\u7B49\u5F85\u76EE\u6807 V8 Inspector \u8FDE\u63A5\u6216\u7F51\u7EDC\u4E8B\u4EF6\uFF08XHR / WebSocket\uFF09...";\n    } else {\n      emptyTextEl.textContent =\n        "\u5728\u5DE6\u4FA7\u9009\u62E9\u4E00\u53F0\u5728\u7EBF Android \u8BBE\u5907\uFF0C\u786E\u8BA4 V8 Inspector \u7AEF\u53E3\uFF08\u9ED8\u8BA4 5959\uFF09\u540E\u70B9\u51FB\u300C\u5F00\u59CB V8 \u6293\u5305\u300D\u3002\u53EF\u52FE\u9009\u300C\u5F3A\u6740\u51B7\u542F\u52A8\u300D\u914D\u5408\u5305\u540D\u5148\u5EFA\u7ACB\u7AEF\u53E3\u8F6C\u53D1\u518D\u62C9\u8D77\u5E94\u7528\u3002";\n    }\n  }\n\n  function rerenderV8Table() {\n    const matcher = buildV8EventMatcher();\n    state.v8FilteredEvents = state.v8Events.filter(matcher);\n    const tbody = $("v8-tbody");\n    const frag = document.createDocumentFragment();\n    for (const ev of state.v8FilteredEvents) {\n      frag.appendChild(createV8RowElement(ev));\n    }\n    tbody.replaceChildren(frag);\n    updateV8EmptyState();\n    if (!state.v8Paused) {\n      const vp = $("v8-viewport");\n      vp.scrollTop = vp.scrollHeight;\n    }\n  }\n\n  function appendV8EventsBatch(events) {\n    if (!Array.isArray(events) || events.length === 0) return;\n    const fresh = [];\n    for (const ev of events) {\n      if (!ev || typeof ev.hostSeq !== "number") continue;\n      if (state.v8EventSeqs.has(ev.hostSeq)) continue;\n      state.v8EventSeqs.add(ev.hostSeq);\n      if (ev.kind === "xhr_req" && ev.reqId && ev.method) {\n        if (state.v8ReqMethodMap.size >= MAX_V8_EVENTS_IN_UI * 2) {\n          state.v8ReqMethodMap.clear();\n        }\n        state.v8ReqMethodMap.set(ev.reqId, String(ev.method).toUpperCase());\n      }\n      state.v8Events.push(ev);\n      fresh.push(ev);\n    }\n    if (fresh.length === 0) return;\n\n    const overflow = state.v8Events.length - MAX_V8_EVENTS_IN_UI;\n    if (overflow > 0) {\n      const dropped = state.v8Events.splice(0, overflow);\n      for (const item of dropped) {\n        state.v8EventSeqs.delete(item.hostSeq);\n      }\n      rerenderV8Table();\n      return;\n    }\n\n    const matcher = buildV8EventMatcher();\n    const tbody = $("v8-tbody");\n    const frag = document.createDocumentFragment();\n    let added = 0;\n    for (const ev of fresh) {\n      if (matcher(ev)) {\n        state.v8FilteredEvents.push(ev);\n        frag.appendChild(createV8RowElement(ev));\n        added++;\n      }\n    }\n    if (added > 0) {\n      tbody.appendChild(frag);\n      if (!state.v8Paused) {\n        const vp = $("v8-viewport");\n        vp.scrollTop = vp.scrollHeight;\n      }\n    }\n    updateV8EmptyState();\n  }\n\n  function selectV8EventDetail(ev) {\n    state.v8SelectedSeq = ev.hostSeq;\n    document.querySelectorAll(".v8-row.selected").forEach((el) => el.classList.remove("selected"));\n    const row = document.querySelector(`.v8-row[data-seq="${ev.hostSeq}"]`);\n    if (row) row.classList.add("selected");\n\n    const metaObj = {\n      hostSeq: ev.hostSeq,\n      hostTs: ev.hostTs,\n      time: formatV8Time(ev.hostTs),\n      epoch: ev.epoch,\n      seq: ev.seq,\n      kind: ev.kind,\n      title: ev.title,\n      summary: ev.summary,\n      whitelisted: ev.whitelisted,\n      reqId: ev.reqId,\n      connId: ev.connId,\n      dir: ev.dir,\n      method: ev.method,\n      url: ev.url,\n      status: ev.status,\n      byteLength: ev.byteLength,\n      truncated: ev.truncated,\n      label: ev.label,\n    };\n    $("v8-detail-meta").textContent = JSON.stringify(metaObj, null, 2);\n\n    const headersWrap = $("v8-detail-headers-wrap");\n    if (ev.headers && Object.keys(ev.headers).length > 0) {\n      $("v8-detail-headers").textContent = JSON.stringify(ev.headers, null, 2);\n      headersWrap.classList.remove("hidden");\n    } else {\n      headersWrap.classList.add("hidden");\n    }\n\n    const fhWrap = $("v8-detail-framehint-wrap");\n    if (ev.frameHint) {\n      $("v8-detail-framehint").textContent = JSON.stringify(ev.frameHint, null, 2);\n      fhWrap.classList.remove("hidden");\n    } else {\n      fhWrap.classList.add("hidden");\n    }\n\n    const previewWrap = $("v8-detail-preview-wrap");\n    if (ev.preview) {\n      $("v8-detail-preview").textContent = ev.preview;\n      previewWrap.classList.remove("hidden");\n    } else {\n      previewWrap.classList.add("hidden");\n    }\n\n    const isLarge = Boolean(ev.truncated) || Number(ev.byteLength || 0) > 4096;\n    $("v8-detail-truncated-hint").classList.toggle("hidden", !isLarge);\n\n    $("btn-v8-detail-copy-meta").onclick = () => {\n      void navigator.clipboard.writeText(JSON.stringify(ev, null, 2));\n      showToast("\u5DF2\u590D\u5236\u4E8B\u4EF6\u6458\u8981 JSON");\n    };\n    $("btn-v8-detail-copy-preview").onclick = () => {\n      void navigator.clipboard.writeText(ev.preview || ev.summary || "");\n      showToast("\u5DF2\u590D\u5236\u9884\u89C8\u6587\u672C");\n    };\n\n    $("detail-drawer").classList.add("hidden");\n    $("v8-detail-drawer").classList.remove("hidden");\n    syncWorkspaceBackdrop();\n  }\n\n  async function triggerV8Mark(label) {\n    const clean = String(label || "").trim();\n    if (!clean) {\n      showToast("\u8BF7\u8F93\u5165\u9636\u6BB5\u4E66\u7B7E\u540D\u79F0\u3002", "warn");\n      return;\n    }\n    try {\n      const syncLogcat = Boolean($("v8-sync-logcat").checked);\n      await apiJson("/api/v8/mark", {\n        method: "POST",\n        body: JSON.stringify({ label: clean, syncLogcat }),\n      });\n      showToast(syncLogcat ? `\u5DF2\u6253\u6807\uFF1A${clean}\uFF08\u5DF2\u5C1D\u8BD5\u540C\u6B65 Logcat\uFF09` : `\u5DF2\u6253\u6807\uFF1A${clean}`);\n    } catch (err) {\n      showToast(err.message, "error");\n    }\n  }\n\n  function downloadV8Jsonl() {\n    if (!state.v8State?.outFilePath) {\n      showToast("\u5F53\u524D\u5C1A\u672A\u751F\u6210 raw_events.jsonl \u6587\u4EF6\u3002", "warn");\n      return;\n    }\n    window.location.href = "/api/v8/download";\n  }\n\n  // ---- \u4E8B\u4EF6\u7ED1\u5B9A\u4E0E SSE \u521D\u59CB\u5316 ----\n\n  function bindEvents() {\n    $("tab-logcat").addEventListener("click", () => switchWorkspaceTab("logcat"));\n    $("tab-v8").addEventListener("click", () => switchWorkspaceTab("v8"));\n\n    // V8 \u534F\u8BAE\u6293\u5305\u63A7\u5236\u4E0E\u4EA4\u4E92\n    $("btn-v8-sync-pkg").addEventListener("click", () => {\n      const pkg = $("pkg-action-input").value.trim() || $("filter-package").value.trim();\n      if (!pkg) {\n        showToast("\u5DE6\u4FA7\u5E94\u7528\u7BA1\u7406\u6216 Logcat \u5305\u540D\u8FC7\u6EE4\u6846\u4E3A\u7A7A\u3002", "warn");\n        return;\n      }\n      $("v8-package-name").value = pkg;\n      showToast(`\u5DF2\u540C\u6B65\u5305\u540D\uFF1A${pkg}`);\n    });\n\n    $("btn-v8-toggle").addEventListener("click", async () => {\n      const running = Boolean(\n        state.v8State?.capturing ||\n          ["forwarding", "waiting_target", "capturing", "reconnecting"].includes(\n            state.v8State?.status,\n          ),\n      );\n      try {\n        if (running) {\n          const res = await apiJson("/api/v8/stop", { method: "POST" });\n          applyV8State(res.state);\n          showToast("\u5DF2\u505C\u6B62 V8 \u6293\u5305\u5E76\u5378\u8F7D Hook");\n        } else {\n          if (!ensureDeviceConnectedForAction()) return;\n          const remotePort = Number($("v8-remote-port").value) || 5959;\n          const packageName = $("v8-package-name").value.trim();\n          const coldStart = Boolean($("v8-cold-start").checked);\n          const wsFraming = $("v8-ws-framing").value || "auto";\n          const connectMode = $("v8-connect-mode").value || "auto";\n          const httpWhitelist = parseV8WhitelistInput();\n          const res = await apiJson("/api/v8/start", {\n            method: "POST",\n            body: JSON.stringify({\n              serial: state.snapshot?.selectedSerial || "",\n              remotePort,\n              packageName: packageName || undefined,\n              coldStart,\n              wsFraming,\n              connectMode,\n              httpWhitelist,\n            }),\n          });\n          applyV8State(res.state);\n          showToast("\u5DF2\u542F\u52A8 V8 \u534F\u8BAE\u6293\u5305");\n        }\n      } catch (err) {\n        showToast(err.message, "error");\n      }\n    });\n\n    $("btn-v8-download").addEventListener("click", downloadV8Jsonl);\n    $("btn-v8-detail-download").addEventListener("click", downloadV8Jsonl);\n\n    $("btn-v8-clear").addEventListener("click", async () => {\n      try {\n        await apiJson("/api/v8/clear", { method: "POST" });\n        state.v8Events = [];\n        state.v8EventSeqs.clear();\n        state.v8ReqMethodMap.clear();\n        state.v8FilteredEvents = [];\n        state.v8SelectedSeq = null;\n        $("v8-tbody").replaceChildren();\n        $("v8-detail-drawer").classList.add("hidden");\n        updateV8EmptyState();\n        syncWorkspaceBackdrop();\n        showToast("\u5DF2\u6E05\u5C4F V8 \u4E8B\u4EF6\u6D41\uFF08\u78C1\u76D8 raw_events.jsonl \u4E0D\u53D7\u5F71\u54CD\uFF09");\n      } catch (err) {\n        showToast(err.message, "error");\n      }\n    });\n\n    document.querySelectorAll(".v8-quick-mark").forEach((btn) => {\n      btn.addEventListener("click", () => void triggerV8Mark(btn.dataset.v8Mark));\n    });\n\n    $("btn-v8-mark").addEventListener("click", async () => {\n      const label = $("v8-mark-input").value.trim();\n      await triggerV8Mark(label);\n      if (label) $("v8-mark-input").value = "";\n    });\n    $("v8-mark-input").addEventListener("keydown", (e) => {\n      if (e.key === "Enter") {\n        e.preventDefault();\n        void $("btn-v8-mark").click();\n      }\n    });\n\n    document.querySelectorAll(".v8-kind-btn").forEach((btn) => {\n      btn.addEventListener("click", () => {\n        state.v8KindFilter = btn.dataset.kind || "all";\n        document.querySelectorAll(".v8-kind-btn").forEach((el) => {\n          el.classList.toggle("active", el === btn);\n        });\n        rerenderV8Table();\n      });\n    });\n\n    $("v8-hide-get").addEventListener("change", (e) => {\n      state.v8HideGet = Boolean(e.target.checked);\n      rerenderV8Table();\n    });\n\n    $("v8-hide-post").addEventListener("change", (e) => {\n      state.v8HidePost = Boolean(e.target.checked);\n      rerenderV8Table();\n    });\n\n    let v8FilterTimer = null;\n    const scheduleV8Rerender = () => {\n      if (v8FilterTimer !== null) clearTimeout(v8FilterTimer);\n      v8FilterTimer = setTimeout(() => {\n        v8FilterTimer = null;\n        rerenderV8Table();\n      }, 120);\n    };\n\n    $("v8-filter-conn").addEventListener("input", (e) => {\n      state.v8ConnFilter = e.target.value;\n      scheduleV8Rerender();\n    });\n    $("v8-filter-keyword").addEventListener("input", (e) => {\n      state.v8KeywordFilter = e.target.value;\n      scheduleV8Rerender();\n    });\n    $("v8-whitelist").addEventListener("input", () => {\n      renderV8WhitelistPills(state.v8State);\n    });\n\n    $("btn-v8-pause").addEventListener("click", () => {\n      state.v8Paused = !state.v8Paused;\n      const btn = $("btn-v8-pause");\n      btn.textContent = state.v8Paused ? "\u6062\u590D\u6EDA\u52A8" : "\u6682\u505C\u6EDA\u52A8";\n      btn.classList.toggle("btn-active", state.v8Paused);\n      if (!state.v8Paused) {\n        const vp = $("v8-viewport");\n        vp.scrollTop = vp.scrollHeight;\n      }\n    });\n\n    $("v8-tbody").addEventListener("click", (e) => {\n      const row = e.target.closest("tr.v8-row");\n      if (!row) return;\n      const seq = Number(row.dataset.seq);\n      const ev = state.v8Events.find((item) => item.hostSeq === seq);\n      if (ev) selectV8EventDetail(ev);\n    });\n\n    $("btn-close-v8-detail").addEventListener("click", () => {\n      $("v8-detail-drawer").classList.add("hidden");\n      syncWorkspaceBackdrop();\n    });\n\n    $("btn-toggle-sidebar").addEventListener("click", () => {\n      const collapsed = $("sidebar").classList.toggle("collapsed");\n      if (!isDrawerMode()) {\n        state.userCollapsedSidebarDesktop = collapsed;\n      }\n      syncWorkspaceBackdrop();\n    });\n\n    const workspaceBackdrop = $("workspace-backdrop");\n    if (workspaceBackdrop) {\n      workspaceBackdrop.addEventListener("click", () => {\n        if (isDrawerMode()) {\n          $("sidebar").classList.add("collapsed");\n        }\n        $("detail-drawer").classList.add("hidden");\n        $("v8-detail-drawer").classList.add("hidden");\n        syncWorkspaceBackdrop();\n      });\n    }\n\n    $("btn-refresh-devices").addEventListener("click", async () => {\n      try {\n        const res = await apiJson("/api/devices/refresh", { method: "POST" });\n        applySnapshot(res.state);\n        showToast(`\u5DF2\u5237\u65B0\u8BBE\u5907\u5217\u8868\uFF08\u5171 ${res.devices.length} \u53F0\uFF09`);\n      } catch (err) {\n        showToast(err.message, "error");\n      }\n    });\n\n    $("btn-refresh-details").addEventListener("click", () => void loadDeviceDetails(false));\n\n    $("btn-capture-toggle").addEventListener("click", async () => {\n      try {\n        if (state.snapshot?.capturing) {\n          const res = await apiJson("/api/capture/stop", { method: "POST" });\n          applySnapshot(res.state);\n          showToast("\u5DF2\u505C\u6B62\u91C7\u96C6\u5E76\u5237\u76D8\u4FDD\u5B58");\n        } else {\n          if (!ensureDeviceConnectedForAction()) return;\n          const res = await apiJson("/api/capture/start", { method: "POST" });\n          applySnapshot(res.state);\n          showToast("\u5DF2\u5F00\u59CB\u5B9E\u65F6\u91C7\u96C6");\n        }\n      } catch (err) {\n        showToast(err.message, "error");\n      }\n    });\n\n    // \u8FC7\u6EE4\u4E0E\u7EA7\u522B\n    document.querySelectorAll(".level-btn").forEach((btn) => {\n      btn.addEventListener("click", () => {\n        setDraftLevel(btn.dataset.level);\n        rerenderAllLogs();\n      });\n    });\n\n    $("btn-apply-filter").addEventListener("click", async () => {\n      const buffers = ["main", "crash", "system", "events"].filter((b) => $(`buf-${b}`).checked);\n      const tags = $("filter-tags")\n        .value.split(",")\n        .map((t) => t.trim())\n        .filter(Boolean);\n      try {\n        const res = await apiJson("/api/capture/filter", {\n          method: "POST",\n          body: JSON.stringify({\n            packageName: $("filter-package").value.trim(),\n            includeSubprocesses: $("filter-subproc").checked,\n            sinceNow: $("filter-since-now").checked,\n            tags,\n            minLevel: state.filterDraftLevel,\n            buffers,\n            restart: true,\n          }),\n        });\n        applySnapshot(res.state);\n        showToast("\u5DF2\u5E94\u7528\u91C7\u96C6\u8FC7\u6EE4\u6761\u4EF6");\n      } catch (err) {\n        showToast(err.message, "error");\n      }\n    });\n\n    let searchDebounceTimer = null;\n    const scheduleRerender = () => {\n      if (searchDebounceTimer !== null) {\n        clearTimeout(searchDebounceTimer);\n      }\n      searchDebounceTimer = setTimeout(() => {\n        searchDebounceTimer = null;\n        rerenderAllLogs();\n      }, 150);\n    };\n\n    $("search-keyword").addEventListener("input", (e) => {\n      state.searchKeyword = e.target.value;\n      scheduleRerender();\n    });\n    $("search-regex").addEventListener("change", (e) => {\n      state.searchRegex = e.target.checked;\n      rerenderAllLogs();\n    });\n    $("search-exclude").addEventListener("input", (e) => {\n      state.searchExclude = e.target.value;\n      scheduleRerender();\n    });\n\n    // \u865A\u62DF\u5217\u8868\u6EDA\u52A8\u76D1\u542C\n    $("log-viewport").addEventListener(\n      "scroll",\n      () => scheduleVirtualRender(false),\n      { passive: true },\n    );\n\n    // \u65E5\u5FD7\u884C\u70B9\u51FB\u4E8B\u4EF6\u59D4\u6258\uFF08\u907F\u514D\u4E3A\u6BCF\u884C\u5355\u72EC\u7ED1\u5B9A\u76D1\u542C\u5668\uFF09\n    $("log-tbody").addEventListener("click", (e) => {\n      const row = e.target.closest("tr.log-row");\n      if (!row) return;\n      const item = state.logById.get(Number(row.dataset.id));\n      if (item) {\n        selectLogDetail(item);\n      }\n    });\n\n    $("btn-toggle-pause").addEventListener("click", () => {\n      state.paused = !state.paused;\n      const btn = $("btn-toggle-pause");\n      btn.textContent = state.paused ? "\u6062\u590D\u6EDA\u52A8" : "\u6682\u505C\u6EDA\u52A8";\n      btn.classList.toggle("btn-active", state.paused);\n      if (!state.paused) {\n        state.unseenWhilePaused = 0;\n        $("btn-jump-latest").classList.add("hidden");\n        scrollLogsToBottom();\n      }\n    });\n\n    $("btn-jump-latest").addEventListener("click", () => {\n      state.paused = false;\n      state.unseenWhilePaused = 0;\n      $("btn-toggle-pause").textContent = "\u6682\u505C\u6EDA\u52A8";\n      $("btn-toggle-pause").classList.remove("btn-active");\n      $("btn-jump-latest").classList.add("hidden");\n      scrollLogsToBottom();\n    });\n\n    $("btn-insert-mark").addEventListener("click", async () => {\n      const label = window.prompt("\u8F93\u5165\u4E66\u7B7E\u6807\u8BB0\u5907\u6CE8\uFF08\u53EF\u7559\u7A7A\uFF09\uFF1A", "\u590D\u73B0\u64CD\u4F5C\u8D77\u70B9");\n      if (label === null) return;\n      try {\n        await apiJson("/api/capture/mark", {\n          method: "POST",\n          body: JSON.stringify({ label }),\n        });\n        showToast("\u5DF2\u63D2\u5165\u65F6\u95F4\u6807\u8BB0");\n      } catch (err) {\n        showToast(err.message, "error");\n      }\n    });\n\n    $("btn-clear-logs").addEventListener("click", async () => {\n      try {\n        await apiJson("/api/capture/clear", { method: "POST" });\n      } catch (err) {\n        showToast(err.message, "error");\n      }\n    });\n\n    $("btn-export-view").addEventListener("click", () => {\n      if (state.filteredLogs.length === 0) {\n        showToast("\u5F53\u524D\u7B5B\u9009\u89C6\u56FE\u6CA1\u6709\u53EF\u5BFC\u51FA\u7684\u65E5\u5FD7\u3002", "warn");\n        return;\n      }\n      const text = state.filteredLogs.map((i) => i.raw).join("\\n") + "\\n";\n      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });\n      const url = URL.createObjectURL(blob);\n      const a = document.createElement("a");\n      a.href = url;\n      a.download = `logcatapult_view_${Date.now()}.log`;\n      a.click();\n      URL.revokeObjectURL(url);\n    });\n\n    $("btn-download-logfile").addEventListener("click", () => {\n      if (!state.snapshot?.activeLogFilePath) {\n        showToast("\u5F53\u524D\u5C1A\u672A\u751F\u6210\u843D\u76D8\u65E5\u5FD7\u6587\u4EF6\u3002", "warn");\n        return;\n      }\n      window.location.href = "/api/capture/download?kind=log";\n    });\n\n    $("btn-close-detail").addEventListener("click", () => {\n      $("detail-drawer").classList.add("hidden");\n      syncWorkspaceBackdrop();\n    });\n\n    // \u5E94\u7528\u7BA1\u7406\n    $("btn-load-packages").addEventListener("click", async () => {\n      if (!ensureDeviceConnectedForAction()) return;\n      try {\n        const res = await apiJson("/api/devices/packages");\n        const datalist = $("device-packages-datalist");\n        datalist.innerHTML = "";\n        for (const pkg of res.packages) {\n          const opt = document.createElement("option");\n          opt.value = pkg;\n          datalist.appendChild(opt);\n        }\n        showToast(`\u5DF2\u8BFB\u53D6 ${res.packages.length} \u4E2A\u7B2C\u4E09\u65B9\u5E94\u7528\u5305\u540D`);\n      } catch (err) {\n        showToast(err.message, "error");\n      }\n    });\n\n    $("btn-use-pkg-filter").addEventListener("click", () => {\n      const pkg = $("pkg-action-input").value.trim();\n      if (!pkg) return;\n      $("filter-package").value = pkg;\n      showToast(`\u5DF2\u586B\u5165\u5305\u540D\u8FC7\u6EE4\u6846\uFF1A${pkg}\uFF0C\u70B9\u51FB\u201C\u5E94\u7528\u91C7\u96C6\u6761\u4EF6\u201D\u751F\u6548`);\n    });\n\n    const invokePkgAction = async (action, label) => {\n      if (!ensureDeviceConnectedForAction()) return;\n      const pkg = $("pkg-action-input").value.trim() || $("filter-package").value.trim();\n      if (!pkg) {\n        showToast("\u8BF7\u5148\u8F93\u5165\u6216\u9009\u62E9\u76EE\u6807\u5E94\u7528\u5305\u540D\u3002", "warn");\n        return;\n      }\n      const doIt = async () => {\n        try {\n          const res = await apiJson("/api/devices/package-action", {\n            method: "POST",\n            body: JSON.stringify({ packageName: pkg, action }),\n          });\n          showToast(res.message || `${label}\u6210\u529F`);\n        } catch (err) {\n          showToast(err.message, "error");\n        }\n      };\n      if (action === "clear") {\n        askConfirm("\u786E\u8BA4\u6E05\u9664\u5E94\u7528\u6570\u636E", `\u5C06\u6C38\u4E45\u6E05\u9664 ${pkg} \u7684\u672C\u5730\u7F13\u5B58\u4E0E\u7528\u6237\u6570\u636E\uFF0C\u662F\u5426\u7EE7\u7EED\uFF1F`, doIt);\n      } else {\n        await doIt();\n      }\n    };\n\n    $("btn-pkg-start").addEventListener("click", () => void invokePkgAction("start", "\u542F\u52A8\u5E94\u7528"));\n    $("btn-pkg-stop").addEventListener("click", () => void invokePkgAction("force-stop", "\u5F3A\u884C\u505C\u6B62"));\n    $("btn-pkg-clear").addEventListener("click", () => void invokePkgAction("clear", "\u6E05\u9664\u6570\u636E"));\n    $("btn-pkg-info").addEventListener("click", () => void invokePkgAction("app-info", "\u6253\u5F00\u5E94\u7528\u8BE6\u60C5"));\n\n    // \u9065\u63A7\u6309\u952E\u4E0E\u6CE8\u5165\n    document.querySelectorAll("[data-key]").forEach((btn) => {\n      btn.addEventListener("click", async () => {\n        if (!ensureDeviceConnectedForAction()) return;\n        try {\n          const res = await apiJson("/api/devices/control", {\n            method: "POST",\n            body: JSON.stringify({ action: "key", value: btn.dataset.key }),\n          });\n          showToast(res.message);\n        } catch (err) {\n          showToast(err.message, "error");\n        }\n      });\n    });\n\n    $("btn-inject-text").addEventListener("click", async () => {\n      if (!ensureDeviceConnectedForAction()) return;\n      const text = $("input-inject-text").value;\n      if (!text) return;\n      try {\n        const res = await apiJson("/api/devices/control", {\n          method: "POST",\n          body: JSON.stringify({ action: "text", value: text }),\n        });\n        showToast(res.message);\n        $("input-inject-text").value = "";\n      } catch (err) {\n        showToast(err.message, "error");\n      }\n    });\n\n    $("btn-open-deeplink").addEventListener("click", async () => {\n      if (!ensureDeviceConnectedForAction()) return;\n      const uri = $("input-deeplink").value.trim();\n      if (!uri) return;\n      try {\n        const res = await apiJson("/api/devices/control", {\n          method: "POST",\n          body: JSON.stringify({ action: "deeplink", value: uri }),\n        });\n        showToast(res.message);\n      } catch (err) {\n        showToast(err.message, "error");\n      }\n    });\n\n    // \u8BBE\u5907\u7EF4\u62A4\n    $("btn-clear-device-logcat").addEventListener("click", async () => {\n      if (!ensureDeviceConnectedForAction()) return;\n      try {\n        const res = await apiJson("/api/devices/control", {\n          method: "POST",\n          body: JSON.stringify({ action: "clear-logcat" }),\n        });\n        showToast(res.message);\n      } catch (err) {\n        showToast(err.message, "error");\n      }\n    });\n\n    $("btn-enable-tcpip").addEventListener("click", async () => {\n      if (!ensureDeviceConnectedForAction()) return;\n      try {\n        const res = await apiJson("/api/devices/control", {\n          method: "POST",\n          body: JSON.stringify({ action: "tcpip5555" }),\n        });\n        showToast(res.message);\n      } catch (err) {\n        showToast(err.message, "error");\n      }\n    });\n\n    $("btn-reboot").addEventListener("click", () => {\n      if (!ensureDeviceConnectedForAction()) return;\n      askConfirm("\u786E\u8BA4\u91CD\u542F\u8BBE\u5907", "\u786E\u5B9A\u8981\u7ACB\u5373\u91CD\u542F\u5F53\u524D\u8FDE\u63A5\u7684 Android \u8BBE\u5907\u5417\uFF1F", async () => {\n        try {\n          const res = await apiJson("/api/devices/control", {\n            method: "POST",\n            body: JSON.stringify({ action: "reboot" }),\n          });\n          showToast(res.message);\n        } catch (err) {\n          showToast(err.message, "error");\n        }\n      });\n    });\n\n    $("btn-reboot-recovery").addEventListener("click", () => {\n      if (!ensureDeviceConnectedForAction()) return;\n      askConfirm("\u786E\u8BA4\u91CD\u542F\u81F3 Recovery", "\u786E\u5B9A\u8981\u5C06\u8BBE\u5907\u91CD\u542F\u8FDB\u5165 Recovery \u6A21\u5F0F\u5417\uFF1F", async () => {\n        try {\n          const res = await apiJson("/api/devices/control", {\n            method: "POST",\n            body: JSON.stringify({ action: "reboot-recovery" }),\n          });\n          showToast(res.message);\n        } catch (err) {\n          showToast(err.message, "error");\n        }\n      });\n    });\n\n    // \u83B7\u53D6\u5D29\u6E83\u65E5\u5FD7\n    $("btn-fetch-crash").addEventListener("click", () => void triggerFetchCrash());\n    $("btn-refetch-crash").addEventListener("click", () => void triggerFetchCrash());\n    $("btn-close-crash-modal").addEventListener("click", () => closeModal("modal-crash"));\n    $("crash-filter-pkg-only").addEventListener("change", renderCrashReport);\n    $("btn-toggle-crash-raw").addEventListener("click", () => {\n      state.showCrashRaw = !state.showCrashRaw;\n      renderCrashReport();\n    });\n    $("btn-download-crash").addEventListener("click", () => {\n      if (!state.crashReport?.savedPath) {\n        showToast("\u5C1A\u672A\u751F\u6210\u5D29\u6E83\u62A5\u544A\u3002", "warn");\n        return;\n      }\n      window.location.href = "/api/capture/download?kind=crash";\n    });\n\n    // \u65E0\u7EBF\u8FDE\u63A5\u5F39\u7A97\n    $("btn-wireless-modal").addEventListener("click", () => openModal("modal-wireless"));\n    $("btn-close-wireless-modal").addEventListener("click", () => closeModal("modal-wireless"));\n    $("btn-wireless-connect").addEventListener("click", async () => {\n      try {\n        const res = await apiJson("/api/devices/wireless", {\n          method: "POST",\n          body: JSON.stringify({\n            action: "connect",\n            address: $("wireless-address").value.trim(),\n          }),\n        });\n        showToast(res.message);\n      } catch (err) {\n        showToast(err.message, "error");\n      }\n    });\n    $("btn-wireless-disconnect").addEventListener("click", async () => {\n      try {\n        const res = await apiJson("/api/devices/wireless", {\n          method: "POST",\n          body: JSON.stringify({\n            action: "disconnect",\n            address: $("wireless-address").value.trim(),\n          }),\n        });\n        showToast(res.message);\n      } catch (err) {\n        showToast(err.message, "error");\n      }\n    });\n    $("btn-wireless-pair").addEventListener("click", async () => {\n      try {\n        const res = await apiJson("/api/devices/wireless", {\n          method: "POST",\n          body: JSON.stringify({\n            action: "pair",\n            address: $("wireless-pair-address").value.trim(),\n            code: $("wireless-pair-code").value.trim(),\n          }),\n        });\n        showToast(res.message);\n      } catch (err) {\n        showToast(err.message, "error");\n      }\n    });\n\n    // \u622A\u5C4F\u5F39\u7A97\n    $("btn-screenshot").addEventListener("click", () => void openScreenshotModal());\n    $("btn-screenshot-refresh").addEventListener("click", () => void openScreenshotModal());\n    $("btn-close-screenshot-modal").addEventListener("click", () => closeModal("modal-screenshot"));\n\n    // APK \u5B89\u88C5\u5F39\u7A97\n    const setApkFile = (file) => {\n      state.pendingApkFile = file || null;\n      if (file) {\n        const mb = (file.size / (1024 * 1024)).toFixed(2);\n        $("apk-selected-file").textContent = `\u5DF2\u9009\u62E9\uFF1A${file.name} (${mb} MB)`;\n        $("btn-apk-install-submit").disabled = false;\n      } else {\n        $("apk-selected-file").textContent = "\u901A\u8FC7 ADB sync \u7EAF\u534F\u8BAE\u63A8\u9001\u5E76\u8986\u76D6\u5B89\u88C5\uFF08pm install -r\uFF09";\n        $("btn-apk-install-submit").disabled = true;\n      }\n    };\n    $("btn-install-apk-modal").addEventListener("click", () => openModal("modal-apk"));\n    $("btn-close-apk-modal").addEventListener("click", () => closeModal("modal-apk"));\n    $("apk-dropzone").addEventListener("click", () => $("apk-file-input").click());\n    $("apk-file-input").addEventListener("change", (e) => setApkFile(e.target.files?.[0]));\n    $("apk-dropzone").addEventListener("dragover", (e) => {\n      e.preventDefault();\n      $("apk-dropzone").classList.add("dragover");\n    });\n    $("apk-dropzone").addEventListener("dragleave", () => {\n      $("apk-dropzone").classList.remove("dragover");\n    });\n    $("apk-dropzone").addEventListener("drop", (e) => {\n      e.preventDefault();\n      $("apk-dropzone").classList.remove("dragover");\n      const file = e.dataTransfer?.files?.[0];\n      if (file) setApkFile(file);\n    });\n    $("btn-apk-install-submit").addEventListener("click", async () => {\n      if (!ensureDeviceConnectedForAction() || !state.pendingApkFile) return;\n      const btn = $("btn-apk-install-submit");\n      btn.disabled = true;\n      btn.textContent = "\u63A8\u9001\u5B89\u88C5\u4E2D...";\n      try {\n        const file = state.pendingApkFile;\n        const resp = await fetch(\n          `/api/devices/install-apk?filename=${encodeURIComponent(file.name)}`,\n          {\n            method: "POST",\n            headers: { "Content-Type": "application/octet-stream" },\n            body: file,\n          },\n        );\n        const data = await resp.json().catch(() => ({}));\n        if (!resp.ok) throw new Error(data.error || `\u5B89\u88C5\u5931\u8D25 (${resp.status})`);\n        showToast(data.message || "APK \u5B89\u88C5\u6210\u529F");\n        closeModal("modal-apk");\n        setApkFile(null);\n      } catch (err) {\n        showToast(err.message, "error");\n      } finally {\n        btn.disabled = false;\n        btn.textContent = "\u5F00\u59CB\u5B89\u88C5";\n      }\n    });\n\n    // \u4E8C\u6B21\u786E\u8BA4\u5F39\u7A97\n    const closeConfirm = () => {\n      state.confirmCallback = null;\n      closeModal("modal-confirm");\n    };\n    $("btn-confirm-cancel").addEventListener("click", closeConfirm);\n    $("btn-confirm-cancel-x").addEventListener("click", closeConfirm);\n    $("btn-confirm-ok").addEventListener("click", async () => {\n      const cb = state.confirmCallback;\n      closeConfirm();\n      if (cb) await cb();\n    });\n\n    // \u5E95\u90E8\u547D\u4EE4\u6267\u884C\u53F0\n    $("btn-mode-shell").addEventListener("click", () => setCommandMode("shell"));\n    $("btn-mode-adb").addEventListener("click", () => setCommandMode("adb"));\n    $("btn-run-command").addEventListener("click", () => void runConsoleCommand());\n    $("btn-abort-command").addEventListener("click", async () => {\n      try {\n        await apiJson("/api/command/abort", { method: "POST" });\n      } catch (err) {\n        showToast(err.message, "error");\n      }\n    });\n    $("btn-clear-console").addEventListener("click", () => {\n      $("console-output").innerHTML =\n        \'<div class="console-entry-meta">\u5DF2\u6E05\u7A7A\u547D\u4EE4\u8F93\u51FA\u3002</div>\';\n    });\n    $("btn-toggle-console").addEventListener("click", () => {\n      const dock = $("command-console");\n      const collapsed = dock.classList.toggle("collapsed");\n      $("btn-toggle-console").textContent = collapsed ? "\u5C55\u5F00" : "\u6536\u8D77";\n    });\n    $("command-input").addEventListener("keydown", (e) => {\n      if (e.key === "Enter") {\n        e.preventDefault();\n        void runConsoleCommand();\n      } else if (e.key === "ArrowUp") {\n        if (state.commandHistory.length > 0 && state.historyIndex < state.commandHistory.length - 1) {\n          state.historyIndex++;\n          $("command-input").value = state.commandHistory[state.historyIndex];\n        }\n      } else if (e.key === "ArrowDown") {\n        if (state.historyIndex > 0) {\n          state.historyIndex--;\n          $("command-input").value = state.commandHistory[state.historyIndex];\n        } else {\n          state.historyIndex = -1;\n          $("command-input").value = "";\n        }\n      }\n    });\n\n    document.querySelectorAll("#console-presets .chip-btn").forEach((chip) => {\n      chip.addEventListener("click", () => {\n        setCommandMode(chip.dataset.mode);\n        $("command-input").value = chip.dataset.cmd;\n        void runConsoleCommand(chip.dataset.mode, chip.dataset.cmd);\n      });\n    });\n\n    // \u754C\u9762\u663E\u793A\u6BD4\u4F8B\u8C03\u8282\uFF0890% ~ 140%\uFF0C\u6301\u4E45\u5316\u5230 localStorage\uFF09\n    const ZOOM_STEPS = [90, 100, 110, 120, 130, 140];\n    const applyUiZoom = (pct, persist = true) => {\n      const clamped = ZOOM_STEPS.includes(pct) ? pct : 100;\n      state.uiZoom = clamped;\n      document.documentElement.style.zoom = `${clamped}%`;\n      $("btn-zoom-reset").textContent = `${clamped}%`;\n      if (persist) {\n        try {\n          localStorage.setItem("logcatapult_ui_zoom", String(clamped));\n        } catch {\n          // \u5FFD\u7565\u65E0\u5B58\u50A8\u6743\u9650\u73AF\u5883\n        }\n      }\n      applyResponsiveDrawerMode(false);\n    };\n    const readSavedZoom = () => {\n      try {\n        const raw = Number(localStorage.getItem("logcatapult_ui_zoom"));\n        return ZOOM_STEPS.includes(raw) ? raw : 100;\n      } catch {\n        return 100;\n      }\n    };\n    applyUiZoom(readSavedZoom(), false);\n    $("btn-zoom-out").addEventListener("click", () => {\n      const idx = ZOOM_STEPS.indexOf(state.uiZoom);\n      if (idx > 0) applyUiZoom(ZOOM_STEPS[idx - 1]);\n    });\n    $("btn-zoom-in").addEventListener("click", () => {\n      const idx = ZOOM_STEPS.indexOf(state.uiZoom);\n      if (idx >= 0 && idx < ZOOM_STEPS.length - 1) applyUiZoom(ZOOM_STEPS[idx + 1]);\n    });\n    $("btn-zoom-reset").addEventListener("click", () => applyUiZoom(100));\n\n    // \u5DE6\u4FA7\u5DE5\u5177\u680F\u62D6\u62FD\u8C03\u8282\u5BBD\u5EA6\uFF08280px ~ 560px\uFF0C\u517C\u5BB9\u9F20\u6807\u4E0E\u89E6\u63A7 Pointer Events\uFF0C\u6301\u4E45\u5316\u5230 localStorage\uFF09\n    try {\n      const savedWidth = Number(localStorage.getItem("logcatapult_sidebar_width"));\n      if (Number.isFinite(savedWidth) && savedWidth >= 280 && savedWidth <= 560) {\n        document.documentElement.style.setProperty("--sidebar-width", `${savedWidth}px`);\n      }\n    } catch {\n      // \u5FFD\u7565\u65E0\u5B58\u50A8\u6743\u9650\u73AF\u5883\n    }\n    const sidebarHandle = $("sidebar-resize-handle");\n    if (sidebarHandle) {\n      sidebarHandle.addEventListener("pointerdown", (e) => {\n        e.preventDefault();\n        try {\n          sidebarHandle.setPointerCapture(e.pointerId);\n        } catch {\n          // \u5FFD\u7565\u4E0D\u652F\u6301\u6307\u9488\u6355\u83B7\u7684\u6D4F\u89C8\u5668\n        }\n        const startX = e.clientX;\n        const sidebarEl = $("sidebar");\n        const startWidth = sidebarEl.getBoundingClientRect().width;\n        const zoomFactor = (state.uiZoom || 100) / 100;\n        const onMove = (moveEvent) => {\n          const delta = (moveEvent.clientX - startX) / zoomFactor;\n          const nextWidth = Math.round(Math.min(Math.max(startWidth + delta, 280), 560));\n          document.documentElement.style.setProperty("--sidebar-width", `${nextWidth}px`);\n        };\n        const onUp = () => {\n          window.removeEventListener("pointermove", onMove);\n          window.removeEventListener("pointerup", onUp);\n          window.removeEventListener("pointercancel", onUp);\n          try {\n            const current = parseInt(\n              getComputedStyle(document.documentElement).getPropertyValue("--sidebar-width"),\n              10,\n            );\n            if (Number.isFinite(current) && current >= 280 && current <= 560) {\n              localStorage.setItem("logcatapult_sidebar_width", String(current));\n            }\n          } catch {\n            // \u5FFD\u7565\u65E0\u5B58\u50A8\u6743\u9650\u73AF\u5883\n          }\n        };\n        window.addEventListener("pointermove", onMove);\n        window.addEventListener("pointerup", onUp);\n        window.addEventListener("pointercancel", onUp);\n      });\n    }\n\n    // \u5E95\u90E8\u63A7\u5236\u53F0\u62D6\u62FD\u8C03\u8282\u9AD8\u5EA6\uFF08\u517C\u5BB9\u9F20\u6807\u4E0E\u89E6\u63A7 Pointer Events\uFF09\n    const handle = $("console-resize-handle");\n    handle.addEventListener("pointerdown", (e) => {\n      e.preventDefault();\n      try {\n        handle.setPointerCapture(e.pointerId);\n      } catch {\n        // \u5FFD\u7565\u4E0D\u652F\u6301\u6307\u9488\u6355\u83B7\u7684\u6D4F\u89C8\u5668\n      }\n      const startY = e.clientY;\n      const dock = $("command-console");\n      const startHeight = dock.getBoundingClientRect().height;\n      const zoomFactor = (state.uiZoom || 100) / 100;\n      const onMove = (moveEvent) => {\n        const delta = (startY - moveEvent.clientY) / zoomFactor;\n        const nextHeight = Math.min(Math.max(startHeight + delta, 120), 680);\n        dock.classList.remove("collapsed");\n        dock.style.height = `${Math.round(nextHeight)}px`;\n      };\n      const onUp = () => {\n        window.removeEventListener("pointermove", onMove);\n        window.removeEventListener("pointerup", onUp);\n        window.removeEventListener("pointercancel", onUp);\n      };\n      window.addEventListener("pointermove", onMove);\n      window.addEventListener("pointerup", onUp);\n      window.addEventListener("pointercancel", onUp);\n    });\n\n    // \u76D1\u542C\u7A97\u53E3\u5927\u5C0F\u53D8\u5316\uFF0C\u81EA\u52A8\u5207\u6362\u684C\u9762\u56FA\u5B9A\u8FB9\u680F / \u7A84\u5C4F\u62BD\u5C49\u906E\u7F69\u6A21\u5F0F\uFF08\u4E0E\u754C\u9762\u7F29\u653E\u540C\u6B65\uFF09\n    window.addEventListener("resize", () => {\n      applyResponsiveDrawerMode(false);\n      scheduleVirtualRender(true);\n    });\n\n    // \u6309 ESC \u5173\u95ED\u9876\u5C42\u5F39\u7A97\n    document.addEventListener("keydown", (e) => {\n      if (e.key === "Escape") {\n        ["modal-confirm", "modal-crash", "modal-wireless", "modal-screenshot", "modal-apk"].forEach(closeModal);\n      }\n    });\n  }\n\n  function connectSse() {\n    const es = new EventSource("/api/events");\n    let firstState = true;\n\n    es.addEventListener("state", (event) => {\n      const snapshot = JSON.parse(event.data);\n      applySnapshot(snapshot, firstState);\n      firstState = false;\n    });\n\n    let pendingIncomingLogs = [];\n    let rafFlushId = 0;\n\n    es.addEventListener("logs", (event) => {\n      const items = JSON.parse(event.data);\n      if (!Array.isArray(items) || items.length === 0) return;\n      for (const item of items) {\n        pendingIncomingLogs.push(item);\n      }\n      if (!rafFlushId) {\n        rafFlushId = requestAnimationFrame(() => {\n          rafFlushId = 0;\n          const batch = pendingIncomingLogs;\n          pendingIncomingLogs = [];\n          appendLogsBatch(batch);\n        });\n      }\n    });\n\n    es.addEventListener("clear-logs", () => {\n      if (rafFlushId) {\n        cancelAnimationFrame(rafFlushId);\n        rafFlushId = 0;\n      }\n      pendingIncomingLogs = [];\n      state.logs = [];\n      state.logById.clear();\n      state.filteredLogs = [];\n      state.virtualStart = -1;\n      state.virtualEnd = -1;\n      state.virtualTotal = 0;\n      state.unseenWhilePaused = 0;\n      $("log-tbody").innerHTML = "";\n      $("btn-jump-latest").classList.add("hidden");\n      updateLogStats();\n    });\n\n    let firstV8State = true;\n    es.addEventListener("v8_state", (event) => {\n      const snapshot = JSON.parse(event.data);\n      applyV8State(snapshot, firstV8State);\n      firstV8State = false;\n    });\n\n    es.addEventListener("v8_events", (event) => {\n      const events = JSON.parse(event.data);\n      appendV8EventsBatch(events);\n    });\n\n    es.addEventListener("v8_clear", () => {\n      state.v8Events = [];\n      state.v8EventSeqs.clear();\n      state.v8ReqMethodMap.clear();\n      state.v8FilteredEvents = [];\n      state.v8SelectedSeq = null;\n      $("v8-tbody").replaceChildren();\n      $("v8-detail-drawer").classList.add("hidden");\n      updateV8EmptyState();\n      syncWorkspaceBackdrop();\n    });\n\n    es.onerror = () => {\n      const badge = $("adb-status-badge");\n      badge.title = "\u4E0E\u672C\u5730\u63A7\u5236\u53F0\u670D\u52A1 SSE \u8FDE\u63A5\u4E2D\u65AD\uFF0C\u6B63\u5728\u81EA\u52A8\u91CD\u8FDE...";\n    };\n  }\n\n  async function bootstrap() {\n    bindEvents();\n    applyResponsiveDrawerMode(true);\n    renderV8WhitelistPills(null);\n    try {\n      const snapshot = await apiJson("/api/state");\n      applySnapshot(snapshot, true);\n    } catch (err) {\n      showToast(`\u521D\u59CB\u5316\u5931\u8D25\uFF1A${err.message}`, "error");\n    }\n    try {\n      const v8 = await apiJson("/api/v8/state");\n      if (v8.state) applyV8State(v8.state, true);\n      if (Array.isArray(v8.events) && v8.events.length > 0) {\n        state.v8Events = [];\n        appendV8EventsBatch(v8.events);\n      }\n    } catch {\n      // \u5FFD\u7565\u521D\u671F\u65E0 V8 \u4F1A\u8BDD\u6570\u636E\n    }\n    connectSse();\n  }\n\n  void bootstrap();\n})();\n';
   }
   return readFileSync2(new URL("./ui/app.js", import.meta.url), "utf8");
 }
@@ -15393,6 +19164,15 @@ var WebPanelServer = class {
       }),
       this.controller.onEvent("clear-logs", () => {
         this.broadcastSse("clear-logs", {});
+      }),
+      this.controller.onEvent("v8_state", (snapshot) => {
+        this.broadcastSse("v8_state", snapshot);
+      }),
+      this.controller.onEvent("v8_events", (items) => {
+        this.broadcastSse("v8_events", items);
+      }),
+      this.controller.onEvent("v8_clear", () => {
+        this.broadcastSse("v8_clear", {});
       })
     );
     this.heartbeatTimer = setInterval(() => {
@@ -15485,7 +19265,7 @@ data: ${JSON.stringify(data)}
 
 `;
     for (const client of this.sseClients) {
-      if (eventName === "logs" && client.writableLength > 512 * 1024) {
+      if ((eventName === "logs" || eventName === "v8_events") && client.writableLength > 512 * 1024) {
         continue;
       }
       try {
@@ -15561,6 +19341,17 @@ data: ${JSON.stringify(this.controller.getStateSnapshot())}
       if (recent.length > 0) {
         res.write(`event: logs
 data: ${JSON.stringify(recent)}
+
+`);
+      }
+      res.write(`event: v8_state
+data: ${JSON.stringify(this.controller.getV8Snapshot())}
+
+`);
+      const recentV8 = this.controller.getV8Events();
+      if (recentV8.length > 0) {
+        res.write(`event: v8_events
+data: ${JSON.stringify(recentV8)}
 
 `);
       }
@@ -15693,13 +19484,144 @@ data: ${JSON.stringify(recent)}
         return;
       }
       const stat = statSync2(targetPath);
-      const fileName = path7.basename(targetPath);
+      const fileName = path8.basename(targetPath);
       res.writeHead(200, {
         "Content-Type": "text/plain; charset=utf-8",
         "Content-Disposition": `attachment; filename="${fileName.replaceAll('"', "_")}"`,
         "Content-Length": stat.size
       });
       createReadStream(targetPath).pipe(res);
+      return;
+    }
+    if (method === "GET" && pathname === "/api/v8/state") {
+      sendJson(res, 200, {
+        state: this.controller.getV8Snapshot(),
+        events: this.controller.getV8Events()
+      });
+      return;
+    }
+    if (method === "POST" && pathname === "/api/v8/start") {
+      const body = await readJsonBody(req);
+      const validFraming = /* @__PURE__ */ new Set(["auto", "hbb", "iii", "off"]);
+      const validConnectModes = /* @__PURE__ */ new Set(["auto", "direct-ws", "cdp-json"]);
+      const rawSerial = body.serial !== void 0 ? String(body.serial).trim() : void 0;
+      const remotePort = body.remotePort !== void 0 ? Number(body.remotePort) : DEFAULT_REMOTE_PORT;
+      if (!Number.isInteger(remotePort) || remotePort < 1 || remotePort > 65535) {
+        sendJson(res, 400, { error: "remotePort \u5FC5\u987B\u662F 1~65535 \u4E4B\u95F4\u7684\u6574\u6570\u3002" });
+        return;
+      }
+      const localPort = body.localPort !== void 0 ? Number(body.localPort) : 0;
+      if (!Number.isInteger(localPort) || localPort < 0 || localPort > 65535) {
+        sendJson(res, 400, { error: "localPort \u5FC5\u987B\u662F 0~65535 \u4E4B\u95F4\u7684\u6574\u6570\u3002" });
+        return;
+      }
+      const httpMaxBody = body.httpMaxBody !== void 0 ? Number(body.httpMaxBody) : DEFAULT_HTTP_MAX_BODY;
+      if (!Number.isInteger(httpMaxBody) || httpMaxBody < 0) {
+        sendJson(res, 400, { error: "httpMaxBody \u5FC5\u987B\u662F\u975E\u8D1F\u6574\u6570\u3002" });
+        return;
+      }
+      let wsFraming = "auto";
+      if (body.wsFraming !== void 0) {
+        const mode = String(body.wsFraming);
+        if (!validFraming.has(mode)) {
+          sendJson(res, 400, { error: "\u65E0\u6548\u7684 wsFraming \u6A21\u5F0F\uFF08\u4EC5\u652F\u6301 auto / hbb / iii / off\uFF09\u3002" });
+          return;
+        }
+        wsFraming = mode;
+      }
+      let connectMode = "auto";
+      if (body.connectMode !== void 0) {
+        const mode = String(body.connectMode);
+        if (!validConnectModes.has(mode)) {
+          sendJson(res, 400, {
+            error: "\u65E0\u6548\u7684 connectMode \u6A21\u5F0F\uFF08\u4EC5\u652F\u6301 auto / direct-ws / cdp-json\uFF09\u3002"
+          });
+          return;
+        }
+        connectMode = mode;
+      }
+      let httpWhitelist = [...DEFAULT_HTTP_WHITELIST];
+      if (Array.isArray(body.httpWhitelist)) {
+        httpWhitelist = body.httpWhitelist.map((item) => String(item).trim()).filter((item) => item.length > 0);
+      } else if (typeof body.httpWhitelist === "string") {
+        httpWhitelist = body.httpWhitelist.split(",").map((item) => item.trim()).filter((item) => item.length > 0);
+      }
+      try {
+        const state = await this.controller.startV8Capture({
+          serial: rawSerial || void 0,
+          remotePort,
+          localPort,
+          packageName: typeof body.packageName === "string" && body.packageName.trim() ? body.packageName.trim() : void 0,
+          coldStart: Boolean(body.coldStart),
+          wsFraming,
+          connectMode,
+          httpWhitelist,
+          httpMaxBody
+        });
+        sendJson(res, 200, { ok: true, state });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        sendJson(res, 400, { error: message });
+      }
+      return;
+    }
+    if (method === "POST" && pathname === "/api/v8/stop") {
+      const state = await this.controller.stopV8Capture();
+      sendJson(res, 200, { ok: true, state });
+      return;
+    }
+    if (method === "POST" && pathname === "/api/v8/mark") {
+      const body = await readJsonBody(req);
+      const label = typeof body.label === "string" ? body.label.trim() : "";
+      if (!label) {
+        sendJson(res, 400, { error: "\u4E66\u7B7E\u6807\u7B7E\u4E0D\u80FD\u4E3A\u7A7A\u3002" });
+        return;
+      }
+      const syncLogcat = body.syncLogcat !== false;
+      try {
+        const { event, syncedLogcat } = await this.controller.insertV8Mark(
+          label,
+          syncLogcat
+        );
+        sendJson(res, 200, { ok: true, event, syncedLogcat });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        sendJson(res, 409, { error: message });
+      }
+      return;
+    }
+    if (method === "POST" && pathname === "/api/v8/clear") {
+      this.controller.clearV8Events();
+      sendJson(res, 200, { ok: true });
+      return;
+    }
+    if (method === "GET" && pathname === "/api/v8/download") {
+      const targetPath = this.controller.getV8OutputFilePath();
+      if (!targetPath || !existsSync6(targetPath)) {
+        sendJson(res, 404, { error: "\u5F53\u524D\u6682\u65E0\u53EF\u4E0B\u8F7D\u7684 raw_events.jsonl \u6587\u4EF6\u3002" });
+        return;
+      }
+      const stat = statSync2(targetPath);
+      if (!stat.isFile()) {
+        sendJson(res, 404, { error: "\u76EE\u6807\u8DEF\u5F84\u4E0D\u662F\u53EF\u4E0B\u8F7D\u6587\u4EF6\u3002" });
+        return;
+      }
+      const fileName = path8.basename(targetPath).replaceAll('"', "_");
+      res.writeHead(200, {
+        "Content-Type": "application/x-ndjson; charset=utf-8",
+        "Content-Disposition": `attachment; filename="${fileName}"`,
+        "Cache-Control": "no-store",
+        "Content-Length": stat.size
+      });
+      const stream = createReadStream(targetPath);
+      stream.on("error", () => {
+        if (!res.headersSent) {
+          sendJson(res, 500, { error: "\u8BFB\u53D6 raw_events.jsonl \u5931\u8D25\u3002" });
+        } else {
+          res.destroy();
+        }
+      });
+      stream.pipe(res);
       return;
     }
     if (method === "POST" && pathname === "/api/crash/fetch") {
@@ -15726,6 +19648,245 @@ data: ${JSON.stringify(recent)}
     sendJson(res, 404, { error: `\u63A5\u53E3\u4E0D\u5B58\u5728\uFF1A${method} ${pathname}` });
   }
 };
+
+// src/v8-capture/cli.ts
+import path9 from "node:path";
+import { pathToFileURL as pathToFileURL2 } from "node:url";
+var VALID_WS_FRAMING_MODES = ["auto", "hbb", "iii", "off"];
+var VALID_CONNECT_MODES2 = ["auto", "direct-ws", "cdp-json"];
+function printV8CaptureUsage() {
+  console.log(`Logcatapult V8 \u534F\u8BAE\u6293\u5305 CLI
+
+\u7528\u6CD5\uFF1A
+  logcatapult --v8-capture [\u9009\u9879]
+  node dev/app/src/v8-capture/cli.ts [\u9009\u9879]
+
+\u8BBE\u5907\u9009\u9879\uFF1A
+  -s, --serial <serial>         \u6307\u5B9A\u76EE\u6807\u8BBE\u5907\u5E8F\u5217\u53F7
+  -d, --usb                     \u4EC5\u7B5B\u9009 USB \u8BBE\u5907
+  --tcp                         \u4EC5\u7B5B\u9009 TCP / \u65E0\u7EBF\u8C03\u8BD5\u8BBE\u5907
+  -e, --emulator                \u4EC5\u7B5B\u9009\u6A21\u62DF\u5668\u8BBE\u5907
+  -i, --select                  \u5F3A\u5236\u6253\u5F00\u4EA4\u4E92\u5F0F\u8BBE\u5907\u9009\u62E9\u83DC\u5355
+
+\u6293\u5305\u9009\u9879\uFF1A
+  --remote-port <port>          \u8BBE\u5907\u7AEF V8 Inspector \u7AEF\u53E3\uFF08\u9ED8\u8BA4 ${DEFAULT_REMOTE_PORT}\uFF09
+  --local-port <port>           \u5BBF\u4E3B\u673A\u8F6C\u53D1\u7AEF\u53E3\uFF08\u9ED8\u8BA4 0 \u81EA\u52A8\u5206\u914D\uFF09
+  --package <name>              \u51B7\u542F\u52A8\u76EE\u6807 Android \u5305\u540D\uFF08\u914D\u5408 --cold-start\uFF09
+  --cold-start                  \u5148\u884C\u5EFA\u7ACB\u8F6C\u53D1\u4E0E\u8F6E\u8BE2\u540E\u5F3A\u6740\u5E76\u51B7\u542F\u52A8\u76EE\u6807\u5E94\u7528
+  --out <dir>                   \u539F\u59CB\u4E8B\u4EF6 JSONL \u8F93\u51FA\u76EE\u5F55
+  --poll-interval-ms <ms>       /json \u8F6E\u8BE2\u95F4\u9694\u6BEB\u79D2\u6570\uFF08\u9ED8\u8BA4 ${DEFAULT_POLL_INTERVAL_MS2}\uFF09
+  --http-max-body <bytes>       \u975E\u767D\u540D\u5355 HTTP body \u622A\u65AD\u9608\u503C\uFF08\u9ED8\u8BA4 ${DEFAULT_HTTP_MAX_BODY}\uFF09
+  --http-whitelist <csv>        \u9017\u53F7\u5206\u9694\u7684 URL \u5173\u952E\u5B57\u767D\u540D\u5355\uFF08\u9ED8\u8BA4 ${DEFAULT_HTTP_WHITELIST.join(",")}\uFF09
+  --ws-framing <mode>           WS \u53EA\u8BFB\u5206\u5E27\u63D0\u793A\u6A21\u5F0F\uFF1Aauto | hbb | iii | off\uFF08\u9ED8\u8BA4 auto\uFF09
+  --connect-mode <mode>         \u8FDE\u63A5\u6A21\u5F0F\uFF1Aauto | direct-ws | cdp-json\uFF08\u9ED8\u8BA4 auto\uFF1BLayaBox \u53EF\u9009 direct-ws\uFF09
+  --max-file-mb <mb>            \u5355\u6587\u4EF6\u8F6E\u8F6C\u4E0A\u9650 MB\uFF0C0 \u8868\u793A\u5355\u6587\u4EF6\u4E0D\u8F6E\u8F6C\uFF08\u9ED8\u8BA4 0\uFF09
+  --config <path>               \u6307\u5B9A config.yaml \u8DEF\u5F84
+  -h, --help                    \u8F93\u51FA\u672C\u5E2E\u52A9\u4FE1\u606F`);
+}
+function setTransport(options, next, flagName) {
+  if (options.transport !== void 0 && options.transport !== next) {
+    throw new Error(`\u53C2\u6570\u51B2\u7A81\uFF1A${flagName} \u4E0D\u80FD\u4E0E --${options.transport} \u540C\u65F6\u4F7F\u7528\u3002`);
+  }
+  options.transport = next;
+}
+function parseIntegerArg(raw, flag, min, max) {
+  const num = Number(raw);
+  if (raw === void 0 || raw.trim() === "" || !Number.isInteger(num) || num < min || num > max) {
+    throw new Error(`\u65E0\u6548\u7684 ${flag} \u53C2\u6570\u503C\uFF1A${raw ?? "(missing)"}\uFF08\u5E94\u4E3A ${min} ~ ${max} \u7684\u6574\u6570\uFF09\u3002`);
+  }
+  return num;
+}
+function parseNonNegativeNumberArg(raw, flag) {
+  const num = Number(raw);
+  if (raw === void 0 || raw.trim() === "" || !Number.isFinite(num) || num < 0) {
+    throw new Error(`\u65E0\u6548\u7684 ${flag} \u53C2\u6570\u503C\uFF1A${raw ?? "(missing)"}\uFF08\u5E94\u4E3A >= 0 \u7684\u6570\u5B57\uFF09\u3002`);
+  }
+  return num;
+}
+function parseV8CaptureArgs(argv) {
+  const options = {
+    help: false,
+    select: false,
+    remotePort: DEFAULT_REMOTE_PORT,
+    localPort: 0,
+    coldStart: false,
+    pollIntervalMs: DEFAULT_POLL_INTERVAL_MS2,
+    httpMaxBody: DEFAULT_HTTP_MAX_BODY,
+    wsFraming: "auto",
+    connectMode: "auto",
+    maxFileSizeMB: 0
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === "-h" || arg === "--help") {
+      options.help = true;
+    } else if (arg === "-s" || arg === "--serial") {
+      const value = argv[++i];
+      if (!value) throw new Error(`\u7F3A\u5C11 ${arg} \u53C2\u6570\u503C\u3002`);
+      options.serial = value.trim();
+    } else if (arg === "-d" || arg === "--usb") {
+      setTransport(options, "usb", arg);
+    } else if (arg === "--tcp") {
+      setTransport(options, "tcp", arg);
+    } else if (arg === "-e" || arg === "--emulator") {
+      setTransport(options, "emulator", arg);
+    } else if (arg === "-i" || arg === "--select") {
+      options.select = true;
+    } else if (arg === "--remote-port") {
+      options.remotePort = parseIntegerArg(argv[++i], arg, 1, 65535);
+    } else if (arg === "--local-port") {
+      options.localPort = parseIntegerArg(argv[++i], arg, 0, 65535);
+    } else if (arg === "--package") {
+      const value = argv[++i];
+      if (!value) throw new Error(`\u7F3A\u5C11 ${arg} \u53C2\u6570\u503C\u3002`);
+      options.packageName = value.trim();
+    } else if (arg === "--cold-start") {
+      options.coldStart = true;
+    } else if (arg === "--out") {
+      const value = argv[++i];
+      if (!value) throw new Error(`\u7F3A\u5C11 ${arg} \u53C2\u6570\u503C\u3002`);
+      options.outDir = path9.resolve(value);
+    } else if (arg === "--poll-interval-ms") {
+      options.pollIntervalMs = parseIntegerArg(argv[++i], arg, 10, 6e4);
+    } else if (arg === "--http-max-body") {
+      options.httpMaxBody = parseIntegerArg(argv[++i], arg, 0, 100 * 1024 * 1024);
+    } else if (arg === "--http-whitelist") {
+      const value = argv[++i];
+      if (value === void 0) throw new Error(`\u7F3A\u5C11 ${arg} \u53C2\u6570\u503C\u3002`);
+      options.httpWhitelist = value.split(",").map((item) => item.trim()).filter(Boolean);
+    } else if (arg === "--ws-framing") {
+      const value = (argv[++i] ?? "").trim().toLowerCase();
+      if (!VALID_WS_FRAMING_MODES.includes(value)) {
+        throw new Error(
+          `\u65E0\u6548\u7684 --ws-framing \u503C\uFF1A${value || "(missing)"}\uFF08\u53EF\u9009\uFF1A${VALID_WS_FRAMING_MODES.join(" | ")}\uFF09\u3002`
+        );
+      }
+      options.wsFraming = value;
+    } else if (arg === "--connect-mode") {
+      const value = (argv[++i] ?? "").trim().toLowerCase();
+      if (!VALID_CONNECT_MODES2.includes(value)) {
+        throw new Error(
+          `\u65E0\u6548\u7684 --connect-mode \u503C\uFF1A${value || "(missing)"}\uFF08\u53EF\u9009\uFF1A${VALID_CONNECT_MODES2.join(" | ")}\uFF09\u3002`
+        );
+      }
+      options.connectMode = value;
+    } else if (arg === "--max-file-mb") {
+      options.maxFileSizeMB = parseNonNegativeNumberArg(argv[++i], arg);
+    } else if (arg === "--config") {
+      const value = argv[++i];
+      if (!value) throw new Error(`\u7F3A\u5C11 ${arg} \u53C2\u6570\u503C\u3002`);
+      options.configPath = value;
+    } else {
+      throw new Error(`\u672A\u77E5 V8 \u6293\u5305\u53C2\u6570\uFF1A${arg}\uFF08\u4F7F\u7528 --v8-capture --help \u67E5\u770B\u53EF\u7528\u9009\u9879\uFF09`);
+    }
+  }
+  if (options.coldStart && !options.packageName) {
+    throw new Error("\u542F\u7528 --cold-start \u65F6\u5FC5\u987B\u901A\u8FC7 --package <\u5305\u540D> \u6307\u5B9A\u76EE\u6807\u5E94\u7528\u3002");
+  }
+  return options;
+}
+function formatEventLine(event) {
+  const time = new Date(event.hostTs).toISOString().slice(11, 23);
+  const tag = event.whitelisted ? " [WL]" : "";
+  return `[${time}] #${event.hostSeq} e${event.epoch} ${event.title}${tag} ${event.summary}`;
+}
+async function runV8CaptureCli(argv) {
+  const options = parseV8CaptureArgs(argv);
+  if (options.help) {
+    printV8CaptureUsage();
+    return;
+  }
+  const config = loadConfig(options.configPath);
+  const serverManager = new AdbServerManager(config.adb);
+  await serverManager.ensureServerRunning();
+  const selection = await resolveTargetDevice(
+    () => serverManager.listDevices({ enrich: true }),
+    {
+      serial: options.serial ?? config.device.serial,
+      transport: options.transport ?? config.device.transport,
+      onMultiple: config.device.onMultiple,
+      forceInteractive: options.select
+    }
+  );
+  if (selection.kind === "cancelled") {
+    console.log("[v8-capture] \u5DF2\u53D6\u6D88\u8BBE\u5907\u9009\u62E9\uFF0C\u9000\u51FA\u3002");
+    return;
+  }
+  if (selection.kind === "wait") {
+    throw new Error(selection.message);
+  }
+  const serial = selection.device.serial;
+  const session = new V8CaptureSession(
+    {
+      serial,
+      remotePort: options.remotePort,
+      localPort: options.localPort,
+      packageName: options.packageName,
+      coldStart: options.coldStart,
+      outDir: options.outDir,
+      pollIntervalMs: options.pollIntervalMs,
+      httpMaxBody: options.httpMaxBody,
+      httpWhitelist: options.httpWhitelist,
+      wsFraming: options.wsFraming,
+      connectMode: options.connectMode,
+      maxFileSizeMB: options.maxFileSizeMB
+    },
+    { serverManager }
+  );
+  let lastStatus = "";
+  session.on("state", (snapshot) => {
+    const statusKey = `${snapshot.status}:${snapshot.epoch}:${snapshot.localPort ?? "-"}`;
+    if (statusKey !== lastStatus) {
+      lastStatus = statusKey;
+      console.log(
+        `[v8-capture] \u72B6\u6001=${snapshot.status} device=${snapshot.serial} remote=${snapshot.remotePort} local=${snapshot.localPort ?? "-"} epoch=${snapshot.epoch}`
+      );
+    }
+  });
+  session.on("event", (summary) => {
+    console.log(formatEventLine(summary));
+  });
+  let resolveExit = null;
+  const exitPromise = new Promise((resolve) => {
+    resolveExit = resolve;
+  });
+  let shuttingDown = false;
+  const shutdown = (signalName) => {
+    if (shuttingDown) {
+      return;
+    }
+    shuttingDown = true;
+    console.log(`
+[v8-capture] \u6536\u5230 ${signalName}\uFF0C\u6B63\u5728\u5378\u8F7D Hook\u3001\u6E05\u7406\u8F6C\u53D1\u5E76\u5237\u76D8...`);
+    void session.stop().finally(() => {
+      resolveExit?.();
+    });
+  };
+  const onSigint = () => shutdown("SIGINT");
+  const onSigterm = () => shutdown("SIGTERM");
+  process.on("SIGINT", onSigint);
+  process.on("SIGTERM", onSigterm);
+  try {
+    await session.start();
+    const snap = session.getSnapshot();
+    console.log(`[v8-capture] \u539F\u59CB\u4E8B\u4EF6\u8F93\u51FA\u6587\u4EF6\uFF1A${snap.outFilePath ?? "(pending)"}`);
+    console.log("[v8-capture] \u6293\u5305\u5DF2\u5C31\u7EEA\uFF0C\u6309 Ctrl+C \u505C\u6B62\u5E76\u5378\u8F7D Hook...");
+    await exitPromise;
+  } finally {
+    await session.stop();
+    process.off("SIGINT", onSigint);
+    process.off("SIGTERM", onSigterm);
+  }
+  console.log("[v8-capture] \u5DF2\u5B89\u5168\u9000\u51FA\u3002");
+}
+var entryScript = process.argv[1];
+if (entryScript && /v8-capture[\\/]+cli\.(?:ts|js|mjs)$/i.test(entryScript) && import.meta.url === pathToFileURL2(path9.resolve(entryScript)).href) {
+  runV8CaptureCli(process.argv.slice(2)).catch((error) => {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`\u9519\u8BEF\uFF1A${message}`);
+    process.exitCode = 1;
+  });
+}
 
 // src/index.ts
 var APP_VERSION = "0.1.0";
@@ -15775,6 +19936,7 @@ function printUsage() {
   logcatapult [\u9009\u9879]
   logcatapult --panel [--open] [--host 127.0.0.1] [--port 15037]
   logcatapult --devices [--watch] [--json] [--usb|--tcp|--emulator]
+  logcatapult --v8-capture [\u9009\u9879]                  \uFF08V8 Inspector HTTP/WS \u534F\u8BAE\u6293\u5305\uFF0C--v8-capture --help \u67E5\u770B\u8BE6\u60C5\uFF09
   logcatapult --launcher-info                      \uFF08\u67E5\u770B\u542F\u52A8\u5668\u5BFB\u5740\u5230\u7684\u6839\u76EE\u5F55\u4E0E Node \u8FD0\u884C\u65F6\uFF09
   logcatapult --script <custom.js> [\u811A\u672C\u53C2\u6570...]   \uFF08\u7531\u6700\u5916\u5C42\u539F\u751F\u542F\u52A8\u5668\u76F4\u63A5\u6267\u884C\u4EFB\u610F JS\uFF09
 
@@ -16241,7 +20403,13 @@ async function runPanelMode(options) {
   console.log("[panel] \u5DF2\u5B89\u5168\u9000\u51FA\u3002");
 }
 async function main() {
-  const options = parseArgs(process.argv.slice(2));
+  const rawArgs = process.argv.slice(2);
+  if (rawArgs.includes("--v8-capture")) {
+    const v8Args = rawArgs.filter((arg) => arg !== "--v8-capture");
+    await runV8CaptureCli(v8Args);
+    return;
+  }
+  const options = parseArgs(rawArgs);
   if (options.help) {
     printUsage();
     return;

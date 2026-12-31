@@ -32,7 +32,42 @@
     screenshotObjectUrl: null,
     uiZoom: 100,
     userCollapsedSidebarDesktop: false,
+    activeTab: "logcat",
+    v8State: null,
+    v8Events: [],
+    v8EventSeqs: new Set(),
+    v8FilteredEvents: [],
+    v8SelectedSeq: null,
+    v8KindFilter: "all",
+    v8HideGet: false,
+    v8HidePost: false,
+    v8ReqMethodMap: new Map(),
+    v8ConnFilter: "",
+    v8KeywordFilter: "",
+    v8Paused: false,
   };
+
+  const DEFAULT_V8_WHITELIST = [
+    "packageVersion",
+    "servList",
+    "roleServList",
+    "serverInfo",
+    "notice",
+    "spVersion",
+    "decrpytKey",
+  ];
+
+  const V8_STATUS_MAP = {
+    idle: { label: "待机", badgeClass: "status-badge", dotClass: "idle" },
+    forwarding: { label: "端口转发", badgeClass: "status-badge warn", dotClass: "pending" },
+    waiting_target: { label: "等待 V8 端口", badgeClass: "status-badge warn", dotClass: "pending" },
+    capturing: { label: "已注入采集", badgeClass: "status-badge online", dotClass: "capturing" },
+    reconnecting: { label: "VM 重建重连中", badgeClass: "status-badge warn", dotClass: "pending" },
+    stopping: { label: "正在卸载还原", badgeClass: "status-badge capturing", dotClass: "pending" },
+    error: { label: "错误", badgeClass: "status-badge error", dotClass: "error" },
+  };
+
+  const MAX_V8_EVENTS_IN_UI = 2000;
 
   function getEffectiveViewport() {
     const zoomFactor = (state.uiZoom || 100) / 100;
@@ -73,7 +108,9 @@
     const backdrop = $("workspace-backdrop");
     if (!backdrop) return;
     const sidebarOpen = !$("sidebar").classList.contains("collapsed");
-    const detailOpen = !$("detail-drawer").classList.contains("hidden");
+    const detailOpen =
+      !$("detail-drawer").classList.contains("hidden") ||
+      !$("v8-detail-drawer").classList.contains("hidden");
     const shouldShow = isDrawerMode() && (sidebarOpen || detailOpen);
     backdrop.classList.toggle("hidden", !shouldShow);
   }
@@ -812,9 +849,597 @@
     }
   }
 
+  // ---- V8 协议抓包视图（全部动态内容均使用 textContent 安全渲染） ----
+
+  function switchWorkspaceTab(tab) {
+    state.activeTab = tab === "v8" ? "v8" : "logcat";
+    const isLogcat = state.activeTab === "logcat";
+
+    $("tab-logcat").classList.toggle("active", isLogcat);
+    $("tab-logcat").setAttribute("aria-selected", String(isLogcat));
+    $("tab-v8").classList.toggle("active", !isLogcat);
+    $("tab-v8").setAttribute("aria-selected", String(!isLogcat));
+
+    $("panel-logcat").classList.toggle("hidden", !isLogcat);
+    $("panel-v8").classList.toggle("hidden", isLogcat);
+
+    if (isLogcat) {
+      $("v8-detail-drawer").classList.add("hidden");
+      scheduleVirtualRender(true);
+    } else {
+      $("detail-drawer").classList.add("hidden");
+    }
+    syncWorkspaceBackdrop();
+  }
+
+  function formatV8Time(ts) {
+    if (!ts) return "-";
+    const d = new Date(ts);
+    if (Number.isNaN(d.getTime())) return "-";
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mi = String(d.getMinutes()).padStart(2, "0");
+    const ss = String(d.getSeconds()).padStart(2, "0");
+    const ms = String(d.getMilliseconds()).padStart(3, "0");
+    return `${hh}:${mi}:${ss}.${ms}`;
+  }
+
+  function parseV8WhitelistInput() {
+    const raw = $("v8-whitelist").value.trim();
+    if (!raw) return [...DEFAULT_V8_WHITELIST];
+    return [...new Set(raw.split(",").map((s) => s.trim()).filter(Boolean))];
+  }
+
+  function renderV8WhitelistPills(snapshot) {
+    const container = $("v8-whitelist-pills");
+    if (!container) return;
+    const configured =
+      snapshot?.options?.httpWhitelist && snapshot.options.httpWhitelist.length > 0
+        ? snapshot.options.httpWhitelist
+        : parseV8WhitelistInput();
+    const hits = snapshot?.whitelistHits || {};
+    const keys = [...new Set([...configured, ...Object.keys(hits)])];
+
+    const frag = document.createDocumentFragment();
+    for (const key of keys) {
+      const count = Number(hits[key] || 0);
+      const pill = document.createElement("span");
+      pill.className = `v8-wl-pill${count > 0 ? " hit" : ""}`;
+      pill.textContent = count > 0 ? `${key} (${count})` : key;
+      pill.title = count > 0 ? `白名单命中 ${count} 次（完整落盘未截断）` : "尚未命中";
+      frag.appendChild(pill);
+    }
+    container.replaceChildren(frag);
+  }
+
+  function applyV8State(snapshot, syncInputs = false) {
+    if (!snapshot) return;
+    state.v8State = snapshot;
+
+    const statusMeta = V8_STATUS_MAP[snapshot.status] || V8_STATUS_MAP.idle;
+    const badge = $("v8-status-badge");
+    badge.textContent = statusMeta.label;
+    badge.className = statusMeta.badgeClass;
+
+    const dot = $("v8-tab-dot");
+    dot.className = `tab-status-dot ${statusMeta.dotClass}`;
+    dot.title = `V8 状态：${statusMeta.label}`;
+
+    const toggleBtn = $("btn-v8-toggle");
+    const isRunning =
+      Boolean(snapshot.capturing) ||
+      snapshot.status === "forwarding" ||
+      snapshot.status === "waiting_target" ||
+      snapshot.status === "capturing" ||
+      snapshot.status === "reconnecting" ||
+      snapshot.status === "stopping";
+    if (isRunning) {
+      toggleBtn.textContent =
+        snapshot.status === "stopping" ? "正在卸载还原..." : "停止并卸载 Hook";
+      toggleBtn.className = "btn btn-sm btn-danger";
+      toggleBtn.disabled = snapshot.status === "stopping";
+    } else {
+      toggleBtn.textContent = "开始 V8 抓包";
+      toggleBtn.className = "btn btn-sm btn-primary";
+      toggleBtn.disabled = false;
+    }
+
+    $("v8-stat-local-port").textContent =
+      snapshot.localPort > 0 ? `本地端口: ${snapshot.localPort}` : "本地端口: -";
+    $("v8-stat-epoch").textContent = `epoch: ${snapshot.epoch ?? 0}`;
+    $("v8-stat-http").textContent =
+      `HTTP: ${snapshot.httpReqCount ?? 0} req / ${snapshot.httpResCount ?? 0} res`;
+    $("v8-stat-ws").textContent =
+      `WS: ${snapshot.wsActiveConns ?? 0} 活跃 / ${snapshot.wsFrameCount ?? 0} 帧`;
+    $("v8-stat-total").textContent = `总事件: ${snapshot.totalEvents ?? 0}`;
+
+    const halfCount = Number(snapshot.halfPacketWarnings || 0);
+    const halfEl = $("v8-stat-half-packet");
+    halfEl.textContent = `半包告警: ${halfCount}`;
+    halfEl.className = `v8-metric v8-half-badge${halfCount > 0 ? " warn" : ""}`;
+
+    const errBanner = $("v8-error-banner");
+    if (snapshot.lastError) {
+      errBanner.textContent = `错误：${snapshot.lastError}`;
+      errBanner.classList.remove("hidden");
+    } else {
+      errBanner.textContent = "";
+      errBanner.classList.add("hidden");
+    }
+
+    if (syncInputs && snapshot.options) {
+      if (snapshot.options.remotePort) {
+        $("v8-remote-port").value = String(snapshot.options.remotePort);
+      }
+      if (typeof snapshot.options.packageName === "string") {
+        $("v8-package-name").value = snapshot.options.packageName;
+      }
+      if (typeof snapshot.options.coldStart === "boolean") {
+        $("v8-cold-start").checked = snapshot.options.coldStart;
+      }
+      if (snapshot.options.wsFraming) {
+        $("v8-ws-framing").value = snapshot.options.wsFraming;
+      }
+      if (snapshot.options.connectMode) {
+        $("v8-connect-mode").value = snapshot.options.connectMode;
+      }
+      if (Array.isArray(snapshot.options.httpWhitelist) && snapshot.options.httpWhitelist.length > 0) {
+        $("v8-whitelist").value = snapshot.options.httpWhitelist.join(",");
+      }
+    }
+
+    renderV8WhitelistPills(snapshot);
+  }
+
+  function matchesV8KindFilter(ev, kindFilter) {
+    if (kindFilter === "all") return true;
+    if (kindFilter === "http") return ev.kind === "xhr_req" || ev.kind === "xhr_res";
+    if (kindFilter === "ws") {
+      return ev.kind === "ws_open" || ev.kind === "ws_frame" || ev.kind === "ws_close";
+    }
+    if (kindFilter === "lifecycle") return ev.kind === "lifecycle";
+    if (kindFilter === "mark") return ev.kind === "stage_mark";
+    if (kindFilter === "error") return ev.kind === "hook_error";
+    return true;
+  }
+
+  function formatV8Target(ev) {
+    if (ev.kind === "stage_mark") return ev.label || ev.title || "阶段书签";
+    if (ev.url) return ev.connId ? `${ev.connId} · ${ev.url}` : ev.url;
+    if (ev.connId) return ev.connId;
+    if (ev.reqId) return ev.reqId;
+    return ev.title || ev.kind;
+  }
+
+  function formatV8Summary(ev) {
+    const parts = [];
+    if (typeof ev.status === "number") parts.push(`HTTP ${ev.status}`);
+    if (ev.method) parts.push(ev.method);
+    if (ev.dir) parts.push(ev.dir === "send" ? "↑send" : "↓recv");
+    if (typeof ev.byteLength === "number") parts.push(`${ev.byteLength}B`);
+    if (ev.truncated) parts.push("截断");
+    if (ev.frameHint) {
+      const fh = ev.frameHint;
+      parts.push(
+        `${fh.format}:${fh.framesDecoded}f${fh.pendingBytes > 0 ? `+${fh.pendingBytes}B` : ""}${fh.truncatedWarning ? "⚠" : ""}`,
+      );
+    }
+    if (parts.length > 0) return parts.join(" · ");
+    return ev.summary || "";
+  }
+
+  function buildV8EventMatcher() {
+    const kindFilter = state.v8KindFilter;
+    const hideGet = state.v8HideGet;
+    const hidePost = state.v8HidePost;
+    const connFilter = state.v8ConnFilter.trim().toLowerCase();
+    const keyword = state.v8KeywordFilter.trim().toLowerCase();
+
+    return (ev) => {
+      if (!matchesV8KindFilter(ev, kindFilter)) return false;
+      if ((hideGet || hidePost) && (ev.kind === "xhr_req" || ev.kind === "xhr_res")) {
+        const m = String(ev.method || (ev.reqId && state.v8ReqMethodMap.get(ev.reqId)) || "").toUpperCase();
+        if (hideGet && m === "GET") return false;
+        if (hidePost && m === "POST") return false;
+      }
+      if (connFilter) {
+        const cid = String(ev.connId || ev.reqId || "").toLowerCase();
+        if (!cid.includes(connFilter)) return false;
+      }
+      if (keyword) {
+        const hay = `${ev.kind} ${ev.title || ""} ${ev.summary || ""} ${ev.url || ""} ${ev.connId || ""} ${ev.reqId || ""} ${ev.label || ""} ${ev.preview || ""}`.toLowerCase();
+        if (!hay.includes(keyword)) return false;
+      }
+      return true;
+    };
+  }
+
+  function createV8RowElement(ev) {
+    const tr = document.createElement("tr");
+    tr.dataset.seq = String(ev.hostSeq);
+    tr.className = `v8-row${ev.kind === "stage_mark" ? " is-mark" : ""}${ev.kind === "hook_error" ? " is-error" : ""}${state.v8SelectedSeq === ev.hostSeq ? " selected" : ""}`;
+
+    const tdSeq = document.createElement("td");
+    tdSeq.className = "mono";
+    tdSeq.textContent = String(ev.hostSeq);
+
+    const tdTime = document.createElement("td");
+    tdTime.className = "mono";
+    tdTime.textContent = formatV8Time(ev.hostTs);
+
+    const tdKind = document.createElement("td");
+    const kindBadge = document.createElement("span");
+    kindBadge.className = `v8-kind-badge ${ev.kind}`;
+    kindBadge.textContent = ev.kind;
+    tdKind.appendChild(kindBadge);
+
+    const tdTarget = document.createElement("td");
+    const targetText = formatV8Target(ev);
+    const targetSpan = document.createElement("span");
+    targetSpan.textContent = targetText;
+    tdTarget.title = targetText;
+    tdTarget.appendChild(targetSpan);
+    if (ev.whitelisted) {
+      const wlTag = document.createElement("span");
+      wlTag.className = "v8-wl-tag";
+      wlTag.textContent = "WL";
+      wlTag.title = "白名单命中（完整落盘未截断）";
+      tdTarget.appendChild(wlTag);
+    }
+
+    const tdSummary = document.createElement("td");
+    const summaryText = formatV8Summary(ev);
+    tdSummary.textContent = summaryText;
+    tdSummary.title = summaryText;
+
+    const tdPreview = document.createElement("td");
+    tdPreview.className = "mono";
+    const previewText = (ev.preview || ev.summary || "").replace(/\s+/g, " ").slice(0, 240);
+    tdPreview.textContent = previewText;
+    tdPreview.title = previewText;
+
+    tr.append(tdSeq, tdTime, tdKind, tdTarget, tdSummary, tdPreview);
+    return tr;
+  }
+
+  function updateV8EmptyState() {
+    $("v8-stat-filtered").textContent =
+      `${state.v8FilteredEvents.length} / ${state.v8Events.length} 条`;
+    const emptyEl = $("v8-empty-state");
+    const emptyTextEl = $("v8-empty-text");
+    emptyEl.classList.toggle("hidden", state.v8FilteredEvents.length > 0);
+    if (state.v8FilteredEvents.length > 0) return;
+
+    if (state.v8Events.length > 0) {
+      emptyTextEl.textContent =
+        `已缓存 ${state.v8Events.length} 条 V8 事件，但均被当前类型 / connId / 关键字筛选隐藏。`;
+    } else if (state.v8State?.capturing) {
+      emptyTextEl.textContent =
+        "正在等待目标 V8 Inspector 连接或网络事件（XHR / WebSocket）...";
+    } else {
+      emptyTextEl.textContent =
+        "在左侧选择一台在线 Android 设备，确认 V8 Inspector 端口（默认 5959）后点击「开始 V8 抓包」。可勾选「强杀冷启动」配合包名先建立端口转发再拉起应用。";
+    }
+  }
+
+  function rerenderV8Table() {
+    const matcher = buildV8EventMatcher();
+    state.v8FilteredEvents = state.v8Events.filter(matcher);
+    const tbody = $("v8-tbody");
+    const frag = document.createDocumentFragment();
+    for (const ev of state.v8FilteredEvents) {
+      frag.appendChild(createV8RowElement(ev));
+    }
+    tbody.replaceChildren(frag);
+    updateV8EmptyState();
+    if (!state.v8Paused) {
+      const vp = $("v8-viewport");
+      vp.scrollTop = vp.scrollHeight;
+    }
+  }
+
+  function appendV8EventsBatch(events) {
+    if (!Array.isArray(events) || events.length === 0) return;
+    const fresh = [];
+    for (const ev of events) {
+      if (!ev || typeof ev.hostSeq !== "number") continue;
+      if (state.v8EventSeqs.has(ev.hostSeq)) continue;
+      state.v8EventSeqs.add(ev.hostSeq);
+      if (ev.kind === "xhr_req" && ev.reqId && ev.method) {
+        if (state.v8ReqMethodMap.size >= MAX_V8_EVENTS_IN_UI * 2) {
+          state.v8ReqMethodMap.clear();
+        }
+        state.v8ReqMethodMap.set(ev.reqId, String(ev.method).toUpperCase());
+      }
+      state.v8Events.push(ev);
+      fresh.push(ev);
+    }
+    if (fresh.length === 0) return;
+
+    const overflow = state.v8Events.length - MAX_V8_EVENTS_IN_UI;
+    if (overflow > 0) {
+      const dropped = state.v8Events.splice(0, overflow);
+      for (const item of dropped) {
+        state.v8EventSeqs.delete(item.hostSeq);
+      }
+      rerenderV8Table();
+      return;
+    }
+
+    const matcher = buildV8EventMatcher();
+    const tbody = $("v8-tbody");
+    const frag = document.createDocumentFragment();
+    let added = 0;
+    for (const ev of fresh) {
+      if (matcher(ev)) {
+        state.v8FilteredEvents.push(ev);
+        frag.appendChild(createV8RowElement(ev));
+        added++;
+      }
+    }
+    if (added > 0) {
+      tbody.appendChild(frag);
+      if (!state.v8Paused) {
+        const vp = $("v8-viewport");
+        vp.scrollTop = vp.scrollHeight;
+      }
+    }
+    updateV8EmptyState();
+  }
+
+  function selectV8EventDetail(ev) {
+    state.v8SelectedSeq = ev.hostSeq;
+    document.querySelectorAll(".v8-row.selected").forEach((el) => el.classList.remove("selected"));
+    const row = document.querySelector(`.v8-row[data-seq="${ev.hostSeq}"]`);
+    if (row) row.classList.add("selected");
+
+    const metaObj = {
+      hostSeq: ev.hostSeq,
+      hostTs: ev.hostTs,
+      time: formatV8Time(ev.hostTs),
+      epoch: ev.epoch,
+      seq: ev.seq,
+      kind: ev.kind,
+      title: ev.title,
+      summary: ev.summary,
+      whitelisted: ev.whitelisted,
+      reqId: ev.reqId,
+      connId: ev.connId,
+      dir: ev.dir,
+      method: ev.method,
+      url: ev.url,
+      status: ev.status,
+      byteLength: ev.byteLength,
+      truncated: ev.truncated,
+      label: ev.label,
+    };
+    $("v8-detail-meta").textContent = JSON.stringify(metaObj, null, 2);
+
+    const headersWrap = $("v8-detail-headers-wrap");
+    if (ev.headers && Object.keys(ev.headers).length > 0) {
+      $("v8-detail-headers").textContent = JSON.stringify(ev.headers, null, 2);
+      headersWrap.classList.remove("hidden");
+    } else {
+      headersWrap.classList.add("hidden");
+    }
+
+    const fhWrap = $("v8-detail-framehint-wrap");
+    if (ev.frameHint) {
+      $("v8-detail-framehint").textContent = JSON.stringify(ev.frameHint, null, 2);
+      fhWrap.classList.remove("hidden");
+    } else {
+      fhWrap.classList.add("hidden");
+    }
+
+    const previewWrap = $("v8-detail-preview-wrap");
+    if (ev.preview) {
+      $("v8-detail-preview").textContent = ev.preview;
+      previewWrap.classList.remove("hidden");
+    } else {
+      previewWrap.classList.add("hidden");
+    }
+
+    const isLarge = Boolean(ev.truncated) || Number(ev.byteLength || 0) > 4096;
+    $("v8-detail-truncated-hint").classList.toggle("hidden", !isLarge);
+
+    $("btn-v8-detail-copy-meta").onclick = () => {
+      void navigator.clipboard.writeText(JSON.stringify(ev, null, 2));
+      showToast("已复制事件摘要 JSON");
+    };
+    $("btn-v8-detail-copy-preview").onclick = () => {
+      void navigator.clipboard.writeText(ev.preview || ev.summary || "");
+      showToast("已复制预览文本");
+    };
+
+    $("detail-drawer").classList.add("hidden");
+    $("v8-detail-drawer").classList.remove("hidden");
+    syncWorkspaceBackdrop();
+  }
+
+  async function triggerV8Mark(label) {
+    const clean = String(label || "").trim();
+    if (!clean) {
+      showToast("请输入阶段书签名称。", "warn");
+      return;
+    }
+    try {
+      const syncLogcat = Boolean($("v8-sync-logcat").checked);
+      await apiJson("/api/v8/mark", {
+        method: "POST",
+        body: JSON.stringify({ label: clean, syncLogcat }),
+      });
+      showToast(syncLogcat ? `已打标：${clean}（已尝试同步 Logcat）` : `已打标：${clean}`);
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  }
+
+  function downloadV8Jsonl() {
+    if (!state.v8State?.outFilePath) {
+      showToast("当前尚未生成 raw_events.jsonl 文件。", "warn");
+      return;
+    }
+    window.location.href = "/api/v8/download";
+  }
+
   // ---- 事件绑定与 SSE 初始化 ----
 
   function bindEvents() {
+    $("tab-logcat").addEventListener("click", () => switchWorkspaceTab("logcat"));
+    $("tab-v8").addEventListener("click", () => switchWorkspaceTab("v8"));
+
+    // V8 协议抓包控制与交互
+    $("btn-v8-sync-pkg").addEventListener("click", () => {
+      const pkg = $("pkg-action-input").value.trim() || $("filter-package").value.trim();
+      if (!pkg) {
+        showToast("左侧应用管理或 Logcat 包名过滤框为空。", "warn");
+        return;
+      }
+      $("v8-package-name").value = pkg;
+      showToast(`已同步包名：${pkg}`);
+    });
+
+    $("btn-v8-toggle").addEventListener("click", async () => {
+      const running = Boolean(
+        state.v8State?.capturing ||
+          ["forwarding", "waiting_target", "capturing", "reconnecting"].includes(
+            state.v8State?.status,
+          ),
+      );
+      try {
+        if (running) {
+          const res = await apiJson("/api/v8/stop", { method: "POST" });
+          applyV8State(res.state);
+          showToast("已停止 V8 抓包并卸载 Hook");
+        } else {
+          if (!ensureDeviceConnectedForAction()) return;
+          const remotePort = Number($("v8-remote-port").value) || 5959;
+          const packageName = $("v8-package-name").value.trim();
+          const coldStart = Boolean($("v8-cold-start").checked);
+          const wsFraming = $("v8-ws-framing").value || "auto";
+          const connectMode = $("v8-connect-mode").value || "auto";
+          const httpWhitelist = parseV8WhitelistInput();
+          const res = await apiJson("/api/v8/start", {
+            method: "POST",
+            body: JSON.stringify({
+              serial: state.snapshot?.selectedSerial || "",
+              remotePort,
+              packageName: packageName || undefined,
+              coldStart,
+              wsFraming,
+              connectMode,
+              httpWhitelist,
+            }),
+          });
+          applyV8State(res.state);
+          showToast("已启动 V8 协议抓包");
+        }
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+
+    $("btn-v8-download").addEventListener("click", downloadV8Jsonl);
+    $("btn-v8-detail-download").addEventListener("click", downloadV8Jsonl);
+
+    $("btn-v8-clear").addEventListener("click", async () => {
+      try {
+        await apiJson("/api/v8/clear", { method: "POST" });
+        state.v8Events = [];
+        state.v8EventSeqs.clear();
+        state.v8ReqMethodMap.clear();
+        state.v8FilteredEvents = [];
+        state.v8SelectedSeq = null;
+        $("v8-tbody").replaceChildren();
+        $("v8-detail-drawer").classList.add("hidden");
+        updateV8EmptyState();
+        syncWorkspaceBackdrop();
+        showToast("已清屏 V8 事件流（磁盘 raw_events.jsonl 不受影响）");
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+
+    document.querySelectorAll(".v8-quick-mark").forEach((btn) => {
+      btn.addEventListener("click", () => void triggerV8Mark(btn.dataset.v8Mark));
+    });
+
+    $("btn-v8-mark").addEventListener("click", async () => {
+      const label = $("v8-mark-input").value.trim();
+      await triggerV8Mark(label);
+      if (label) $("v8-mark-input").value = "";
+    });
+    $("v8-mark-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        void $("btn-v8-mark").click();
+      }
+    });
+
+    document.querySelectorAll(".v8-kind-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.v8KindFilter = btn.dataset.kind || "all";
+        document.querySelectorAll(".v8-kind-btn").forEach((el) => {
+          el.classList.toggle("active", el === btn);
+        });
+        rerenderV8Table();
+      });
+    });
+
+    $("v8-hide-get").addEventListener("change", (e) => {
+      state.v8HideGet = Boolean(e.target.checked);
+      rerenderV8Table();
+    });
+
+    $("v8-hide-post").addEventListener("change", (e) => {
+      state.v8HidePost = Boolean(e.target.checked);
+      rerenderV8Table();
+    });
+
+    let v8FilterTimer = null;
+    const scheduleV8Rerender = () => {
+      if (v8FilterTimer !== null) clearTimeout(v8FilterTimer);
+      v8FilterTimer = setTimeout(() => {
+        v8FilterTimer = null;
+        rerenderV8Table();
+      }, 120);
+    };
+
+    $("v8-filter-conn").addEventListener("input", (e) => {
+      state.v8ConnFilter = e.target.value;
+      scheduleV8Rerender();
+    });
+    $("v8-filter-keyword").addEventListener("input", (e) => {
+      state.v8KeywordFilter = e.target.value;
+      scheduleV8Rerender();
+    });
+    $("v8-whitelist").addEventListener("input", () => {
+      renderV8WhitelistPills(state.v8State);
+    });
+
+    $("btn-v8-pause").addEventListener("click", () => {
+      state.v8Paused = !state.v8Paused;
+      const btn = $("btn-v8-pause");
+      btn.textContent = state.v8Paused ? "恢复滚动" : "暂停滚动";
+      btn.classList.toggle("btn-active", state.v8Paused);
+      if (!state.v8Paused) {
+        const vp = $("v8-viewport");
+        vp.scrollTop = vp.scrollHeight;
+      }
+    });
+
+    $("v8-tbody").addEventListener("click", (e) => {
+      const row = e.target.closest("tr.v8-row");
+      if (!row) return;
+      const seq = Number(row.dataset.seq);
+      const ev = state.v8Events.find((item) => item.hostSeq === seq);
+      if (ev) selectV8EventDetail(ev);
+    });
+
+    $("btn-close-v8-detail").addEventListener("click", () => {
+      $("v8-detail-drawer").classList.add("hidden");
+      syncWorkspaceBackdrop();
+    });
+
     $("btn-toggle-sidebar").addEventListener("click", () => {
       const collapsed = $("sidebar").classList.toggle("collapsed");
       if (!isDrawerMode()) {
@@ -830,6 +1455,7 @@
           $("sidebar").classList.add("collapsed");
         }
         $("detail-drawer").classList.add("hidden");
+        $("v8-detail-drawer").classList.add("hidden");
         syncWorkspaceBackdrop();
       });
     }
@@ -1529,6 +2155,30 @@
       updateLogStats();
     });
 
+    let firstV8State = true;
+    es.addEventListener("v8_state", (event) => {
+      const snapshot = JSON.parse(event.data);
+      applyV8State(snapshot, firstV8State);
+      firstV8State = false;
+    });
+
+    es.addEventListener("v8_events", (event) => {
+      const events = JSON.parse(event.data);
+      appendV8EventsBatch(events);
+    });
+
+    es.addEventListener("v8_clear", () => {
+      state.v8Events = [];
+      state.v8EventSeqs.clear();
+      state.v8ReqMethodMap.clear();
+      state.v8FilteredEvents = [];
+      state.v8SelectedSeq = null;
+      $("v8-tbody").replaceChildren();
+      $("v8-detail-drawer").classList.add("hidden");
+      updateV8EmptyState();
+      syncWorkspaceBackdrop();
+    });
+
     es.onerror = () => {
       const badge = $("adb-status-badge");
       badge.title = "与本地控制台服务 SSE 连接中断，正在自动重连...";
@@ -1538,11 +2188,22 @@
   async function bootstrap() {
     bindEvents();
     applyResponsiveDrawerMode(true);
+    renderV8WhitelistPills(null);
     try {
       const snapshot = await apiJson("/api/state");
       applySnapshot(snapshot, true);
     } catch (err) {
       showToast(`初始化失败：${err.message}`, "error");
+    }
+    try {
+      const v8 = await apiJson("/api/v8/state");
+      if (v8.state) applyV8State(v8.state, true);
+      if (Array.isArray(v8.events) && v8.events.length > 0) {
+        state.v8Events = [];
+        appendV8EventsBatch(v8.events);
+      }
+    } catch {
+      // 忽略初期无 V8 会话数据
     }
     connectSse();
   }

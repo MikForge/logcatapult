@@ -15,6 +15,13 @@ import type {
   PackageAction,
 } from "./adb-toolbox.ts";
 import { DEFAULT_PANEL_PORT } from "../config.ts";
+import {
+  DEFAULT_HTTP_MAX_BODY,
+  DEFAULT_HTTP_WHITELIST,
+  DEFAULT_REMOTE_PORT,
+  type V8ConnectMode,
+  type WsFramingMode,
+} from "../v8-capture/types.ts";
 import { getPanelCss, getPanelHtml, getPanelJs } from "./assets.ts";
 import type { PanelController } from "./panel-controller.ts";
 
@@ -216,6 +223,15 @@ export class WebPanelServer {
       this.controller.onEvent("clear-logs", () => {
         this.broadcastSse("clear-logs", {});
       }),
+      this.controller.onEvent("v8_state", (snapshot) => {
+        this.broadcastSse("v8_state", snapshot);
+      }),
+      this.controller.onEvent("v8_events", (items) => {
+        this.broadcastSse("v8_events", items);
+      }),
+      this.controller.onEvent("v8_clear", () => {
+        this.broadcastSse("v8_clear", {});
+      }),
     );
 
     this.heartbeatTimer = setInterval(() => {
@@ -314,8 +330,11 @@ export class WebPanelServer {
     }
     const frame = `event: ${eventName}\ndata: ${JSON.stringify(data)}\n\n`;
     for (const client of this.sseClients) {
-      // 慢客户端背压保护：如果底层 Socket 缓冲过大则跳过实时日志帧，绝不拖垮落盘
-      if (eventName === "logs" && client.writableLength > 512 * 1024) {
+      // 慢客户端背压保护：如果底层 Socket 缓冲过大则跳过实时日志/事件帧，绝不拖垮落盘
+      if (
+        (eventName === "logs" || eventName === "v8_events") &&
+        client.writableLength > 512 * 1024
+      ) {
         continue;
       }
       try {
@@ -399,6 +418,12 @@ export class WebPanelServer {
       const recent = this.controller.getRecentLogs();
       if (recent.length > 0) {
         res.write(`event: logs\ndata: ${JSON.stringify(recent)}\n\n`);
+      }
+      // 同步推送 V8 抓包状态与最近事件缓冲
+      res.write(`event: v8_state\ndata: ${JSON.stringify(this.controller.getV8Snapshot())}\n\n`);
+      const recentV8 = this.controller.getV8Events();
+      if (recentV8.length > 0) {
+        res.write(`event: v8_events\ndata: ${JSON.stringify(recentV8)}\n\n`);
       }
 
       req.on("close", () => {
@@ -559,6 +584,162 @@ export class WebPanelServer {
         "Content-Length": stat.size,
       });
       createReadStream(targetPath).pipe(res);
+      return;
+    }
+
+    // V8 协议抓包接口
+    if (method === "GET" && pathname === "/api/v8/state") {
+      sendJson(res, 200, {
+        state: this.controller.getV8Snapshot(),
+        events: this.controller.getV8Events(),
+      });
+      return;
+    }
+
+    if (method === "POST" && pathname === "/api/v8/start") {
+      const body = await readJsonBody(req);
+      const validFraming = new Set<WsFramingMode>(["auto", "hbb", "iii", "off"]);
+      const validConnectModes = new Set<V8ConnectMode>(["auto", "direct-ws", "cdp-json"]);
+
+      const rawSerial =
+        body.serial !== undefined ? String(body.serial).trim() : undefined;
+      const remotePort =
+        body.remotePort !== undefined ? Number(body.remotePort) : DEFAULT_REMOTE_PORT;
+      if (!Number.isInteger(remotePort) || remotePort < 1 || remotePort > 65535) {
+        sendJson(res, 400, { error: "remotePort 必须是 1~65535 之间的整数。" });
+        return;
+      }
+
+      const localPort = body.localPort !== undefined ? Number(body.localPort) : 0;
+      if (!Number.isInteger(localPort) || localPort < 0 || localPort > 65535) {
+        sendJson(res, 400, { error: "localPort 必须是 0~65535 之间的整数。" });
+        return;
+      }
+
+      const httpMaxBody =
+        body.httpMaxBody !== undefined ? Number(body.httpMaxBody) : DEFAULT_HTTP_MAX_BODY;
+      if (!Number.isInteger(httpMaxBody) || httpMaxBody < 0) {
+        sendJson(res, 400, { error: "httpMaxBody 必须是非负整数。" });
+        return;
+      }
+
+      let wsFraming: WsFramingMode = "auto";
+      if (body.wsFraming !== undefined) {
+        const mode = String(body.wsFraming) as WsFramingMode;
+        if (!validFraming.has(mode)) {
+          sendJson(res, 400, { error: "无效的 wsFraming 模式（仅支持 auto / hbb / iii / off）。" });
+          return;
+        }
+        wsFraming = mode;
+      }
+
+      let connectMode: V8ConnectMode = "auto";
+      if (body.connectMode !== undefined) {
+        const mode = String(body.connectMode) as V8ConnectMode;
+        if (!validConnectModes.has(mode)) {
+          sendJson(res, 400, {
+            error: "无效的 connectMode 模式（仅支持 auto / direct-ws / cdp-json）。",
+          });
+          return;
+        }
+        connectMode = mode;
+      }
+
+      let httpWhitelist: string[] = [...DEFAULT_HTTP_WHITELIST];
+      if (Array.isArray(body.httpWhitelist)) {
+        httpWhitelist = body.httpWhitelist
+          .map((item) => String(item).trim())
+          .filter((item) => item.length > 0);
+      } else if (typeof body.httpWhitelist === "string") {
+        httpWhitelist = body.httpWhitelist
+          .split(",")
+          .map((item) => item.trim())
+          .filter((item) => item.length > 0);
+      }
+
+      try {
+        const state = await this.controller.startV8Capture({
+          serial: rawSerial || undefined,
+          remotePort,
+          localPort,
+          packageName:
+            typeof body.packageName === "string" && body.packageName.trim()
+              ? body.packageName.trim()
+              : undefined,
+          coldStart: Boolean(body.coldStart),
+          wsFraming,
+          connectMode,
+          httpWhitelist,
+          httpMaxBody,
+        });
+        sendJson(res, 200, { ok: true, state });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        sendJson(res, 400, { error: message });
+      }
+      return;
+    }
+
+    if (method === "POST" && pathname === "/api/v8/stop") {
+      const state = await this.controller.stopV8Capture();
+      sendJson(res, 200, { ok: true, state });
+      return;
+    }
+
+    if (method === "POST" && pathname === "/api/v8/mark") {
+      const body = await readJsonBody(req);
+      const label = typeof body.label === "string" ? body.label.trim() : "";
+      if (!label) {
+        sendJson(res, 400, { error: "书签标签不能为空。" });
+        return;
+      }
+      const syncLogcat = body.syncLogcat !== false;
+      try {
+        const { event, syncedLogcat } = await this.controller.insertV8Mark(
+          label,
+          syncLogcat,
+        );
+        sendJson(res, 200, { ok: true, event, syncedLogcat });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        sendJson(res, 409, { error: message });
+      }
+      return;
+    }
+
+    if (method === "POST" && pathname === "/api/v8/clear") {
+      this.controller.clearV8Events();
+      sendJson(res, 200, { ok: true });
+      return;
+    }
+
+    if (method === "GET" && pathname === "/api/v8/download") {
+      const targetPath = this.controller.getV8OutputFilePath();
+      if (!targetPath || !existsSync(targetPath)) {
+        sendJson(res, 404, { error: "当前暂无可下载的 raw_events.jsonl 文件。" });
+        return;
+      }
+      const stat = statSync(targetPath);
+      if (!stat.isFile()) {
+        sendJson(res, 404, { error: "目标路径不是可下载文件。" });
+        return;
+      }
+      const fileName = path.basename(targetPath).replaceAll('"', "_");
+      res.writeHead(200, {
+        "Content-Type": "application/x-ndjson; charset=utf-8",
+        "Content-Disposition": `attachment; filename="${fileName}"`,
+        "Cache-Control": "no-store",
+        "Content-Length": stat.size,
+      });
+      const stream = createReadStream(targetPath);
+      stream.on("error", () => {
+        if (!res.headersSent) {
+          sendJson(res, 500, { error: "读取 raw_events.jsonl 失败。" });
+        } else {
+          res.destroy();
+        }
+      });
+      stream.pipe(res);
       return;
     }
 

@@ -23,6 +23,17 @@ import {
   type LogcatResumeCursor,
 } from "../logcat/stream-collector.ts";
 import { RotatingFileWriter } from "../storage/rotating-file-writer.ts";
+import { V8CaptureSession } from "../v8-capture/session.ts";
+import {
+  DEFAULT_HTTP_MAX_BODY,
+  DEFAULT_HTTP_WHITELIST,
+  DEFAULT_REMOTE_PORT,
+  type V8CaptureOptions,
+  type V8CaptureSnapshot,
+  type V8ConnectMode,
+  type V8EventSummary,
+  type WsFramingMode,
+} from "../v8-capture/types.ts";
 import {
   captureScreenshot,
   executeConsoleCommand,
@@ -42,7 +53,63 @@ import { fetchCrashReport, type CrashReportResult } from "./crash-fetcher.ts";
 
 const VALID_LEVELS: readonly LogLevel[] = ["V", "D", "I", "W", "E", "F"];
 const MAX_RING_BUFFER_ENTRIES = 3000;
+const MAX_V8_RING_BUFFER_ENTRIES = 2000;
 const LOG_FLUSH_BATCH_MS = 80;
+const VALID_WS_FRAMING: readonly WsFramingMode[] = ["auto", "hbb", "iii", "off"];
+const VALID_CONNECT_MODES: readonly V8ConnectMode[] = ["auto", "direct-ws", "cdp-json"];
+
+/** 可注入的 V8 抓包会话接口（便于单元测试） */
+export interface V8CaptureSessionLike {
+  on(event: "state", listener: (snapshot: V8CaptureSnapshot) => void): unknown;
+  on(event: "event", listener: (event: V8EventSummary) => void): unknown;
+  off(event: "state", listener: (snapshot: V8CaptureSnapshot) => void): unknown;
+  off(event: "event", listener: (event: V8EventSummary) => void): unknown;
+  start(): Promise<void>;
+  stop(): Promise<void>;
+  insertMark(label: string, syncedLogcat?: boolean): Promise<V8EventSummary>;
+  getSnapshot(): V8CaptureSnapshot;
+}
+
+export type V8CaptureSessionFactory = (
+  options: V8CaptureOptions,
+) => V8CaptureSessionLike;
+
+/**
+ * 构造默认待机态 V8 抓包快照。
+ */
+function createDefaultV8Snapshot(serial = "", outputDir = ""): V8CaptureSnapshot {
+  return {
+    status: "idle",
+    capturing: false,
+    serial,
+    remotePort: DEFAULT_REMOTE_PORT,
+    localPort: null,
+    epoch: 0,
+    activeContexts: 0,
+    outFilePath: null,
+    totalEvents: 0,
+    httpReqCount: 0,
+    httpResCount: 0,
+    wsOpenCount: 0,
+    wsFrameCount: 0,
+    wsActiveConns: 0,
+    whitelistHits: {},
+    halfPacketWarnings: 0,
+    lastError: null,
+    options: {
+      serial,
+      remotePort: DEFAULT_REMOTE_PORT,
+      localPort: 0,
+      packageName: "",
+      coldStart: false,
+      outDir: outputDir,
+      httpMaxBody: DEFAULT_HTTP_MAX_BODY,
+      httpWhitelist: [...DEFAULT_HTTP_WHITELIST],
+      wsFraming: "auto",
+      connectMode: "auto",
+    },
+  };
+}
 
 /** 面板运行期过滤配置 */
 export interface PanelFilterState {
@@ -209,18 +276,38 @@ export class PanelController {
   private lastCrashReport: CrashReportResult | null = null;
   private stopped = false;
 
+  private readonly v8SessionFactory: V8CaptureSessionFactory;
+  private activeV8Session: V8CaptureSessionLike | null = null;
+  private activeV8Listeners: {
+    onState: (snapshot: V8CaptureSnapshot) => void;
+    onEvent: (event: V8EventSummary) => void;
+  } | null = null;
+  private v8Snapshot: V8CaptureSnapshot;
+  private v8RingBuffer: V8EventSummary[] = [];
+  private v8SeenSeqs = new Set<number>();
+  private pendingSseV8Events: V8EventSummary[] = [];
+  private v8LastOutFilePath = "";
+
   constructor(options: {
     appVersion: string;
     config: AppConfig;
     serverManager: AdbServerManager;
     adapterManager: AdapterManager;
     initialSerial?: string;
+    v8SessionFactory?: V8CaptureSessionFactory;
   }) {
     this.appVersion = options.appVersion;
     this.config = options.config;
     this.serverManager = options.serverManager;
     this.adapterManager = options.adapterManager;
     this.selectedSerial = options.initialSerial?.trim() || options.config.device.serial;
+    this.v8SessionFactory =
+      options.v8SessionFactory ??
+      ((opts) => new V8CaptureSession(opts, { serverManager: this.serverManager }));
+    this.v8Snapshot = createDefaultV8Snapshot(
+      this.selectedSerial,
+      this.config.output.dir,
+    );
     this.filter = {
       packageName: options.config.filter.packageName,
       includeSubprocesses: options.config.filter.includeSubprocesses,
@@ -233,7 +320,7 @@ export class PanelController {
   }
 
   /**
-   * 订阅控制器事件（`state`、`logs`、`clear-logs`）。
+   * 订阅控制器事件（`state`、`logs`、`clear-logs`、`v8_state`、`v8_events`、`v8_clear`）。
    */
   onEvent(
     eventName: "state",
@@ -245,7 +332,22 @@ export class PanelController {
   ): () => void;
   onEvent(eventName: "clear-logs", listener: () => void): () => void;
   onEvent(
-    eventName: "state" | "logs" | "clear-logs",
+    eventName: "v8_state",
+    listener: (snapshot: V8CaptureSnapshot) => void,
+  ): () => void;
+  onEvent(
+    eventName: "v8_events",
+    listener: (items: V8EventSummary[]) => void,
+  ): () => void;
+  onEvent(eventName: "v8_clear", listener: () => void): () => void;
+  onEvent(
+    eventName:
+      | "state"
+      | "logs"
+      | "clear-logs"
+      | "v8_state"
+      | "v8_events"
+      | "v8_clear",
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     listener: (...args: any[]) => void,
   ): () => void {
@@ -304,16 +406,222 @@ export class PanelController {
   }
 
   /**
+   * 获取当前 V8 协议抓包状态快照。
+   */
+  getV8Snapshot(): V8CaptureSnapshot {
+    return {
+      ...this.v8Snapshot,
+      whitelistHits: { ...this.v8Snapshot.whitelistHits },
+      options: {
+        ...this.v8Snapshot.options,
+        ...(this.v8Snapshot.options.httpWhitelist
+          ? { httpWhitelist: [...this.v8Snapshot.options.httpWhitelist] }
+          : {}),
+      },
+    };
+  }
+
+  /**
+   * 获取最近的 V8 事件摘要环形缓存（上限 2000 条）。
+   */
+  getV8Events(): V8EventSummary[] {
+    return [...this.v8RingBuffer];
+  }
+
+  /**
+   * 获取当前或最近一次 V8 抓包的 `raw_events.jsonl` 落盘路径。
+   */
+  getV8OutputFilePath(): string {
+    return this.v8Snapshot.outFilePath || this.v8LastOutFilePath;
+  }
+
+  /**
+   * 启动 V8 协议抓包会话（若已有活跃会话则先干净停止卸载）。
+   */
+  async startV8Capture(
+    params: Partial<V8CaptureOptions> = {},
+  ): Promise<V8CaptureSnapshot> {
+    const serial = (params.serial ?? this.selectedSerial).trim();
+    if (!serial) {
+      throw new Error("请先在左侧设备列表选择一台在线 Android 设备。");
+    }
+
+    const remotePort =
+      params.remotePort !== undefined ? Number(params.remotePort) : DEFAULT_REMOTE_PORT;
+    if (!Number.isInteger(remotePort) || remotePort < 1 || remotePort > 65535) {
+      throw new Error("V8 远端端口必须是 1~65535 之间的整数。");
+    }
+
+    const localPort = params.localPort !== undefined ? Number(params.localPort) : 0;
+    if (!Number.isInteger(localPort) || localPort < 0 || localPort > 65535) {
+      throw new Error("本地转发端口必须是 0~65535 之间的整数。");
+    }
+
+    const wsFraming: WsFramingMode =
+      params.wsFraming && VALID_WS_FRAMING.includes(params.wsFraming)
+        ? params.wsFraming
+        : "auto";
+
+    const connectMode: V8ConnectMode =
+      params.connectMode && VALID_CONNECT_MODES.includes(params.connectMode)
+        ? params.connectMode
+        : "auto";
+
+    const httpMaxBody =
+      params.httpMaxBody !== undefined ? Number(params.httpMaxBody) : DEFAULT_HTTP_MAX_BODY;
+    if (!Number.isInteger(httpMaxBody) || httpMaxBody < 0) {
+      throw new Error("httpMaxBody 必须是非负整数。");
+    }
+
+    const httpWhitelist = Array.isArray(params.httpWhitelist)
+      ? [
+          ...new Set(
+            params.httpWhitelist
+              .map((item) => String(item).trim())
+              .filter((item) => item.length > 0),
+          ),
+        ]
+      : [...DEFAULT_HTTP_WHITELIST];
+
+    const normalizedOptions: V8CaptureOptions = {
+      serial,
+      remotePort,
+      localPort,
+      packageName:
+        typeof params.packageName === "string" && params.packageName.trim()
+          ? params.packageName.trim()
+          : undefined,
+      coldStart: Boolean(params.coldStart),
+      outDir: params.outDir?.trim() || this.config.output.dir,
+      pollIntervalMs: params.pollIntervalMs,
+      httpMaxBody,
+      httpWhitelist:
+        httpWhitelist.length > 0 ? httpWhitelist : [...DEFAULT_HTTP_WHITELIST],
+      wsFraming,
+      connectMode,
+      maxFileSizeMB: params.maxFileSizeMB,
+    };
+
+    if (this.activeV8Session) {
+      await this.stopV8Capture();
+    }
+
+    // 新会话的 hostSeq 从 1 重新开始，先重置后端与前端的去重缓存及事件流缓冲（不删除磁盘文件）
+    this.clearV8Events();
+    this.ensureSseFlushTimer();
+
+    const session = this.v8SessionFactory(normalizedOptions);
+    const onState = (snapshot: V8CaptureSnapshot) => {
+      if (this.activeV8Session !== session) {
+        return;
+      }
+      this.applyV8Snapshot(snapshot);
+    };
+    const onEvent = (event: V8EventSummary) => {
+      if (this.activeV8Session !== session) {
+        return;
+      }
+      this.pushV8Event(event);
+    };
+
+    session.on("state", onState);
+    session.on("event", onEvent);
+    this.activeV8Session = session;
+    this.activeV8Listeners = { onState, onEvent };
+    this.applyV8Snapshot(session.getSnapshot());
+
+    try {
+      await session.start();
+      if (this.activeV8Session === session) {
+        this.applyV8Snapshot(session.getSnapshot());
+      }
+    } catch (error) {
+      if (this.activeV8Session === session) {
+        const message = error instanceof Error ? error.message : String(error);
+        this.detachV8Session(session);
+        this.applyV8Snapshot({
+          ...this.v8Snapshot,
+          status: "error",
+          capturing: false,
+          lastError: message,
+        });
+      }
+      throw error;
+    }
+
+    return this.getV8Snapshot();
+  }
+
+  /**
+   * 停止当前 V8 协议抓包会话并卸载 Hook。
+   */
+  async stopV8Capture(): Promise<V8CaptureSnapshot> {
+    const session = this.activeV8Session;
+    if (!session) {
+      return this.getV8Snapshot();
+    }
+
+    try {
+      await session.stop();
+      this.applyV8Snapshot(session.getSnapshot());
+    } finally {
+      this.flushSseV8Events();
+      this.detachV8Session(session);
+      if (this.v8Snapshot.capturing || this.v8Snapshot.status === "stopping") {
+        this.applyV8Snapshot({
+          ...this.v8Snapshot,
+          status: "idle",
+          capturing: false,
+        });
+      }
+    }
+
+    return this.getV8Snapshot();
+  }
+
+  /**
+   * 向活跃 V8 抓包会话写入阶段书签，并在 Logcat 正在采集时同步写入 Logcat 书签。
+   */
+  async insertV8Mark(
+    label: string,
+    syncLogcat = true,
+  ): Promise<{ event: V8EventSummary; syncedLogcat: boolean }> {
+    const session = this.activeV8Session;
+    if (!session) {
+      throw new Error("当前没有活跃的 V8 抓包会话，请先启动抓包后再打标。");
+    }
+    const cleanLabel = label.trim() || "阶段标记";
+    const willSyncLogcat = Boolean(syncLogcat && this.activeSession);
+    const event = await session.insertMark(cleanLabel, willSyncLogcat);
+    this.pushV8Event(event);
+
+    let syncedLogcat = false;
+    if (willSyncLogcat && this.activeSession) {
+      await this.insertBookmark(cleanLabel);
+      syncedLogcat = true;
+    }
+
+    return { event, syncedLogcat };
+  }
+
+  /**
+   * 清空服务端 V8 事件 UI 环形缓存（绝不删除磁盘 raw_events.jsonl）。
+   */
+  clearV8Events(): void {
+    this.v8RingBuffer = [];
+    this.v8SeenSeqs.clear();
+    this.pendingSseV8Events = [];
+    this.events.emit("v8_clear");
+  }
+
+  /**
    * 启动控制器：尝试确保 ADB Server 在线、启动热插拔监听，并在唯一在线设备或显式指定设备时自动连接采集。
    */
   async start(autoStartCapture = true): Promise<void> {
     this.stopped = false;
     await this.adapterManager.startPanels();
 
-    this.sseFlushTimer = setInterval(() => {
-      this.flushSseLogs();
-    }, LOG_FLUSH_BATCH_MS);
-    this.sseFlushTimer.unref();
+    this.ensureSseFlushTimer();
 
     await this.refreshDevices();
 
@@ -344,6 +652,7 @@ export class PanelController {
       this.sseFlushTimer = null;
     }
 
+    await this.stopV8Capture();
     await this.stopCapture();
     await this.stopDeviceWatcher();
     await this.adapterManager.stopPanels();
@@ -942,6 +1251,74 @@ export class PanelController {
     if (this.pendingSseLogs.length < 1500) {
       this.pendingSseLogs.push(item);
     }
+  }
+
+  private ensureSseFlushTimer(): void {
+    if (this.sseFlushTimer) {
+      return;
+    }
+    this.sseFlushTimer = setInterval(() => {
+      this.flushSseLogs();
+      this.flushSseV8Events();
+    }, LOG_FLUSH_BATCH_MS);
+    this.sseFlushTimer.unref();
+  }
+
+  private detachV8Session(session: V8CaptureSessionLike): void {
+    if (this.activeV8Session === session) {
+      if (this.activeV8Listeners) {
+        session.off("state", this.activeV8Listeners.onState);
+        session.off("event", this.activeV8Listeners.onEvent);
+        this.activeV8Listeners = null;
+      }
+      this.activeV8Session = null;
+    }
+  }
+
+  private applyV8Snapshot(snapshot: V8CaptureSnapshot): void {
+    this.v8Snapshot = {
+      ...snapshot,
+      whitelistHits: { ...snapshot.whitelistHits },
+      options: {
+        ...snapshot.options,
+        ...(snapshot.options.httpWhitelist
+          ? { httpWhitelist: [...snapshot.options.httpWhitelist] }
+          : {}),
+      },
+    };
+    if (snapshot.outFilePath) {
+      this.v8LastOutFilePath = snapshot.outFilePath;
+    }
+    this.events.emit("v8_state", this.getV8Snapshot());
+  }
+
+  private pushV8Event(item: V8EventSummary): void {
+    if (this.v8SeenSeqs.has(item.hostSeq)) {
+      return;
+    }
+    this.v8SeenSeqs.add(item.hostSeq);
+    this.v8RingBuffer.push(item);
+    if (this.v8RingBuffer.length > MAX_V8_RING_BUFFER_ENTRIES) {
+      const dropped = this.v8RingBuffer.splice(
+        0,
+        this.v8RingBuffer.length - MAX_V8_RING_BUFFER_ENTRIES,
+      );
+      for (const old of dropped) {
+        this.v8SeenSeqs.delete(old.hostSeq);
+      }
+    }
+    if (this.pendingSseV8Events.length < 1500) {
+      this.pendingSseV8Events.push(item);
+    }
+  }
+
+  private flushSseV8Events(): void {
+    if (this.pendingSseV8Events.length === 0) {
+      return;
+    }
+    const batch = this.pendingSseV8Events;
+    this.pendingSseV8Events = [];
+    this.events.emit("v8_events", batch);
   }
 
   private flushSseLogs(): void {

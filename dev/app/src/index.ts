@@ -25,6 +25,7 @@ import { LogcatStreamCollector, createResumeCursor, type LogcatResumeCursor } fr
 import { PanelController } from "./panel/panel-controller.ts";
 import { WebPanelServer } from "./panel/web-server.ts";
 import { RotatingFileWriter } from "./storage/rotating-file-writer.ts";
+import { runV8CaptureCli } from "./v8-capture/cli.ts";
 
 /** 应用版本号 */
 const APP_VERSION = "0.1.0";
@@ -120,6 +121,7 @@ function printUsage(): void {
   logcatapult [选项]
   logcatapult --panel [--open] [--host 127.0.0.1] [--port 15037]
   logcatapult --devices [--watch] [--json] [--usb|--tcp|--emulator]
+  logcatapult --v8-capture [选项]                  （V8 Inspector HTTP/WS 协议抓包，--v8-capture --help 查看详情）
   logcatapult --launcher-info                      （查看启动器寻址到的根目录与 Node 运行时）
   logcatapult --script <custom.js> [脚本参数...]   （由最外层原生启动器直接执行任意 JS）
 
@@ -666,7 +668,13 @@ async function runPanelMode(options: CliOptions): Promise<void> {
  * 程序主入口函数。
  */
 async function main(): Promise<void> {
-  const options = parseArgs(process.argv.slice(2));
+  const rawArgs = process.argv.slice(2);
+  if (rawArgs.includes("--v8-capture")) {
+    const v8Args = rawArgs.filter((arg) => arg !== "--v8-capture");
+    await runV8CaptureCli(v8Args);
+    return;
+  }
+  const options = parseArgs(rawArgs);
   if (options.help) {
     printUsage();
     return;

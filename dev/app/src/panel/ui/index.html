@@ -209,8 +209,35 @@
         </aside>
         <div class="sidebar-resize-handle" id="sidebar-resize-handle" title="拖拽调整左侧工具栏宽度"></div>
 
-        <!-- 中央 Logcat 实时流工作区 -->
-        <section class="logcat-pane" aria-label="实时 Logcat 日志工作区">
+        <!-- 中央双视图工作区（Logcat / V8 协议抓包） -->
+        <div class="center-workspace">
+          <nav class="workspace-tabs" role="tablist" aria-label="工作区视图切换">
+            <button
+              id="tab-logcat"
+              class="workspace-tab active"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-logcat"
+            >
+              <span>Logcat 实时流</span>
+            </button>
+            <button
+              id="tab-v8"
+              class="workspace-tab"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-v8"
+            >
+              <span>V8 协议抓包</span>
+              <span class="tab-status-dot idle" id="v8-tab-dot" aria-hidden="true"></span>
+            </button>
+          </nav>
+
+          <div class="workspace-tab-panels">
+            <!-- 中央 Logcat 实时流工作区 -->
+            <section class="logcat-pane" id="panel-logcat" role="tabpanel" aria-labelledby="tab-logcat" aria-label="实时 Logcat 日志工作区">
           <div class="filter-toolbar">
             <div class="filter-row">
               <label class="field-inline" for="filter-package">
@@ -317,14 +344,194 @@
             </div>
           </div>
 
-          <button
-            id="btn-jump-latest"
-            class="btn btn-sm btn-primary jump-latest-btn hidden"
-            type="button"
-          >
-            跳至最新
-          </button>
-        </section>
+              <button
+                id="btn-jump-latest"
+                class="btn btn-sm btn-primary jump-latest-btn hidden"
+                type="button"
+              >
+                跳至最新
+              </button>
+            </section>
+
+            <!-- 中央 V8 协议抓包工作区 -->
+            <section class="v8-pane hidden" id="panel-v8" role="tabpanel" aria-labelledby="tab-v8" aria-label="V8 协议抓包工作区">
+              <!-- 1. 控制工具栏 -->
+              <div class="v8-toolbar">
+                <div class="filter-row">
+                  <span class="status-badge" id="v8-status-badge">待机</span>
+                  <label class="field-inline" for="v8-remote-port">
+                    <span>V8 端口</span>
+                    <input
+                      id="v8-remote-port"
+                      class="input v8-input-port"
+                      type="number"
+                      min="1"
+                      max="65535"
+                      value="5959"
+                    />
+                  </label>
+                  <label class="field-inline" for="v8-package-name">
+                    <span>包名</span>
+                    <input
+                      id="v8-package-name"
+                      class="input filter-input-pkg"
+                      type="text"
+                      placeholder="冷启动目标包名"
+                    />
+                  </label>
+                  <button
+                    id="btn-v8-sync-pkg"
+                    class="btn btn-sm"
+                    type="button"
+                    title="从左侧应用管理或 Logcat 包名过滤框复制包名"
+                  >
+                    同步包名
+                  </button>
+                  <label class="check-chip" for="v8-cold-start">
+                    <input id="v8-cold-start" type="checkbox" />
+                    <span>强杀冷启动</span>
+                  </label>
+                  <label class="field-inline" for="v8-ws-framing">
+                    <span>拆包</span>
+                    <select id="v8-ws-framing" class="select v8-select-framing">
+                      <option value="auto" selected>auto 自动</option>
+                      <option value="hbb">hbb &lt;HBB</option>
+                      <option value="iii">iii &lt;iii</option>
+                      <option value="off">off 关闭</option>
+                    </select>
+                  </label>
+                  <label
+                    class="field-inline"
+                    for="v8-connect-mode"
+                    title="自动模式会先查 /json，无响应时自动回退直连 WS 并分块注入；LayaBox 引擎可直接选「LayaBox 直连」跳过等待"
+                  >
+                    <span>连接模式</span>
+                    <select id="v8-connect-mode" class="select v8-select-mode">
+                      <option value="auto" selected>自动（标准 /json + LayaBox）</option>
+                      <option value="direct-ws">LayaBox 直连 WS（跳过 /json·分块注入）</option>
+                      <option value="cdp-json">标准 CDP（仅 /json 发现）</option>
+                    </select>
+                  </label>
+                  <button id="btn-v8-toggle" class="btn btn-sm btn-primary" type="button">
+                    开始 V8 抓包
+                  </button>
+                  <button id="btn-v8-download" class="btn btn-sm" type="button">
+                    下载 raw_events.jsonl
+                  </button>
+                  <button id="btn-v8-clear" class="btn btn-sm" type="button">
+                    清屏
+                  </button>
+                </div>
+
+                <div class="filter-row">
+                  <label class="field-inline v8-whitelist-field" for="v8-whitelist">
+                    <span>白名单</span>
+                    <input
+                      id="v8-whitelist"
+                      class="input v8-input-whitelist"
+                      type="text"
+                      value="packageVersion,servList,roleServList,serverInfo,notice,spVersion,decrpytKey"
+                      placeholder="逗号分隔，命中 URL 不截断"
+                    />
+                  </label>
+                </div>
+
+                <!-- 2. 阶段书签栏 -->
+                <div class="filter-row v8-mark-bar">
+                  <span class="v8-bar-label">阶段书签</span>
+                  <button class="chip-btn v8-quick-mark" type="button" data-v8-mark="冷启动">冷启动</button>
+                  <button class="chip-btn v8-quick-mark" type="button" data-v8-mark="登录鉴权">登录鉴权</button>
+                  <button class="chip-btn v8-quick-mark" type="button" data-v8-mark="创角/载角">创角/载角</button>
+                  <button class="chip-btn v8-quick-mark" type="button" data-v8-mark="进主城">进主城</button>
+                  <input
+                    id="v8-mark-input"
+                    class="input v8-input-mark"
+                    type="text"
+                    placeholder="自定义书签标签..."
+                  />
+                  <button id="btn-v8-mark" class="btn btn-sm" type="button">打标</button>
+                  <label class="check-chip" for="v8-sync-logcat">
+                    <input id="v8-sync-logcat" type="checkbox" checked />
+                    <span>同步 Logcat 书签</span>
+                  </label>
+                </div>
+
+                <!-- 3. 实时状态与白名单命中栏 -->
+                <div class="v8-status-strip">
+                  <div class="v8-metrics">
+                    <span class="v8-metric" id="v8-stat-local-port">本地端口: -</span>
+                    <span class="v8-metric" id="v8-stat-epoch">epoch: 0</span>
+                    <span class="v8-metric" id="v8-stat-http">HTTP: 0 req / 0 res</span>
+                    <span class="v8-metric" id="v8-stat-ws">WS: 0 活跃 / 0 帧</span>
+                    <span class="v8-metric" id="v8-stat-total">总事件: 0</span>
+                    <span class="v8-metric v8-half-badge" id="v8-stat-half-packet">半包告警: 0</span>
+                  </div>
+                  <div class="v8-whitelist-pills" id="v8-whitelist-pills" aria-label="HTTP 白名单命中状态"></div>
+                </div>
+
+                <div class="v8-error-banner hidden" id="v8-error-banner" role="alert"></div>
+
+                <!-- 4a. 事件流筛选栏 -->
+                <div class="filter-row v8-filter-bar">
+                  <div class="level-group v8-kind-group" id="v8-kind-group" role="group" aria-label="事件类型过滤">
+                    <button type="button" class="v8-kind-btn active" data-kind="all">全部</button>
+                    <button type="button" class="v8-kind-btn" data-kind="http">HTTP</button>
+                    <button type="button" class="v8-kind-btn" data-kind="ws">WS</button>
+                    <button type="button" class="v8-kind-btn" data-kind="lifecycle">生命周期</button>
+                    <button type="button" class="v8-kind-btn" data-kind="mark">阶段书签</button>
+                    <button type="button" class="v8-kind-btn" data-kind="error">异常</button>
+                  </div>
+                  <label class="check-chip" for="v8-hide-get" title="在列表中隐藏所有 GET 请求与响应（不影响原始 raw_events.jsonl 落盘）">
+                    <input id="v8-hide-get" type="checkbox" />
+                    <span>屏蔽 GET</span>
+                  </label>
+                  <label class="check-chip" for="v8-hide-post" title="在列表中隐藏所有 POST 请求与响应（不影响原始 raw_events.jsonl 落盘）">
+                    <input id="v8-hide-post" type="checkbox" />
+                    <span>屏蔽 POST</span>
+                  </label>
+                  <input
+                    id="v8-filter-conn"
+                    class="input v8-input-conn"
+                    type="text"
+                    placeholder="过滤 connId (如 ws_1)"
+                  />
+                  <input
+                    id="v8-filter-keyword"
+                    class="input filter-input-search"
+                    type="text"
+                    placeholder="搜索 URL / 标题 / 预览..."
+                  />
+                  <button id="btn-v8-pause" class="btn btn-sm" type="button">暂停滚动</button>
+                  <div class="log-stats">
+                    <span id="v8-stat-filtered">0 / 0 条</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 4b. 事件流表格 -->
+              <div class="log-viewport v8-viewport" id="v8-viewport">
+                <table class="log-table v8-table" id="v8-table">
+                  <thead>
+                    <tr>
+                      <th class="v8-col-seq">hostSeq</th>
+                      <th class="v8-col-time">时间</th>
+                      <th class="v8-col-kind">类型</th>
+                      <th class="v8-col-target">目标 / URL / connId</th>
+                      <th class="v8-col-summary">状态 / 方向 / 大小 / 拆包</th>
+                      <th class="v8-col-preview">预览</th>
+                    </tr>
+                  </thead>
+                  <tbody id="v8-tbody"></tbody>
+                </table>
+                <div class="log-empty-state" id="v8-empty-state">
+                  <p id="v8-empty-text">
+                    在左侧选择一台在线 Android 设备，确认 V8 Inspector 端口（默认 5959）后点击「开始 V8 抓包」。可勾选「强杀冷启动」配合包名先建立端口转发再拉起应用。
+                  </p>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
 
         <!-- 右侧日志行详情抽屉 -->
         <aside class="detail-drawer hidden" id="detail-drawer" aria-label="日志行详情">
@@ -348,6 +555,39 @@
             <div id="detail-plugin-meta-wrap" class="hidden">
               <div class="info-label" style="margin-bottom: 4px;">解析插件 Meta</div>
               <pre class="detail-pre" id="detail-plugin-meta"></pre>
+            </div>
+          </div>
+        </aside>
+        <!-- 右侧 V8 事件详情抽屉 -->
+        <aside class="detail-drawer hidden" id="v8-detail-drawer" aria-label="V8 事件详情">
+          <div class="detail-header">
+            <strong class="detail-title">V8 事件详情</strong>
+            <button id="btn-close-v8-detail" class="btn btn-sm btn-ghost" type="button">关闭</button>
+          </div>
+          <div class="detail-body">
+            <div class="btn-grid-2">
+              <button id="btn-v8-detail-copy-meta" class="btn btn-sm" type="button">复制摘要 JSON</button>
+              <button id="btn-v8-detail-copy-preview" class="btn btn-sm" type="button">复制预览文本</button>
+            </div>
+            <div class="v8-truncated-hint hidden" id="v8-detail-truncated-hint">
+              <span>当前载荷过大或已截断（SSE 仅推送前 4096 字符预览）。</span>
+              <button id="btn-v8-detail-download" class="btn btn-sm btn-primary" type="button">下载完整 JSONL</button>
+            </div>
+            <div>
+              <div class="info-label" style="margin-bottom: 4px;">元数据</div>
+              <pre class="detail-pre" id="v8-detail-meta"></pre>
+            </div>
+            <div id="v8-detail-headers-wrap" class="hidden">
+              <div class="info-label" style="margin-bottom: 4px;">Headers JSON</div>
+              <pre class="detail-pre" id="v8-detail-headers"></pre>
+            </div>
+            <div id="v8-detail-framehint-wrap" class="hidden">
+              <div class="info-label" style="margin-bottom: 4px;">Sidecar FrameHint JSON</div>
+              <pre class="detail-pre" id="v8-detail-framehint"></pre>
+            </div>
+            <div id="v8-detail-preview-wrap" class="hidden">
+              <div class="info-label" style="margin-bottom: 4px;">载荷预览</div>
+              <pre class="detail-pre" id="v8-detail-preview"></pre>
             </div>
           </div>
         </aside>
